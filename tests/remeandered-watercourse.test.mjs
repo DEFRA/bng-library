@@ -428,7 +428,9 @@ describe('the remeandered-watercourse-outside flaw', () => {
     return best
   }
 
-  it('moves only the re-meandered channel’s bend 5 m outside the red line', () => {
+  // Beyond the 10 m the service allows a canal and the 5 m it allows a ditch
+  // (BMD-1109), so the file is refused whichever type the channel is.
+  it('moves only the re-meandered channel’s bend 15 m outside the red line', () => {
     const ring = redline()
     const realigned = tableRows(file, WATERCOURSES).filter(
       (r) => r['Enhancement Type'] === 'Enhanced by Realignment'
@@ -438,7 +440,7 @@ describe('the remeandered-watercourse-outside flaw', () => {
     expect(pointInRing(start, ring)).toBe(true)
     expect(pointInRing(end, ring)).toBe(true)
     expect(pointInRing(bend, ring)).toBe(false)
-    expect(distanceToRing(bend, ring)).toBeCloseTo(5, 6)
+    expect(distanceToRing(bend, ring)).toBeCloseTo(15, 6)
     expect(realigned[0].Length).toBeCloseTo(realigned[0].metres, 6)
     for (const row of tableRows(file, BASELINE)) {
       for (const point of wkbToGeoJSON(row.geom).coordinates) {

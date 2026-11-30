@@ -62,7 +62,7 @@ exports[`BNG Service output is pinned > flaw redline-not-in-england 1`] = `"874c
 
 exports[`BNG Service output is pinned > flaw redline-too-large 1`] = `"2a57c9364f1e00014dd0ab63d3ffa037c3a935b1959c2eb863915aea9a9f8f44"`;
 
-exports[`BNG Service output is pinned > flaw remeandered-watercourse-outside 1`] = `"5d394b790d2e9248d1b145a335b573a27bd6d0fd0d4e8e2f3dc61c1b6c137c6c"`;
+exports[`BNG Service output is pinned > flaw remeandered-watercourse-outside 1`] = `"910aec416995d3e9b0df048e257cb0fd4832e78355fc7a6205b1c171290f4f17"`;
 
 exports[`BNG Service output is pinned > flaw self-intersecting-redline 1`] = `"739a2f18b12cb0c74d98f49c7d90d40b13c2b57e7d86610f20defaf384a5eeaa"`;
 

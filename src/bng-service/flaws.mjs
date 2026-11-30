@@ -23,8 +23,9 @@
  *
  * The site-change flaws break one of the changes the default site draws
  * (see site-changes.mjs): `remeandered-watercourse-outside` moves the bend of
- * its re-meandered watercourse 5 m outside the red line (BMD-1212), which
- * the service refuses as it refuses any watercourse outside it.
+ * its re-meandered watercourse 15 m outside the red line (BMD-1212), which
+ * the service refuses as it refuses any watercourse further outside it than
+ * its type allows (BMD-1109).
  */
 
 import { pointInRing } from '../geometry.mjs'
@@ -67,9 +68,10 @@ const UNKNOWN_UUID = '00000000-0000-4000-8000-000000000000'
 // The mismatched parent shape is the parent moved this far east: well over
 // the millimetre the service compares to, and clearly not a rounding slip.
 const SHIFT_M = 5
-// How far a re-meandered channel's bend is moved outside the red line: well
-// over the service's 0.1 m tolerance for a line outside it.
-const OUTSIDE_REDLINE_M = 5
+// How far a re-meandered channel's bend is moved outside the red line. The
+// service lets a watercourse lie outside it by a distance set by its type, 10 m
+// for a canal at the most and 5 m for a ditch (BMD-1109); this is beyond both.
+const OUTSIDE_REDLINE_M = 15
 // Half a metre outside the edge tells its outward side from its inward one.
 const SIDE_PROBE_M = 0.5
 

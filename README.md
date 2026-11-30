@@ -259,13 +259,13 @@ Count column, and its own:
 | `degrade-watercourse-advance-not-encroachment` | a watercourse worse in condition only, 10 years in advance, which the Metric allows only for more encroachment              |
 | `degrade-watercourse-encroachment-no-advance`  | a watercourse whose only change is more encroachment, with no years in advance                                              |
 | `degrade-watercourse-retained-and-created`     | one baseline watercourse with a Retained part and a Created part                                                            |
-| `remeandered-watercourse-outside`              | the default site's re-meandered watercourse, its bend moved 5 m outside the red line                                        |
+| `remeandered-watercourse-outside`              | the default site's re-meandered watercourse, its bend moved 15 m outside the red line                                       |
 
 At most one lineage flaw, one degrade flaw and one site-change flaw at a
 time. The site-change flaw, `remeandered-watercourse-outside`, breaks the
 re-meandered watercourse the default site draws, so it needs template
-features; the service refuses it as any watercourse outside the red line,
-`WATERCOURSES_OUTSIDE_REDLINE` (BMD-1212). A degrade flaw adds
+features; the service refuses it as any watercourse further outside the red
+line than its type allows, `WATERCOURSES_OUTSIDE_REDLINE` (BMD-1212, BMD-1109). A degrade flaw adds
 the habitats that get worse, if the site has none, and breaks one of them.
 The service gives each degrade flaw the outcome its `errorCode` records:
 

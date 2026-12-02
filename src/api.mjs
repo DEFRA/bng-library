@@ -42,7 +42,6 @@ import {
 } from './bng-service/flaws.mjs'
 import {
   FORMAT_BNG_SERVICE,
-  FORMAT_LEGACY,
   STAGE_BASELINE,
   STAGE_POST_INTERVENTION,
   VALID_FORMATS
@@ -96,9 +95,9 @@ function assertFormat(format) {
  *   flaws        array of flaw names to apply (geometric | empty | attribute;
  *                and, in the BNG Service format, lineage | template-version)
  *   seed         32-bit integer: the same seed gives the same file
- *   format       'legacy' (the default): the Natural England template, one
- *                file per stage; 'bng-service': the BNG Service template,
- *                one file holding both stages
+ *   format       'bng-service' (the default): the BNG Service template, one
+ *                file holding both stages; 'legacy': the Natural England
+ *                template, one file per stage
  *   stage        BNG Service format only. 'post-intervention' (the default)
  *                writes both stages; 'baseline' leaves the post-intervention
  *                tables empty
@@ -127,7 +126,7 @@ export function generateSyntheticGpkg(options = {}) {
     bad = false,
     flaws = [],
     seed,
-    format = FORMAT_LEGACY
+    format = FORMAT_BNG_SERVICE
   } = options
 
   assertFormat(format)
@@ -230,7 +229,7 @@ function generateSyntheticBngServiceGpkg(options, centre) {
  *   centre            [easting, northing] in BNG (default Maidenhead)
  *   seed              32-bit integer: the same workbook and seed give the
  *                     same file(s)
- *   format            'legacy' (the default) or 'bng-service'
+ *   format            'bng-service' (the default) or 'legacy'
  *   templateVersion   BNG Service format only: the version its record names
  *
  * Returns, in the legacy format:
@@ -253,7 +252,7 @@ export function generateFromWorkbookBuffer(options) {
     strict = false,
     centre,
     seed,
-    format = FORMAT_LEGACY,
+    format = FORMAT_BNG_SERVICE,
     templateVersion
   } = options
   assertFormat(format)
@@ -425,11 +424,12 @@ const CATEGORY_LABELS = {
  * Grouped logically by category but flat so the caller can group however it
  * likes.
  *
- * `{ format: 'bng-service' }` lists the flaws the BNG Service format takes:
- * the legacy flaws it can express, remapped to its tables, and its own
- * lineage and template-version flaws. With no format, the legacy flaws.
+ * By default, or with `{ format: 'bng-service' }`, it lists the flaws the BNG
+ * Service format takes: the legacy flaws it can express, remapped to its
+ * tables, and its own lineage and template-version flaws. With
+ * `{ format: 'legacy' }`, the legacy flaws.
  */
-export function listFlaws({ format = FORMAT_LEGACY } = {}) {
+export function listFlaws({ format = FORMAT_BNG_SERVICE } = {}) {
   assertFormat(format)
   const legacy = listLegacyFlaws()
   if (format !== FORMAT_BNG_SERVICE) {

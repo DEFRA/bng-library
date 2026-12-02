@@ -161,16 +161,22 @@ describe('the legacy generators write only values the template offers', () => {
     expect(synthetic(name, plan)).toEqual([])
   })
 
-  it.each(listFlaws().map((f) => f.name))('the flaw %s', (name) => {
-    expect(synthetic(`flaw-${name}`, flawPlan({ flaws: [name] }))).toEqual([])
-  })
+  it.each(listFlaws({ format: 'legacy' }).map((f) => f.name))(
+    'the flaw %s',
+    (name) => {
+      expect(synthetic(`flaw-${name}`, flawPlan({ flaws: [name] }))).toEqual([])
+    }
+  )
 
   it('--bad', () => {
     expect(synthetic('bad', flawPlan({ bad: true, flaws: [] }))).toEqual([])
   })
 
   it('the scenario catalogue', () => {
-    const { scenarios } = generatePermutations({ seed: PERMUTATION_SEED })
+    const { scenarios } = generatePermutations({
+      seed: PERMUTATION_SEED,
+      format: 'legacy'
+    })
     const found = scenarios.flatMap((s) =>
       [
         ['b', s.baseline.buffer],

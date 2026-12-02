@@ -1082,9 +1082,10 @@ describe('AC6: flaws in the new format', () => {
   it('names the code an IGGI outside the redline is refused with, as a vertical area habitat', () => {
     const iggi = bngFlaws.find((f) => f.name === 'iggi-outside')
     expect(iggi.errorCode).toBe('VERTICAL_HABITATS_OUTSIDE_REDLINE')
-    expect(listFlaws().find((f) => f.name === 'iggi-outside').errorCode).toBe(
-      'IGGIS_OUTSIDE_REDLINE'
-    )
+    expect(
+      listFlaws({ format: 'legacy' }).find((f) => f.name === 'iggi-outside')
+        .errorCode
+    ).toBe('IGGIS_OUTSIDE_REDLINE')
   })
 
   it.each(bngFlaws.map((f) => f.name))(
@@ -1490,9 +1491,27 @@ describe('AC6: scenarios and workbooks in the new format', () => {
   })
 })
 
-describe('AC7: the legacy format stays the default', () => {
-  it('writes the legacy tables with no format option', () => {
+describe('the BNG Service format is the default, and legacy is asked for', () => {
+  it('writes the BNG Service tables with no format option', () => {
     const { buffer, filenameHint } = generateSyntheticGpkg({
+      numParcels: 4,
+      seed: 2
+    })
+    const out = nextPath('default')
+    writeFileSync(out, buffer)
+    withDb(out, (db) => {
+      expect(userTables(db)).toContain('Area Habitats Baseline')
+      expect(userTables(db)).not.toContain('Habitats')
+      expect(readVersionRecords(db)).toEqual([
+        { format: 'bng-service', version: CURRENT_TEMPLATE_VERSION }
+      ])
+    })
+    expect(filenameHint).toMatch(/^bng-service-test-data/)
+  })
+
+  it("writes the legacy tables for format 'legacy'", () => {
+    const { buffer, filenameHint } = generateSyntheticGpkg({
+      format: 'legacy',
       numParcels: 4,
       seed: 2
     })
@@ -1515,22 +1534,37 @@ describe('AC7: the legacy format stays the default', () => {
   })
 
   it('gives the same legacy file with a seed, whatever the BNG Service code does', () => {
-    const a = generateSyntheticGpkg({ numParcels: 6, seed: 4 }).buffer
-    generateSyntheticGpkg({ numParcels: 6, seed: 4, format: 'bng-service' })
-    const b = generateSyntheticGpkg({ numParcels: 6, seed: 4 }).buffer
+    const legacy = { numParcels: 6, seed: 4, format: 'legacy' }
+    const a = generateSyntheticGpkg(legacy).buffer
+    generateSyntheticGpkg({ numParcels: 6, seed: 4 })
+    const b = generateSyntheticGpkg(legacy).buffer
     expect(a.equals(b)).toBe(true)
   })
 
-  it('lists the legacy flaws by default', () => {
-    const names = listFlaws().map((f) => f.name)
+  it('lists the BNG Service flaws by default', () => {
+    expect(listFlaws()).toEqual(listFlaws({ format: 'bng-service' }))
+  })
+
+  it("lists the legacy flaws for format 'legacy'", () => {
+    const names = listFlaws({ format: 'legacy' }).map((f) => f.name)
     expect(names).toContain('tree-count-not-whole')
     for (const name of BNG_SERVICE_FLAW_NAMES) {
       expect(names).not.toContain(name)
     }
   })
 
-  it('returns scenario pairs by default', () => {
+  it('returns one GeoPackage per scenario by default', () => {
     const { scenarios } = generatePermutations({ seed: 5, only: 'conditions' })
+    expect(scenarios[0].geoPackage.buffer.length).toBeGreaterThan(0)
+    expect(scenarios[0].baseline).toBeUndefined()
+  })
+
+  it("returns scenario pairs for format 'legacy'", () => {
+    const { scenarios } = generatePermutations({
+      seed: 5,
+      only: 'conditions',
+      format: 'legacy'
+    })
     expect(scenarios[0].baseline.buffer.length).toBeGreaterThan(0)
     expect(scenarios[0].postIntervention.buffer.length).toBeGreaterThan(0)
     expect(scenarios[0].geoPackage).toBeUndefined()

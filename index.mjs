@@ -97,8 +97,8 @@ export { derivePermutationSeed } from './src/permutations/seed.mjs'
 export { scenarioInFormat } from './src/permutations/catalogue.mjs'
 
 // The BNG Service template format (BMD-1080): one GeoPackage holding both
-// stages, in the template the service's users upload. Opt-in: every
-// generator writes the legacy format unless asked for `format: 'bng-service'`.
+// stages, in the template the service's users upload. Every generator writes
+// it by default; `format: 'legacy'` writes the Natural England format.
 // The template's schema and reference lists are copied in by
 // scripts/sync-bng-service-template.mjs; `checkTemplateValues` checks a file
 // against the template's own drop-downs.

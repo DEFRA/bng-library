@@ -91,10 +91,21 @@ describe('generateFromWorkbookBuffer in the BNG Service format', () => {
     db.close()
   })
 
-  it('keeps the legacy pair the default', () => {
+  it('writes the BNG Service format by default', () => {
     const result = generateFromWorkbookBuffer({
       workbookBuffer: Buffer.from('parsed by the mock'),
       workbookFilename: 'hedgerow-created.xlsx'
+    })
+    expect(result.buffer.length).toBeGreaterThan(0)
+    expect(result.baseline).toBeUndefined()
+    expect(result.filenameHint).toMatch(/-bng-service-/)
+  })
+
+  it("writes the legacy pair for format 'legacy'", () => {
+    const result = generateFromWorkbookBuffer({
+      workbookBuffer: Buffer.from('parsed by the mock'),
+      workbookFilename: 'hedgerow-created.xlsx',
+      format: 'legacy'
     })
     expect(result.baseline.buffer.length).toBeGreaterThan(0)
     expect(result.postIntervention.buffer.length).toBeGreaterThan(0)
@@ -128,8 +139,8 @@ describe('generateFromWorkbookBuffer in the BNG Service format', () => {
     })
 
     it('gives the same legacy pair to the byte for the same seed', () => {
-      const first = generate({ seed: 42 })
-      const second = generate({ seed: 42 })
+      const first = generate({ format: 'legacy', seed: 42 })
+      const second = generate({ format: 'legacy', seed: 42 })
       expect(first.baseline.buffer.equals(second.baseline.buffer)).toBe(true)
       expect(
         first.postIntervention.buffer.equals(second.postIntervention.buffer)

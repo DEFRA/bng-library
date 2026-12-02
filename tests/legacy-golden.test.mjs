@@ -90,9 +90,9 @@ function flawPlan(names) {
   return { numParcels: FLAW_PARCELS, ...selection }
 }
 
-const legacyFlaws = listFlaws().map((f) => f.name)
+const legacyFlaws = listFlaws({ format: 'legacy' }).map((f) => f.name)
 const standalone = new Set(
-  listFlaws()
+  listFlaws({ format: 'legacy' })
     .filter((f) => f.standalone)
     .map((f) => f.name)
 )
@@ -122,7 +122,10 @@ describe('legacy output is pinned', () => {
   })
 
   it('the scenario catalogue', () => {
-    const { scenarios } = generatePermutations({ seed: PERMUTATION_SEED })
+    const { scenarios } = generatePermutations({
+      seed: PERMUTATION_SEED,
+      format: 'legacy'
+    })
     const hashes = Object.fromEntries(
       scenarios.map((s) => [
         s.id,

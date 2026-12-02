@@ -2,7 +2,7 @@
 
 Shared library for the Biodiversity Net Gain (BNG) projects. Provides:
 
-- **Synthetic GeoPackage generation** — emit valid (or deliberately flawed) test gpkgs for development and CI, in the legacy Natural England layout (the default) or the [BNG Service template format](#bng-service-template-format).
+- **Synthetic GeoPackage generation** — emit valid (or deliberately flawed) test gpkgs for development and CI, in the [BNG Service template format](#bng-service-template-format) (the default) or the legacy Natural England layout.
 - **Workbook-driven generation** — read a BNG metric workbook (`.xlsx`) and produce baseline + post-intervention gpkgs that match it.
 - **Reading the BNG Service template** (`bng-library/bng-service`) — the template's GeoPackage specification, schema, table and column names, version record and file checks, for a consumer that reads uploads.
 - **Generic GeoPackage I/O** (`bng-library/gpkg-io`) — schema-agnostic helpers for reading and writing gpkg files.
@@ -38,7 +38,7 @@ npm install better-sqlite3 xlsx
 ```js
 import { generateSyntheticGpkg } from 'bng-library'
 
-const { buffer, messages, flawReport } = await generateSyntheticGpkg({
+const { buffer, filenameHint, messages } = generateSyntheticGpkg({
   numParcels: 5,
   centre: [530000, 180000]
 })
@@ -57,26 +57,29 @@ import { generateFromWorkbookBuffer } from 'bng-library'
 import { readFileSync } from 'node:fs'
 
 const workbookBuffer = readFileSync('./metric.xlsx')
-const { baseline, postIntervention, messages } =
-  await generateFromWorkbookBuffer({ workbookBuffer })
+const { buffer, filenameHint, messages } = generateFromWorkbookBuffer({
+  workbookBuffer
+})
 ```
 
 ### BNG Service template format
 
-Every generator can also write the BNG Service QGIS template's format: the
-file users upload to the service. Ask for it with `format: 'bng-service'`;
-without it, every generator writes the legacy Natural England layout as
-before, so a library upgrade changes nothing for a caller that does not ask.
+Every generator writes the BNG Service QGIS template's format by default:
+the file users upload to the service. For the legacy Natural England
+layout, one file per stage, ask for it with `format: 'legacy'`:
 
 ```js
-import { generateSyntheticGpkg } from 'bng-library'
+import { FORMAT_LEGACY, generateSyntheticGpkg } from 'bng-library'
 
 const { buffer, filenameHint } = generateSyntheticGpkg({
-  format: 'bng-service',
+  format: FORMAT_LEGACY,
   numParcels: 20,
   seed: 7
 })
 ```
+
+`generatePermutations` and `listFlaws` take the same `format`, with the same
+default.
 
 A BNG Service file is **one GeoPackage holding both stages**: a Baseline and
 a Post-Intervention table for each of Area Habitats, Vertical Area Habitats,
@@ -189,14 +192,14 @@ for. It is refused for a site that draws no habitats that get worse
 the Post-Intervention tables empty. It is the file an ecologist has before
 mapping post-intervention habitats.
 
-| Route              | In the BNG Service format                                                                                                                                                                                |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Synthetic (buffer) | `generateSyntheticGpkg({ format: 'bng-service', … })` returns one `buffer`                                                                                                                               |
-| Synthetic (path)   | `generateBngServiceSynthetic(outPath, centre, plan, { stage, templateVersion, templateFeatures, irreplaceableLayers, worseHabitatCounts })`, where `plan` is `generateOne`'s                             |
-| Workbook (buffer)  | `generateFromWorkbookBuffer({ format: 'bng-service', … })` returns one `buffer`; `mode: 'baseline'` writes the baseline-stage file                                                                       |
-| Workbook (path)    | `generateBngServiceFromWorkbook(outPath, workbook, sourceLabel, { stage, … })`                                                                                                                           |
-| Scenario catalogue | `generatePermutations({ format: 'bng-service' })`: each scenario carries one `geoPackage: { path, buffer }`, and its workbook when asked for. The scenarios hold exactly what they pin: nothing is added |
-| Any legacy output  | `writeBngServiceFromLegacy({ legacyPath } \| { baselinePath, postInterventionPath }, outPath, options)`                                                                                                  |
+| Route              | In the BNG Service format                                                                                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Synthetic (buffer) | `generateSyntheticGpkg({ … })` returns one `buffer`                                                                                                                             |
+| Synthetic (path)   | `generateBngServiceSynthetic(outPath, centre, plan, { stage, templateVersion, templateFeatures, irreplaceableLayers, worseHabitatCounts })`, where `plan` is `generateOne`'s    |
+| Workbook (buffer)  | `generateFromWorkbookBuffer({ … })` returns one `buffer`; `mode: 'baseline'` writes the baseline-stage file                                                                     |
+| Workbook (path)    | `generateBngServiceFromWorkbook(outPath, workbook, sourceLabel, { stage, … })`                                                                                                  |
+| Scenario catalogue | `generatePermutations()`: each scenario carries one `geoPackage: { path, buffer }`, and its workbook when asked for. The scenarios hold exactly what they pin: nothing is added |
+| Any legacy output  | `writeBngServiceFromLegacy({ legacyPath } \| { baselinePath, postInterventionPath }, outPath, options)`                                                                         |
 
 **Every route draws natively.** No route writes a legacy file to convert.
 The synthetic routes (including every flaw) draw a site with the same step
@@ -240,7 +243,7 @@ takes rows of `habitatFullName`, `retention` (`Retained`, `Enhanced`,
 `proposedCondition`, `proposedHabitatFullName`, `area` (hectares) and the two
 comments.
 
-**Flaws.** `listFlaws({ format: 'bng-service' })` lists the flaws the format
+**Flaws.** `listFlaws()` lists the flaws the format
 takes: every legacy flaw remapped to its tables (the IGGI polygon becomes a
 vertical area habitat) bar `tree-count-not-whole`, as the template has no
 Count column, and its own:

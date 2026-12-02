@@ -59,12 +59,7 @@ function scenarioFiles(scenario, format) {
 }
 
 // Metadata carried through to the manifest, without the (large) buffers.
-function manifestEntry(
-  scenario,
-  size,
-  withWorkbook = false,
-  format = FORMAT_LEGACY
-) {
+function manifestEntry(scenario, size, withWorkbook, format) {
   const files = scenarioFiles(scenario, format)
   if (withWorkbook) {
     files.workbook = `${scenario.purpose}/${scenario.id}.xlsx`
@@ -188,7 +183,7 @@ function generateScenarioBuffers(scenario, dir, centre, seed, workbook) {
     generateOne(piPath, centre, plan)
     deriveBaselineFromSynthetic(piPath, basePath)
   })
-  const entry = manifestEntry(scenario, size, Boolean(workbook))
+  const entry = manifestEntry(scenario, size, Boolean(workbook), FORMAT_LEGACY)
   const result = {
     ...entry,
     baseline: { path: entry.files.baseline, buffer: readFileSync(basePath) },
@@ -216,7 +211,7 @@ function generateScenarioBuffers(scenario, dir, centre, seed, workbook) {
  * @param {boolean} [options.manifestOnly]  enumerate the selected catalogue as
  *   metadata only, skipping the (expensive) GeoPackage generation — for callers
  *   that want to preview which scenarios a run would produce.
- * @param {string} [options.format]  'legacy' (the default) or 'bng-service'
+ * @param {string} [options.format]  'bng-service' (the default) or 'legacy'
  * @param {string} [options.stage]  BNG Service format only: 'baseline' writes
  *   each scenario's baseline-stage file
  * @returns {{ scenarios: object[], manifest: object }}  each scenario carries
@@ -231,7 +226,7 @@ export function generatePermutations({
   centre,
   manifestOnly,
   workbookTemplate,
-  format = FORMAT_LEGACY,
+  format = FORMAT_BNG_SERVICE,
   stage = STAGE_POST_INTERVENTION
 } = {}) {
   if (!VALID_FORMATS.has(format)) {

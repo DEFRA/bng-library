@@ -13,7 +13,10 @@ import {
 
 describe('generatePermutations', () => {
   it('returns baseline + post-intervention buffers per scenario', () => {
-    const { scenarios } = generatePermutations({ only: 'net-gain' })
+    const { scenarios } = generatePermutations({
+      only: 'net-gain',
+      format: FORMAT_LEGACY
+    })
     expect(scenarios.length).toBeGreaterThan(0)
     for (const s of scenarios) {
       expect(Buffer.isBuffer(s.baseline.buffer)).toBe(true)
@@ -25,10 +28,13 @@ describe('generatePermutations', () => {
     }
   })
 
-  it('covers the whole legacy catalogue by default', () => {
+  it('covers the whole legacy catalogue', () => {
     // Selection coverage is independent of the (expensive) buffers, so enumerate
     // the catalogue as metadata only — the buffer shape is asserted separately.
-    const { scenarios, manifest } = generatePermutations({ manifestOnly: true })
+    const { scenarios, manifest } = generatePermutations({
+      manifestOnly: true,
+      format: FORMAT_LEGACY
+    })
     const legacy = PERMUTATION_SCENARIOS.filter((s) =>
       scenarioInFormat(s, FORMAT_LEGACY)
     )
@@ -44,8 +50,16 @@ describe('generatePermutations', () => {
   })
 
   it('is byte-reproducible for the same seed', () => {
-    const a = generatePermutations({ only: 'conditions', seed: 42 })
-    const b = generatePermutations({ only: 'conditions', seed: 42 })
+    const a = generatePermutations({
+      only: 'conditions',
+      seed: 42,
+      format: FORMAT_LEGACY
+    })
+    const b = generatePermutations({
+      only: 'conditions',
+      seed: 42,
+      format: FORMAT_LEGACY
+    })
     expect(
       Buffer.compare(
         a.scenarios[0].postIntervention.buffer,
@@ -55,8 +69,16 @@ describe('generatePermutations', () => {
   })
 
   it('differs for a different seed', () => {
-    const a = generatePermutations({ only: 'conditions', seed: 42 })
-    const b = generatePermutations({ only: 'conditions', seed: 43 })
+    const a = generatePermutations({
+      only: 'conditions',
+      seed: 42,
+      format: FORMAT_LEGACY
+    })
+    const b = generatePermutations({
+      only: 'conditions',
+      seed: 43,
+      format: FORMAT_LEGACY
+    })
     expect(
       Buffer.compare(
         a.scenarios[0].postIntervention.buffer,

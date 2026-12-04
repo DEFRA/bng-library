@@ -26,9 +26,20 @@
  * its re-meandered watercourse 15 m outside the red line (BMD-1212), which
  * the service refuses as it refuses any watercourse further outside it than
  * its type allows (BMD-1109).
+ *
+ * The rest of them move one of the default site's watercourses outside the
+ * red line by a distance set against that rule (see outside-redline.mjs): a
+ * canal and a ditch on their limit, 10 m and 5 m, which the service accepts,
+ * and just over it, which it refuses; a culvert, which has no allowance; a
+ * ditch wholly outside the red line and within its limit, accepted; and a
+ * watercourse with no type, on and just over the 10 m the service allows it.
+ * The untyped ones change a baseline watercourse alone, and are written to a
+ * baseline-stage file only (`baselineOnly`): a baseline with an untyped
+ * watercourse is Incomplete, which the service accepts on its own and
+ * refuses once a post-intervention file follows. Written with both stages,
+ * the at-limit file would be refused though its flaw says accepted.
  */
 
-import { pointInRing } from '../geometry.mjs'
 import { error } from '../log.mjs'
 import { lengthMetres } from '../measure/index.mjs'
 import { geometryWkt } from './site.mjs'
@@ -45,6 +56,12 @@ import {
 } from './template-features.mjs'
 import { distinctiveness, NOT_APPLICABLE } from './vocabulary.mjs'
 import { CHANGE } from './site-changes.mjs'
+import {
+  extendOutside,
+  extendUntypedOutside,
+  moveWhollyOutside,
+  pointOutside
+} from './outside-redline.mjs'
 
 export const CATEGORY_LINEAGE = 'lineage'
 export const CATEGORY_VERSION = 'version'
@@ -72,8 +89,30 @@ const SHIFT_M = 5
 // service lets a watercourse lie outside it by a distance set by its type, 10 m
 // for a canal at the most and 5 m for a ditch (BMD-1109); this is beyond both.
 const OUTSIDE_REDLINE_M = 15
-// Half a metre outside the edge tells its outward side from its inward one.
-const SIDE_PROBE_M = 0.5
+// How far outside the red line the service lets each type of watercourse lie
+// (BMD-1109). A culvert has no allowance.
+const CANAL_LIMIT_M = 10
+const DITCH_LIMIT_M = 5
+// A watercourse with no type is allowed the most any type is.
+const UNTYPED_LIMIT_M = 10
+// A file "on" a limit ends within a micrometre of it (outside-redline.mjs).
+// The service accepts it: it grows the red line by the distance and a
+// millimetre more, so that a point drawn on the distance passes whichever side
+// floating point puts it (bng-metric-backend, WATERCOURSE_TOLERANCE_ALLOWANCE_M).
+// How far over its limit a watercourse the service should refuse is put: a
+// ditch 5.1 m outside is refused where a canal there would be accepted.
+const OVER_LIMIT_M = 0.1
+// How far outside the red line the culvert is run: within what a ditch or a
+// canal is allowed, and refused all the same.
+const CULVERT_OUTSIDE_M = 1
+// A ditch drawn wholly outside the red line lies halfway to its limit.
+const WHOLLY_OUTSIDE_M = DITCH_LIMIT_M / 2
+const CANALS = 'Canals'
+const DITCHES = 'Ditches'
+const CULVERT = 'Culvert'
+const OUTSIDE_REDLINE = 'WATERCOURSES_OUTSIDE_REDLINE'
+const acceptedWithin = (type, limit) =>
+  `(accepted; a ${type} may lie up to ${limit} m outside the red line)`
 
 /** The legacy flaws the template cannot carry. */
 export const LEGACY_ONLY_FLAWS = new Set(['tree-count-not-whole'])
@@ -324,10 +363,99 @@ export const BNG_SERVICE_FLAWS = {
   },
   'remeandered-watercourse-outside': {
     description: `the re-meandered watercourse's new route goes ${OUTSIDE_REDLINE_M} m outside the red line: its bend is moved out across the boundary, while its baseline line stays inside`,
-    errorCode: 'WATERCOURSES_OUTSIDE_REDLINE',
+    errorCode: OUTSIDE_REDLINE,
     category: CATEGORY_CHANGE,
     applyToSite(site) {
       remeanderOutside(site)
+    }
+  },
+  'canal-outside-at-limit': {
+    description: `a canal runs on across the red line to end ${CANAL_LIMIT_M} m outside it, on the limit for a canal, at both stages`,
+    errorCode: acceptedWithin('canal', CANAL_LIMIT_M),
+    category: CATEGORY_CHANGE,
+    applyToSite(site) {
+      extendOutside(site, 'canal-outside-at-limit', CANALS, CANAL_LIMIT_M)
+    }
+  },
+  'canal-outside-over-limit': {
+    description: `a canal runs on across the red line to end ${CANAL_LIMIT_M + OVER_LIMIT_M} m outside it, ${OVER_LIMIT_M} m over the limit for a canal, at both stages`,
+    errorCode: OUTSIDE_REDLINE,
+    category: CATEGORY_CHANGE,
+    applyToSite(site) {
+      extendOutside(
+        site,
+        'canal-outside-over-limit',
+        CANALS,
+        CANAL_LIMIT_M + OVER_LIMIT_M
+      )
+    }
+  },
+  'ditch-outside-at-limit': {
+    description: `a baseline ditch runs on across the red line to end ${DITCH_LIMIT_M} m outside it, on the limit for a ditch`,
+    errorCode: acceptedWithin('ditch', DITCH_LIMIT_M),
+    category: CATEGORY_CHANGE,
+    applyToSite(site) {
+      extendOutside(site, 'ditch-outside-at-limit', DITCHES, DITCH_LIMIT_M)
+    }
+  },
+  'ditch-outside-over-limit': {
+    description: `a baseline ditch runs on across the red line to end ${DITCH_LIMIT_M + OVER_LIMIT_M} m outside it, ${OVER_LIMIT_M} m over the limit for a ditch, where a canal would be within its own`,
+    errorCode: OUTSIDE_REDLINE,
+    category: CATEGORY_CHANGE,
+    applyToSite(site) {
+      extendOutside(
+        site,
+        'ditch-outside-over-limit',
+        DITCHES,
+        DITCH_LIMIT_M + OVER_LIMIT_M
+      )
+    }
+  },
+  'culvert-outside': {
+    description: `a culvert runs on across the red line to end ${CULVERT_OUTSIDE_M} m outside it, at both stages: a culvert has no allowance, though a ditch or a canal would be within its own`,
+    errorCode: OUTSIDE_REDLINE,
+    category: CATEGORY_CHANGE,
+    applyToSite(site) {
+      extendOutside(site, 'culvert-outside', CULVERT, CULVERT_OUTSIDE_M)
+    }
+  },
+  'ditch-wholly-outside-within-limit': {
+    description: `a ditch lies wholly outside the red line, along it and ${WHOLLY_OUTSIDE_M} m out, within the limit for a ditch`,
+    errorCode: acceptedWithin('ditch', DITCH_LIMIT_M),
+    category: CATEGORY_CHANGE,
+    applyToSite(site) {
+      moveWhollyOutside(
+        site,
+        'ditch-wholly-outside-within-limit',
+        DITCHES,
+        WHOLLY_OUTSIDE_M
+      )
+    }
+  },
+  'untyped-watercourse-outside-at-limit': {
+    description: `a baseline watercourse with no River Type runs on across the red line to end ${UNTYPED_LIMIT_M} m outside it, on the limit for a watercourse with no type`,
+    errorCode: `(accepted; saved Incomplete for want of a type, which may lie up to ${UNTYPED_LIMIT_M} m outside the red line)`,
+    category: CATEGORY_CHANGE,
+    baselineOnly: true,
+    applyToSite(site) {
+      extendUntypedOutside(
+        site,
+        'untyped-watercourse-outside-at-limit',
+        UNTYPED_LIMIT_M
+      )
+    }
+  },
+  'untyped-watercourse-outside-over-limit': {
+    description: `a baseline watercourse with no River Type runs on across the red line to end ${UNTYPED_LIMIT_M + OVER_LIMIT_M} m outside it, ${OVER_LIMIT_M} m over the limit for a watercourse with no type`,
+    errorCode: OUTSIDE_REDLINE,
+    category: CATEGORY_CHANGE,
+    baselineOnly: true,
+    applyToSite(site) {
+      extendUntypedOutside(
+        site,
+        'untyped-watercourse-outside-over-limit',
+        UNTYPED_LIMIT_M + OVER_LIMIT_M
+      )
     }
   },
   'version-record-missing': {
@@ -365,7 +493,10 @@ export function listBngServiceFlaws() {
       errorCode: flaw.errorCode,
       category: flaw.category,
       categoryLabel: CATEGORY_LABELS[flaw.category],
-      standalone: false
+      standalone: false,
+      // The one stage the flaw can be written at, where it has one, so a
+      // caller that draws every flaw can ask for it.
+      baselineOnly: flaw.baselineOnly === true
     }
   })
 }
@@ -454,36 +585,20 @@ export function applyDegradeFlaws(site, names) {
   }
 }
 
+/**
+ * Whether a flaw is written to a baseline-stage file only: it changes a
+ * baseline watercourse alone, and the outcome it records holds only for a
+ * baseline upload.
+ */
+export function isBaselineOnlyFlaw(name) {
+  return BNG_SERVICE_FLAWS[name]?.baselineOnly === true
+}
+
 /** Apply site-change flaws to the site, after its site changes. */
 export function applyChangeFlaws(site, names) {
   for (const name of names) {
     BNG_SERVICE_FLAWS[name].applyToSite(site)
   }
-}
-
-/** The point of `ring` nearest `point`, and the edge it is on. */
-function nearestOnRing(point, ring) {
-  let best = null
-  for (let i = 1; i < ring.length; i += 1) {
-    const a = ring[i - 1]
-    const b = ring[i]
-    const ex = b[0] - a[0]
-    const ey = b[1] - a[1]
-    const squared = ex * ex + ey * ey
-    if (squared === 0) {
-      continue
-    }
-    const t = Math.min(
-      1,
-      Math.max(0, ((point[0] - a[0]) * ex + (point[1] - a[1]) * ey) / squared)
-    )
-    const at = [a[0] + ex * t, a[1] + ey * t]
-    const distance = Math.hypot(point[0] - at[0], point[1] - at[1])
-    if (!best || distance < best.distance) {
-      best = { at, a, b, distance }
-    }
-  }
-  return best
 }
 
 /**
@@ -502,18 +617,7 @@ function remeanderOutside(site) {
   }
   const ring = site.redline.geometry.coordinates[0]
   const [start, bend, end] = feature.geometry.coordinates
-  const { at, a, b } = nearestOnRing(bend, ring)
-  const edge = Math.hypot(b[0] - a[0], b[1] - a[1])
-  const normal = [(a[1] - b[1]) / edge, (b[0] - a[0]) / edge]
-  const probe = [
-    at[0] + normal[0] * SIDE_PROBE_M,
-    at[1] + normal[1] * SIDE_PROBE_M
-  ]
-  const side = pointInRing(probe, ring) ? -1 : 1
-  const outside = [
-    at[0] + normal[0] * side * OUTSIDE_REDLINE_M,
-    at[1] + normal[1] * side * OUTSIDE_REDLINE_M
-  ]
+  const outside = pointOutside(bend, ring, OUTSIDE_REDLINE_M)
   feature.geometry = { type: 'LineString', coordinates: [start, outside, end] }
   feature.values.Length = lengthMetres(feature.geometry)
 }

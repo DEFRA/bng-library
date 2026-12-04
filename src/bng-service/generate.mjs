@@ -44,6 +44,7 @@ import {
   applyDegradeFlaws,
   assertDegradeSubjectsDrawn,
   applyLineageFlaws,
+  isBaselineOnlyFlaw,
   versionRecordsFor
 } from './flaws.mjs'
 import { siteFromLegacyFile, siteFromLegacyPair } from './from-legacy.mjs'
@@ -440,7 +441,10 @@ function logSyntheticBanner(outPath, centre, plan, stage, templateVersion) {
  * A change flaw breaks a change the default site draws (the re-meandered
  * watercourse, for one), on its post-intervention layer. So it needs that
  * site, with template features and no geometric flaw, a watercourse layer
- * to draw the change on, and a file with a post-intervention stage. Checked
+ * to draw the change on, and a file with a post-intervention stage. A flaw
+ * marked `baselineOnly` is the reverse: it changes a baseline watercourse
+ * alone, and the outcome it records holds only for a baseline upload, so it
+ * needs a baseline-stage file. Checked
  * before anything is drawn, so a caller is told at once, rather than after
  * the site is drawn, or handed a baseline file whose name promises a flaw it
  * does not hold.
@@ -463,9 +467,15 @@ function assertChangeFlawsDrawn(
       `${names} breaks a watercourse change, so it cannot be drawn with the rivers layer empty`
     )
   }
-  if (stage === STAGE_BASELINE) {
+  const baselineOnly = changeFlawNames.every(isBaselineOnlyFlaw)
+  if (stage === STAGE_BASELINE && !baselineOnly) {
     throw new Error(
       `${names} breaks a post-intervention change, so it cannot be written to a baseline-only file`
+    )
+  }
+  if (stage !== STAGE_BASELINE && baselineOnly) {
+    throw new Error(
+      `${names} leaves a baseline watercourse with no type, which the service accepts at a baseline upload and refuses once a post-intervention file follows, so it must be written with stage: '${STAGE_BASELINE}'`
     )
   }
 }
@@ -479,7 +489,8 @@ function assertChangeFlawsDrawn(
  * @param {[number, number]} centre
  * @param {object} plan  as for `generateOne`, plus `lineageFlawNames`,
  *   `degradeFlawNames`, `changeFlawNames` (each breaks a change the default
- *   site draws, so it needs template features) and `versionFlawNames`;
+ *   site draws, or moves one of its watercourses, so it needs template
+ *   features) and `versionFlawNames`;
  *   `attributeOverrides` may also hold a
  *   `verticalHabitats` layer and the template-only row fields; and
  *   `scenarioChanges`, `{ worseHabitats, siteChanges }`, the habitats that
@@ -507,7 +518,9 @@ function assertChangeFlawsDrawn(
  *   `{ hedge: 4, 'partly-worse-hedge': 3 }` shows more hedgerows that get
  *   worse. Taken only where the site draws habitats that
  *   get worse: with template features, or a degrade flaw. A change flaw
- *   needs template features, no geometric flaw and a post-intervention stage
+ *   needs template features, no geometric flaw and a post-intervention
+ *   stage; one marked `baselineOnly`, which changes a baseline watercourse
+ *   alone, needs `stage: 'baseline'` instead (see `assertChangeFlawsDrawn`)
  */
 export function generateBngServiceSynthetic(
   outPath,

@@ -128,18 +128,19 @@ describe('a BNG Service site is drawn natively', () => {
     expect(count(file, 'Area Habitats Post-Intervention')).toBe(0)
   })
 
-  it.each(listFlaws({ format: 'bng-service' }).map((f) => f.name))(
-    'writes the %s flaw',
-    (name) => {
-      const { buffer } = generateSyntheticGpkg({
-        format: 'bng-service',
-        flaws: [name],
-        numParcels: FLAW_PARCELS,
-        seed: 3
-      })
-      expect(buffer.length).toBeGreaterThan(0)
-    }
-  )
+  // A flaw that can only be written to a baseline-stage file is drawn there.
+  it.each(
+    listFlaws({ format: 'bng-service' }).map((f) => [f.name, f.baselineOnly])
+  )('writes the %s flaw', (name, baselineOnly) => {
+    const { buffer } = generateSyntheticGpkg({
+      format: 'bng-service',
+      flaws: [name],
+      numParcels: FLAW_PARCELS,
+      seed: 3,
+      ...(baselineOnly ? { stage: 'baseline' } : {})
+    })
+    expect(buffer.length).toBeGreaterThan(0)
+  })
 
   it('writes through the path API too', () => {
     const file = path.join(dir, 'path.gpkg')

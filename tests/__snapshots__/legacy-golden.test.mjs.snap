@@ -14,6 +14,12 @@ exports[`BNG Service output is pinned > flaw area-sum-mismatch 1`] = `"88c58757c
 
 exports[`BNG Service output is pinned > flaw bowtie-parcel 1`] = `"6a690817b2e926e12b16097842ca5065fd1f3023bf6894a18329b89fcfb3a7d2"`;
 
+exports[`BNG Service output is pinned > flaw canal-outside-at-limit 1`] = `"ccf0f44e2e51f6e12e5da28ceeab921fbb7ee41a00699ed66d3b135f2ddd1f1b"`;
+
+exports[`BNG Service output is pinned > flaw canal-outside-over-limit 1`] = `"3abb11661c12ec1d43617b4489fb8f1b63b98207e25b54c1ddca2176ad4576ae"`;
+
+exports[`BNG Service output is pinned > flaw culvert-outside 1`] = `"4ba4740d1899dd50c3c00718e6238b6bddaf3b12f0790d429f15c8b5bac62438"`;
+
 exports[`BNG Service output is pinned > flaw degrade-habitat-ref-blank 1`] = `"b81417ad77bfb813e8bc6f07bd25860a329445e5578b3d2b1308c74b39a4903e"`;
 
 exports[`BNG Service output is pinned > flaw degrade-watercourse-advance-not-encroachment 1`] = `"3efcd1bd49292b4cc2e4bd2399c999c1bde6da7f27123a1bd81bfa17937aea54"`;
@@ -23,6 +29,12 @@ exports[`BNG Service output is pinned > flaw degrade-watercourse-encroachment-no
 exports[`BNG Service output is pinned > flaw degrade-watercourse-retained-and-created 1`] = `"3e978d0998096672d973d192ef5d24e8ffc709065ed6b403168a8cfcd8f20fcf"`;
 
 exports[`BNG Service output is pinned > flaw distinctiveness-out-of-scope 1`] = `"b81269dd5619bd85f7de720bf6db4500ae7d970f0d3049386a93248adcef2330"`;
+
+exports[`BNG Service output is pinned > flaw ditch-outside-at-limit 1`] = `"ac1e9ba79f4cdf642e3bd8895e996b73d1b87521e4256b7ac2f53fa1923a512f"`;
+
+exports[`BNG Service output is pinned > flaw ditch-outside-over-limit 1`] = `"a2d1a7f926c18270ff0ac9fe8c9ad163ecea96449f199dca4ef477639dc0d439"`;
+
+exports[`BNG Service output is pinned > flaw ditch-wholly-outside-within-limit 1`] = `"1fe39bfdbe3e4757f72c7b0a3699a20ec4baf589d426c16877985a2ba4034cf2"`;
 
 exports[`BNG Service output is pinned > flaw duplicate-habitat-ref 1`] = `"4bffafdea344fbe0ddd20d4d5624b76dbee363a436bba03666645ea10a53b462"`;
 
@@ -69,6 +81,10 @@ exports[`BNG Service output is pinned > flaw self-intersecting-redline 1`] = `"7
 exports[`BNG Service output is pinned > flaw tiny-gap 1`] = `"4a055b98ff6f07908136794bd396d57a6372c1063d4c3a996344fd1e76353e02"`;
 
 exports[`BNG Service output is pinned > flaw tree-outside 1`] = `"043b2f4c51f8bc4a0bf3509dc4e978555b8337f0b9f43606758de20ebd378e97"`;
+
+exports[`BNG Service output is pinned > flaw untyped-watercourse-outside-at-limit 1`] = `"39d085bb7b56bcde9c3df3552517e0bec2a7a3cf1b0686f7b550fffe9bd0a9ce"`;
+
+exports[`BNG Service output is pinned > flaw untyped-watercourse-outside-over-limit 1`] = `"62d7b133f5388f73ac16f8cd95b84d58a9101e7e7d608f32060c6ddb327f3539"`;
 
 exports[`BNG Service output is pinned > flaw version-record-duplicated 1`] = `"3b507938023d3a3f4f3936934b3560eb391c8c32dc31c11774785a2369a5e300"`;
 

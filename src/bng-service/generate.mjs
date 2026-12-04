@@ -44,6 +44,7 @@ import {
   applyDegradeFlaws,
   assertDegradeSubjectsDrawn,
   applyLineageFlaws,
+  changeFlawsFitBaselineStage,
   versionRecordsFor
 } from './flaws.mjs'
 import { siteFromLegacyFile, siteFromLegacyPair } from './from-legacy.mjs'
@@ -440,7 +441,8 @@ function logSyntheticBanner(outPath, centre, plan, stage, templateVersion) {
  * A change flaw breaks a change the default site draws (the re-meandered
  * watercourse, for one), on its post-intervention layer. So it needs that
  * site, with template features and no geometric flaw, a watercourse layer
- * to draw the change on, and a file with a post-intervention stage. Checked
+ * to draw the change on, and a file with a post-intervention stage, unless
+ * the flaw changes a baseline watercourse alone. Checked
  * before anything is drawn, so a caller is told at once, rather than after
  * the site is drawn, or handed a baseline file whose name promises a flaw it
  * does not hold.
@@ -463,7 +465,10 @@ function assertChangeFlawsDrawn(
       `${names} breaks a watercourse change, so it cannot be drawn with the rivers layer empty`
     )
   }
-  if (stage === STAGE_BASELINE) {
+  if (
+    stage === STAGE_BASELINE &&
+    !changeFlawsFitBaselineStage(changeFlawNames)
+  ) {
     throw new Error(
       `${names} breaks a post-intervention change, so it cannot be written to a baseline-only file`
     )

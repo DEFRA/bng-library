@@ -263,12 +263,31 @@ Count column, and its own:
 | `degrade-watercourse-encroachment-no-advance`  | a watercourse whose only change is more encroachment, with no years in advance                                              |
 | `degrade-watercourse-retained-and-created`     | one baseline watercourse with a Retained part and a Created part                                                            |
 | `remeandered-watercourse-outside`              | the default site's re-meandered watercourse, its bend moved 15 m outside the red line                                       |
+| `canal-outside-at-limit`                       | a canal run on to end 10 m outside the red line, on the limit for a canal: accepted                                         |
+| `canal-outside-over-limit`                     | a canal run on to end 10.1 m outside the red line: refused                                                                  |
+| `ditch-outside-at-limit`                       | a baseline ditch run on to end 5 m outside the red line, on the limit for a ditch: accepted                                 |
+| `ditch-outside-over-limit`                     | a baseline ditch run on to end 5.1 m outside the red line: refused, where a canal would not be                              |
+| `culvert-outside`                              | a culvert run on to end 1 m outside the red line: refused, as a culvert has no allowance                                    |
+| `ditch-wholly-outside-within-limit`            | a baseline ditch redrawn wholly outside the red line, along it and 2.5 m out: accepted                                      |
+| `untyped-watercourse-outside-at-limit`         | a baseline watercourse with no River Type run on to end 10 m outside the red line: accepted, and saved Incomplete           |
+| `untyped-watercourse-outside-over-limit`       | a baseline watercourse with no River Type run on to end 10.1 m outside the red line: refused                                |
 
 At most one lineage flaw, one degrade flaw and one site-change flaw at a
-time. The site-change flaw, `remeandered-watercourse-outside`, breaks the
+time. The site-change flaw `remeandered-watercourse-outside` breaks the
 re-meandered watercourse the default site draws, so it needs template
 features; the service refuses it as any watercourse further outside the red
-line than its type allows, `WATERCOURSES_OUTSIDE_REDLINE` (BMD-1212, BMD-1109). A degrade flaw adds
+line than its type allows, `WATERCOURSES_OUTSIDE_REDLINE` (BMD-1212, BMD-1109).
+The other site-change flaws each move one of that site's watercourses a set
+distance outside the red line, measured square to its nearest edge, to sit on
+or either side of what the service allows its type: 10 m for a canal, 5 m for
+a ditch, none for a culvert (BMD-1109). They need template features and a
+file holding both stages too, and the canal and the culvert are moved at both
+stages. The two untyped flaws are the exception: the service allows a
+watercourse with no type the widest distance, 10 m, and each changes a
+baseline watercourse alone, so they can be written with `stage: 'baseline'`.
+A baseline with an untyped watercourse is Incomplete, which the service
+accepts at a baseline upload and refuses once a post-intervention file
+follows. A degrade flaw adds
 the habitats that get worse, if the site has none, and breaks one of them.
 The service gives each degrade flaw the outcome its `errorCode` records:
 

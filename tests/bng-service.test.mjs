@@ -1088,14 +1088,16 @@ describe('AC6: flaws in the new format', () => {
     ).toBe('IGGIS_OUTSIDE_REDLINE')
   })
 
-  it.each(bngFlaws.map((f) => f.name))(
+  // A flaw that can only be written to a baseline-stage file is drawn there.
+  it.each(bngFlaws.map((f) => [f.name, f.baselineOnly]))(
     '%s gives one new-format buffer',
-    (name) => {
+    (name, baselineOnly) => {
       const { buffer, filenameHint } = generateSyntheticGpkg({
         format: 'bng-service',
         flaws: [name],
         numParcels: 6,
-        seed: 3
+        seed: 3,
+        ...(baselineOnly ? { stage: 'baseline' } : {})
       })
       const out = nextPath(name)
       writeFileSync(out, buffer)

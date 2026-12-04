@@ -420,9 +420,15 @@ const CATEGORY_LABELS = {
 
 /**
  * Returns the flaw registry in a form suitable for rendering a form:
- *   [{ name, description, errorCode, category, categoryLabel, standalone }]
+ *   [{ name, description, errorCode, category, categoryLabel, standalone,
+ *      baselineOnly }]
  * Grouped logically by category but flat so the caller can group however it
  * likes.
+ *
+ * `baselineOnly` is true for a flaw that can be written to a baseline-stage
+ * file only, and is refused without `stage: 'baseline'`: the two that leave a
+ * watercourse with no type. It is false for every other flaw, legacy ones
+ * included.
  *
  * By default, or with `{ format: 'bng-service' }`, it lists the flaws the BNG
  * Service format takes: the legacy flaws it can express, remapped to its
@@ -453,7 +459,10 @@ function listLegacyFlaws() {
       errorCode: f.errorCode,
       category,
       categoryLabel: CATEGORY_LABELS[category],
-      standalone: Boolean(f.standalone)
+      standalone: Boolean(f.standalone),
+      // No legacy flaw is tied to a stage. Given so that every entry has the
+      // same shape as a BNG Service flaw's.
+      baselineOnly: false
     }
   })
 }

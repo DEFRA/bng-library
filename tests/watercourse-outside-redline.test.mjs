@@ -254,6 +254,14 @@ describe.each([
     const before = watercourses(files.default, BASELINE).get(REF)
 
     expect(row['Baseline River Type']).toBeNull()
+    // As the template leaves a row whose River Type is emptied: the values
+    // that depend on the type are blanked with it.
+    expect(row['Baseline Distinctiveness']).toBeNull()
+    expect(row['Baseline Condition']).toBeNull()
+    expect(row['Baseline Encroachment into Watercourse']).toBeNull()
+    expect(row['Baseline Encroachment into riparian zone']).toBeNull()
+    expect(row['Baseline Strategic Significance']).toBe('Low')
+    expect(before['Baseline Condition']).not.toBeNull()
     expect(row.points.slice(0, -1)).toEqual(before.points)
     expect(outsidePoints(row.points, ring)).toEqual([row.points.at(-1)])
     expect(nearestOnRing(row.points.at(-1), ring).distance).toBeCloseTo(
@@ -276,16 +284,69 @@ describe.each([
   })
 
   it(`records that the service ${accepted ? 'accepts the file, Incomplete' : 'refuses the file'}`, () => {
-    const { errorCode, category, baselineStage } = BNG_SERVICE_FLAWS[flaw]
+    const { errorCode, category, baselineOnly } = BNG_SERVICE_FLAWS[flaw]
 
     expect(category).toBe(CATEGORY_CHANGE)
-    expect(baselineStage).toBe(true)
+    expect(baselineOnly).toBe(true)
+    expect(
+      listFlaws({ format: 'bng-service' }).find((f) => f.name === flaw)
+        .baselineOnly
+    ).toBe(true)
     if (accepted) {
       expect(errorCode).toMatch(
         /^\(accepted; saved Incomplete for want of a type/
       )
     } else {
       expect(errorCode).toBe(OUTSIDE_REDLINE)
+    }
+  })
+})
+
+// The outcome an untyped flaw records holds only for a baseline upload: the
+// service refuses a baseline with an Incomplete watercourse once a
+// post-intervention file follows. So neither can be written with both stages,
+// which is the default.
+describe.each(UNTYPED_FLAWS)(
+  'the %s flaw and a file holding both stages',
+  (flaw) => {
+    it('is refused when no stage is asked for', () => {
+      expect(() =>
+        generateSyntheticGpkg({
+          format: 'bng-service',
+          flaws: [flaw],
+          seed: SEED
+        })
+      ).toThrow(/must be written with stage: 'baseline'/)
+    })
+
+    it('is refused when the post-intervention stage is asked for', () => {
+      expect(() =>
+        generateSyntheticGpkg({
+          format: 'bng-service',
+          flaws: [flaw],
+          seed: SEED,
+          stage: 'post-intervention'
+        })
+      ).toThrow(/must be written with stage: 'baseline'/)
+    })
+  }
+)
+
+describe('the flaws that are not baseline-only', () => {
+  it('say so in the flaw list', () => {
+    const listed = listFlaws({ format: 'bng-service' })
+    const baselineOnly = listed.filter((f) => f.baselineOnly).map((f) => f.name)
+
+    expect(baselineOnly.sort()).toEqual([...UNTYPED_FLAWS].sort())
+  })
+
+  it('give every entry of the flaw list a baselineOnly of true or false, in either format', () => {
+    for (const format of ['bng-service', 'legacy']) {
+      for (const flaw of listFlaws({ format })) {
+        expect(typeof flaw.baselineOnly, `${format}: ${flaw.name}`).toBe(
+          'boolean'
+        )
+      }
     }
   })
 })
@@ -417,6 +478,8 @@ describe('a site that cannot hold the move', () => {
 
     expect(kept.values['Baseline River Type']).toBe('Ditches')
     expect(lost.values['Baseline River Type']).toBeNull()
+    expect(lost.values['Baseline Distinctiveness']).toBeNull()
+    expect(lost.values['Baseline Condition']).toBeNull()
     expect(lost.geometry.coordinates.at(-1)).toEqual([110, 50])
   })
 

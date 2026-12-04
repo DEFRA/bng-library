@@ -282,12 +282,13 @@ distance outside the red line, measured square to its nearest edge, to sit on
 or either side of what the service allows its type: 10 m for a canal, 5 m for
 a ditch, none for a culvert (BMD-1109). They need template features and a
 file holding both stages too, and the canal and the culvert are moved at both
-stages. The two untyped flaws are the exception: the service allows a
+stages. The two untyped flaws are the reverse: the service allows a
 watercourse with no type the widest distance, 10 m, and each changes a
-baseline watercourse alone, so they can be written with `stage: 'baseline'`.
-A baseline with an untyped watercourse is Incomplete, which the service
-accepts at a baseline upload and refuses once a post-intervention file
-follows. A degrade flaw adds
+baseline watercourse alone. They must be written with `stage: 'baseline'`,
+and are refused without it: a baseline with an untyped watercourse is
+Incomplete, which the service accepts at a baseline upload and refuses once
+a post-intervention file follows, so a file holding both stages would not
+get the outcome the flaw records. `listFlaws` marks them `baselineOnly`. A degrade flaw adds
 the habitats that get worse, if the site has none, and breaks one of them.
 The service gives each degrade flaw the outcome its `errorCode` records:
 

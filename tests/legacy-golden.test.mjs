@@ -144,7 +144,13 @@ describe('legacy output is pinned', () => {
 })
 
 describe('BNG Service output is pinned', () => {
-  const bngFlaws = listFlaws({ format: 'bng-service' }).map((f) => f.name)
+  const listedBngFlaws = listFlaws({ format: 'bng-service' })
+  const bngFlaws = listedBngFlaws.map((f) => f.name)
+  // A flaw that can only be written to a baseline-stage file is drawn there.
+  const stageOf = (name) =>
+    listedBngFlaws.find((f) => f.name === name).baselineOnly
+      ? { stage: 'baseline' }
+      : {}
 
   it.each([3, 7, 21])('a default site, seed %i', (seed) => {
     const { buffer } = generateSyntheticGpkg({
@@ -170,7 +176,8 @@ describe('BNG Service output is pinned', () => {
       format: 'bng-service',
       flaws: [name],
       numParcels: FLAW_PARCELS,
-      seed: 3
+      seed: 3,
+      ...stageOf(name)
     })
     expect(bufferHash(`bng-flaw-${name}.gpkg`, buffer)).toMatchSnapshot()
   })

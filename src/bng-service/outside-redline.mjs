@@ -15,6 +15,18 @@ import { lengthMetres } from '../measure/index.mjs'
 import { HABITAT_REF } from './schema.mjs'
 
 const RIVER_TYPE = 'Baseline River Type'
+// What a watercourse with no type holds, as the template leaves the row when
+// its River Type is emptied (template/gpkg-spec.json): the type's
+// distinctiveness is blanked with it, and so are a condition and
+// encroachments that are no longer among the choices for the row's type,
+// which none is. Its Strategic Significance does not depend on the type.
+const UNTYPED_BLANK_COLUMNS = Object.freeze([
+  RIVER_TYPE,
+  'Baseline Distinctiveness',
+  'Baseline Condition',
+  'Baseline Encroachment into Watercourse',
+  'Baseline Encroachment into riparian zone'
+])
 // Half a metre outside the edge tells its outward side from its inward one.
 const SIDE_PROBE_M = 0.5
 // How near the distance asked for a moved point must be: a micrometre.
@@ -150,8 +162,9 @@ export function extendOutside(site, flaw, type, distance) {
 }
 
 /**
- * Leave a baseline watercourse with no type, and run it on from its end to
- * `distance` metres outside the red line. It takes the first with no
+ * Leave a baseline watercourse with no type, and none of the values the
+ * template blanks with it, and run it on from its end to `distance` metres
+ * outside the red line. It takes the first with no
  * post-intervention part, so the missing type is at the baseline stage
  * alone; on a site where every watercourse has one, the first of them.
  * Returns its Habitat Ref.
@@ -165,7 +178,9 @@ export function extendUntypedOutside(site, flaw, distance) {
       `${flaw} found no baseline watercourse to leave untyped on this site ${TRY_ANOTHER_SEED}`
     )
   }
-  feature.values[RIVER_TYPE] = null
+  for (const column of UNTYPED_BLANK_COLUMNS) {
+    feature.values[column] = null
+  }
   runOnOutside(site, flaw, feature, distance)
   return feature.values[HABITAT_REF]
 }

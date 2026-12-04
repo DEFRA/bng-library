@@ -33,9 +33,11 @@
  * and just over it, which it refuses; a culvert, which has no allowance; a
  * ditch wholly outside the red line and within its limit, accepted; and a
  * watercourse with no type, on and just over the 10 m the service allows it.
- * The untyped ones change a baseline watercourse alone (`baselineStage`), so
- * they can be written to a baseline-stage file, which is how the service
- * accepts one: its baseline is Incomplete until the type is given.
+ * The untyped ones change a baseline watercourse alone, and are written to a
+ * baseline-stage file only (`baselineOnly`): a baseline with an untyped
+ * watercourse is Incomplete, which the service accepts on its own and
+ * refuses once a post-intervention file follows. Written with both stages,
+ * the at-limit file would be refused though its flaw says accepted.
  */
 
 import { error } from '../log.mjs'
@@ -93,6 +95,10 @@ const CANAL_LIMIT_M = 10
 const DITCH_LIMIT_M = 5
 // A watercourse with no type is allowed the most any type is.
 const UNTYPED_LIMIT_M = 10
+// A file "on" a limit ends within a micrometre of it (outside-redline.mjs).
+// The service accepts it: it grows the red line by the distance and a
+// millimetre more, so that a point drawn on the distance passes whichever side
+// floating point puts it (bng-metric-backend, WATERCOURSE_TOLERANCE_ALLOWANCE_M).
 // How far over its limit a watercourse the service should refuse is put: a
 // ditch 5.1 m outside is refused where a canal there would be accepted.
 const OVER_LIMIT_M = 0.1
@@ -430,7 +436,7 @@ export const BNG_SERVICE_FLAWS = {
     description: `a baseline watercourse with no River Type runs on across the red line to end ${UNTYPED_LIMIT_M} m outside it, on the limit for a watercourse with no type`,
     errorCode: `(accepted; saved Incomplete for want of a type, which may lie up to ${UNTYPED_LIMIT_M} m outside the red line)`,
     category: CATEGORY_CHANGE,
-    baselineStage: true,
+    baselineOnly: true,
     applyToSite(site) {
       extendUntypedOutside(
         site,
@@ -443,7 +449,7 @@ export const BNG_SERVICE_FLAWS = {
     description: `a baseline watercourse with no River Type runs on across the red line to end ${UNTYPED_LIMIT_M + OVER_LIMIT_M} m outside it, ${OVER_LIMIT_M} m over the limit for a watercourse with no type`,
     errorCode: OUTSIDE_REDLINE,
     category: CATEGORY_CHANGE,
-    baselineStage: true,
+    baselineOnly: true,
     applyToSite(site) {
       extendUntypedOutside(
         site,
@@ -487,7 +493,10 @@ export function listBngServiceFlaws() {
       errorCode: flaw.errorCode,
       category: flaw.category,
       categoryLabel: CATEGORY_LABELS[flaw.category],
-      standalone: false
+      standalone: false,
+      // The one stage the flaw can be written at, where it has one, so a
+      // caller that draws every flaw can ask for it.
+      baselineOnly: flaw.baselineOnly === true
     }
   })
 }
@@ -577,11 +586,12 @@ export function applyDegradeFlaws(site, names) {
 }
 
 /**
- * Whether every site-change flaw named changes a baseline watercourse alone,
- * so the file need not hold the post-intervention stage.
+ * Whether a flaw is written to a baseline-stage file only: it changes a
+ * baseline watercourse alone, and the outcome it records holds only for a
+ * baseline upload.
  */
-export function changeFlawsFitBaselineStage(names) {
-  return names.every((name) => BNG_SERVICE_FLAWS[name].baselineStage === true)
+export function isBaselineOnlyFlaw(name) {
+  return BNG_SERVICE_FLAWS[name]?.baselineOnly === true
 }
 
 /** Apply site-change flaws to the site, after its site changes. */

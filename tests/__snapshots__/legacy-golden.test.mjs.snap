@@ -82,9 +82,9 @@ exports[`BNG Service output is pinned > flaw tiny-gap 1`] = `"4a055b98ff6f079081
 
 exports[`BNG Service output is pinned > flaw tree-outside 1`] = `"043b2f4c51f8bc4a0bf3509dc4e978555b8337f0b9f43606758de20ebd378e97"`;
 
-exports[`BNG Service output is pinned > flaw untyped-watercourse-outside-at-limit 1`] = `"39d085bb7b56bcde9c3df3552517e0bec2a7a3cf1b0686f7b550fffe9bd0a9ce"`;
+exports[`BNG Service output is pinned > flaw untyped-watercourse-outside-at-limit 1`] = `"1348af2bf2c6732ff156b5f6373df5701bf53f1d48e9565007520eaf61ad731d"`;
 
-exports[`BNG Service output is pinned > flaw untyped-watercourse-outside-over-limit 1`] = `"62d7b133f5388f73ac16f8cd95b84d58a9101e7e7d608f32060c6ddb327f3539"`;
+exports[`BNG Service output is pinned > flaw untyped-watercourse-outside-over-limit 1`] = `"3413f0499fa6abd1f9949543ae8ab28845ca2172350b4e235f545ce3bdfbfe34"`;
 
 exports[`BNG Service output is pinned > flaw version-record-duplicated 1`] = `"3b507938023d3a3f4f3936934b3560eb391c8c32dc31c11774785a2369a5e300"`;
 

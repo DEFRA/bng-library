@@ -28,6 +28,8 @@ vi.mock('../src/api.mjs', async (importOriginal) => {
 const MAX_FLAWED_DRAWS = 10
 const FLAWED = { count: 1, flawedCount: 1, format: 'legacy', seed: 7 }
 const UNFLAWED = { count: 1, format: 'legacy', seed: 7 }
+// A seed whose first draw for tree-count-not-whole has no trees.
+const TREE_COUNT_REDRAW_SEED = 71
 
 // Every call throws, each with its own message, so a test can tell which
 // draw's error the batch raised.
@@ -94,5 +96,23 @@ describe('generateRandomBatch draws', () => {
     const succeeded = generateSyntheticGpkg.mock.calls[failing][0]
     expect(manifest.files[0].seed).toBe(succeeded.seed)
     expect(manifest.files[0].flaws).toEqual(succeeded.flaws)
+  })
+
+  // The generator itself refuses a tree-count flaw with no trees; the file
+  // draws again, and the manifest records the draw with trees.
+  it('draws again when a tree-count flaw first draws no trees', () => {
+    const { manifest } = generateRandomBatch({
+      count: 1,
+      flawedCount: 1,
+      flawChoices: ['tree-count-not-whole'],
+      format: 'legacy',
+      seed: TREE_COUNT_REDRAW_SEED
+    })
+    const drawn = generateSyntheticGpkg.mock.calls.map(([o]) => o.numTrees)
+
+    expect(drawn).toHaveLength(2)
+    expect(drawn[0]).toBe(0)
+    expect(drawn[1]).toBeGreaterThan(0)
+    expect(manifest.files[0].numTrees).toBe(drawn[1])
   })
 })

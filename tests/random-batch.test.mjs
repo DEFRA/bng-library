@@ -27,6 +27,10 @@ const SQLITE_MAGIC = Buffer.from('SQLite format 3\0')
 const CHECKED_BATCH = 20
 const IRREPLACEABLE_COLUMN = 'Irreplaceable Habitat'
 // A flawed batch kept small, so the test stays well inside its time limit.
+// A batch large enough, from seed 1, to vary every setting it draws.
+const VARIED_BATCH = 8
+// A seed whose first draw for tree-count-not-whole has no trees.
+const TREE_COUNT_REDRAW_SEED = 71
 const FLAWED_CHECKED_BATCH = 30
 
 beforeAll(() => setMode('silent'))
@@ -139,6 +143,26 @@ describe('generateRandomBatch', () => {
     }
     const withFeatures = manifest.files.map((f) => f.templateFeatures)
     expect(new Set(withFeatures)).toEqual(new Set([true, false]))
+  })
+
+  // The ranges alone would pass if every file had the same size: a seeded
+  // batch must vary each setting it draws, worse-habitat counts of every
+  // kind among the files with the template's features included.
+  it('varies each setting it draws from file to file', () => {
+    const { manifest } = generateRandomBatch({ count: VARIED_BATCH, seed: 1 })
+    const distinct = (values) => new Set(values).size
+    const withWorse = manifest.files.filter((e) => e.worseHabitatCounts)
+
+    expect(distinct(manifest.files.map((e) => e.numParcels))).toBeGreaterThan(1)
+    expect(distinct(manifest.files.map((e) => e.numTrees))).toBeGreaterThan(1)
+    expect(distinct(manifest.files.map((e) => e.templateFeatures))).toBe(2)
+    expect(withWorse.length).toBeGreaterThan(1)
+    for (const kind of WORSE_KINDS) {
+      expect(
+        distinct(withWorse.map((e) => e.worseHabitatCounts[kind])),
+        kind
+      ).toBeGreaterThan(1)
+    }
   })
 
   it('draws only the shared settings in the legacy format', () => {
@@ -406,13 +430,15 @@ describe('generateRandomBatch', () => {
 
   // A flaw that sets a value on a tree row needs a tree to set it on: with
   // none drawn, the file was written without its flaw, though the manifest
-  // named it.
+  // named it. Seed 71's first draw has no trees, so the file draws again
+  // (random-batch-draws.test.mjs checks that redraw).
   it('draws a tree for a flaw that sets a tree count, and writes the count', () => {
     const { files, manifest } = generateRandomBatch({
       count: 1,
       flawedCount: 1,
+      flawChoices: ['tree-count-not-whole'],
       format: FORMAT_LEGACY,
-      seed: 1937
+      seed: TREE_COUNT_REDRAW_SEED
     })
     const [entry] = manifest.files
 

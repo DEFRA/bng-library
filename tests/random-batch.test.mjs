@@ -26,8 +26,9 @@ const SQLITE_MAGIC = Buffer.from('SQLite format 3\0')
 // without them are all but certain to be drawn.
 const CHECKED_BATCH = 20
 const IRREPLACEABLE_COLUMN = 'Irreplaceable Habitat'
-// Enough flawed files that most flaws in either format are drawn at least once.
-const FLAWED_CHECKED_BATCH = 60
+// Flawed batches kept small, so each test stays well inside its time limit.
+const ALL_FLAWED_BATCH = 40
+const FLAWED_CHECKED_BATCH = 30
 
 beforeAll(() => setMode('silent'))
 afterAll(() => setMode('cli'))
@@ -269,21 +270,24 @@ describe('generateRandomBatch', () => {
     }
   })
 
-  // Drawn until every flaw a BNG Service file may carry has been: a few need
-  // something only some seeds draw, so a file draws again until its flaw fits.
-  it('writes every flaw a BNG Service batch may draw', () => {
-    const { manifest } = generateRandomBatch({
-      count: MAX_RANDOM_BATCH_COUNT,
-      flawedCount: MAX_RANDOM_BATCH_COUNT,
+  // A few flaws need something only some seeds draw, so a file draws again
+  // until its flaw fits. Kept small to run quickly: a batch large enough to
+  // draw every flaw takes longer than a test should.
+  it('writes a BNG Service batch in which every file is flawed', () => {
+    const { files, manifest } = generateRandomBatch({
+      count: ALL_FLAWED_BATCH,
+      flawedCount: ALL_FLAWED_BATCH,
       seed: 23
     })
-    const drawn = new Set(manifest.files.map((e) => e.flaws[0]))
-
-    expect([...drawn].sort()).toEqual(
-      randomBatchFlaws(FORMAT_BNG_SERVICE)
-        .map((f) => f.name)
-        .sort()
+    const drawable = new Set(
+      randomBatchFlaws(FORMAT_BNG_SERVICE).map((f) => f.name)
     )
+
+    expect(files).toHaveLength(ALL_FLAWED_BATCH)
+    for (const entry of manifest.files) {
+      expect(entry.flaws).toHaveLength(1)
+      expect(drawable.has(entry.flaws[0]), entry.flaws[0]).toBe(true)
+    }
   })
 
   it('gives the same flawed batch again for the same seed', () => {

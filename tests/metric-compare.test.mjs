@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import {
+  ACCEPTED_INVALID_REASON,
   CAUSES,
   DIFFERENCE,
   causesOfFeatureDifference,
@@ -18,7 +19,8 @@ import {
   readWorkbookAnswers,
   renderComparisonHtml,
   renderComparisonReport,
-  renderComparisonXlsx
+  renderComparisonXlsx,
+  summariseComparison
 } from '../src/metric-compare/index.mjs'
 import { lintWorkbook } from '../src/workbook-writer/lint.mjs'
 import { createZip } from '../src/workbook-writer/xlsx-zip.mjs'
@@ -1540,5 +1542,257 @@ describe('a scenario the service failed to import', () => {
     const scenario = rows('Scenarios').find((r) => r[0] === 'net-gain/met')
     expect(scenario).toContain('Import failed in the service')
     expect(scenario).toContain('IMPORT_FAILED: GEOS threw: TopologyException')
+  })
+})
+
+describe('a scenario accepted invalid for a known reason', () => {
+  const XLSX = createRequire(import.meta.url)('xlsx')
+  const acceptedInvalid = (id, acceptedInvalidReason) => ({
+    ...compareScenario({
+      scenario: { id },
+      expected: [figure('totals|area|baseline', 1)],
+      service: {
+        accepted: true,
+        figures: [figure('totals|area|baseline', 1)]
+      }
+    }),
+    ...(acceptedInvalidReason && { acceptedInvalidReason })
+  })
+  const incomplete = acceptedInvalid('invalid-incomplete', {
+    kind: ACCEPTED_INVALID_REASON.savedIncomplete,
+    explanation: 'H001 is saved Incomplete.'
+  })
+  const gap = acceptedInvalid('invalid-gap', {
+    kind: ACCEPTED_INVALID_REASON.validationGap,
+    explanation: 'The service does not check this yet.'
+  })
+  const unknown = acceptedInvalid('invalid-unknown')
+  const unrecognised = acceptedInvalid('invalid-unrecognised', {
+    kind: 'no-such-reason'
+  })
+  const results = [incomplete, gap, unknown, unrecognised]
+
+  it('is counted apart from one accepted for no known reason', () => {
+    expect(summariseComparison(results).scenarios).toMatchObject({
+      acceptedInvalid: 2,
+      acceptedSavedIncomplete: 1,
+      acceptedValidationGap: 1
+    })
+  })
+
+  it('gives the reason and its icon in the Markdown table, keeping the cross for one with none', () => {
+    const report = renderComparisonReport(results)
+    const summary = renderComparisonReport(results, { details: false })
+    expect(summary).toContain(
+      '| invalid-incomplete | ✅ Accepted, saved Incomplete (by design) |'
+    )
+    expect(summary).toContain(
+      '| invalid-gap | ⚠️ Accepted, validation not built yet |'
+    )
+    expect(summary).toContain(
+      '| invalid-unknown | ❌ Accepted, though its data is invalid |'
+    )
+    expect(summary).toContain(
+      '| invalid-unrecognised | ❌ Accepted, though its data is invalid |'
+    )
+    expect(report).toContain(
+      'Accepted, saved Incomplete (by design): H001 is saved Incomplete.'
+    )
+    expect(report).toContain(
+      '2 accepted though their data is invalid, 1 accepted and saved Incomplete by design, 1 accepted because a check is not built yet'
+    )
+  })
+
+  it('leads the HTML report only with those accepted for no known reason', () => {
+    const page = renderComparisonHtml(results)
+    expect(page).toContain(
+      'The service accepted 2 scenarios whose data is invalid.'
+    )
+    expect(page).toContain(
+      'The service accepted 1 scenario whose data is invalid because it does not make the check yet, as is known.'
+    )
+    expect(page).toContain(
+      'The service accepted 1 scenario whose data is invalid and saved the invalid features Incomplete, by design.'
+    )
+    expect(page).toContain(
+      '<span class="badge good">Accepted, saved Incomplete (by design)</span>'
+    )
+    expect(page).toContain(
+      '<span class="badge warn">Accepted, validation not built yet</span>'
+    )
+    expect(page).toContain(
+      'H001 is saved Incomplete. Every value matches the metric.'
+    )
+  })
+
+  it('gives the reason on its row of the spreadsheet', () => {
+    const workbook = XLSX.read(renderComparisonXlsx(results), {
+      type: 'buffer'
+    })
+    const rows = (name) =>
+      XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1 })
+    expect(rows('Summary')).toContainEqual([
+      'Accepted, saved Incomplete (by design)',
+      1
+    ])
+    expect(rows('Summary')).toContainEqual([
+      'Accepted, though its data is invalid (should be rejected)',
+      2
+    ])
+    const row = rows('Scenarios').find((r) => r[0] === 'invalid-gap')
+    expect(row).toContain('Accepted, validation not built yet')
+    expect(row).toContain('The service does not check this yet.')
+  })
+
+  it('shows the reason in the HTML report above the differences it explains', () => {
+    const withIncomplete = {
+      ...compareScenario({
+        scenario: { id: 'invalid-incomplete-feature' },
+        expected: [
+          figure('feature-units|area|enhanced|H1', null),
+          figure('totals|area|baseline', 1)
+        ],
+        service: {
+          accepted: true,
+          figures: [
+            figure('feature-units|area|enhanced|H1', 0),
+            figure('totals|area|baseline', 1)
+          ]
+        }
+      }),
+      acceptedInvalidReason: {
+        kind: ACCEPTED_INVALID_REASON.savedIncomplete,
+        explanation: 'H1 is saved Incomplete.'
+      }
+    }
+    expect(withIncomplete.discrepancies).toHaveLength(1)
+    const page = renderComparisonHtml([withIncomplete])
+    expect(page).toContain('<td>H1 is saved Incomplete.</td>')
+    expect(page).toContain(
+      '<td>Accepted, saved Incomplete (by design)</td></tr>'
+    )
+    expect(page).not.toContain('No known cause')
+    expect(page).toContain('No feature value differs for an unknown reason.')
+  })
+
+  it('ends the HTML note with a full stop when no explanation is given', () => {
+    const page = renderComparisonHtml([
+      {
+        ...incomplete,
+        acceptedInvalidReason: {
+          kind: ACCEPTED_INVALID_REASON.savedIncomplete,
+          explanation: ''
+        }
+      }
+    ])
+    expect(page).toContain(
+      'Accepted, saved Incomplete (by design). Every value matches the metric.'
+    )
+  })
+
+  describe('which differences the reason explains, in every report', () => {
+    const verdict = (key, expected, actual) =>
+      figure(key, expected, { unit: 'Met / Not met' })
+    const scenario = (id, kind, pairs) => ({
+      ...compareScenario({
+        scenario: { id },
+        expected: pairs.map(([f]) => f),
+        service: { accepted: true, figures: pairs.map(([, f]) => f) }
+      }),
+      acceptedInvalidReason: { kind, explanation: `${id} explained.` }
+    })
+    const feature = (ref) => `feature-units|area|enhanced|${ref}`
+    const incompleteResult = scenario(
+      'invalid-incomplete-mixed',
+      ACCEPTED_INVALID_REASON.savedIncomplete,
+      [
+        // Saved Incomplete: no units in the metric, zero in the service.
+        [figure(feature('H1'), null), figure(feature('H1'), 0)],
+        // Not what saving Incomplete does: these stay unexplained.
+        [figure(feature('H2'), null), figure(feature('H2'), 2)],
+        [figure(feature('H3'), 1), figure(feature('H3'), 0)],
+        [
+          figure('totals|area|baseline', null),
+          figure('totals|area|baseline', 0)
+        ]
+      ]
+    )
+    const gapResult = scenario(
+      'invalid-gap-mixed',
+      ACCEPTED_INVALID_REASON.validationGap,
+      [
+        [figure(feature('H4'), 1), figure(feature('H4'), 2)],
+        [figure('totals|area|baseline', 1), figure('totals|area|baseline', 2)],
+        [
+          verdict('net-gain|area|verdict', 'Met', 'Not met'),
+          verdict('net-gain|area|verdict', 'Not met', 'Not met')
+        ]
+      ]
+    )
+    const results = [incompleteResult, gapResult]
+    const XLSX = createRequire(import.meta.url)('xlsx')
+
+    it('counts only the differences nothing explains as unexplained', () => {
+      const { figures, causeCombinations } = summariseComparison(results)
+      // H2 and H3; H1 and H4 are explained by their scenarios' reasons.
+      expect(figures.unexplainedFeatures).toBe(2)
+      expect(causeCombinations).toEqual(
+        expect.arrayContaining([
+          {
+            causes: 'Accepted, saved Incomplete (by design)',
+            discrepancies: 1
+          },
+          { causes: 'Accepted, validation not built yet', discrepancies: 1 },
+          { causes: null, discrepancies: 2 }
+        ])
+      )
+    })
+
+    it('names the reason on the differences it explains in the HTML, and no other', () => {
+      const page = renderComparisonHtml(results)
+      const row = (label) =>
+        page.split('<tr').find((r) => r.includes(`${label}</td>`))
+      expect(row(`Area habitats: ${feature('H1')}`)).toContain(
+        '<td>Accepted, saved Incomplete (by design)</td>'
+      )
+      expect(row(`Area habitats: ${feature('H2')}`)).toContain('No known cause')
+      expect(row(`Area habitats: ${feature('H3')}`)).toContain('No known cause')
+      expect(row(`Area habitats: ${feature('H4')}`)).toContain(
+        '<td>Accepted, validation not built yet</td>'
+      )
+      expect(row('Area habitats: totals|area|baseline')).toBeDefined()
+      expect(row('Area habitats: net-gain|area|verdict')).toContain(
+        'Answer differs.'
+      )
+      expect(page).toContain(
+        '2 feature values differ for no known reason, in 1 scenario:'
+      )
+      expect(page).toContain(
+        '1 Met / Not met answer differs from the metric, in 1 scenario:'
+      )
+    })
+
+    it('names the reason in the Markdown and the spreadsheet, and no other', () => {
+      const report = renderComparisonReport(results)
+      expect(report).toContain('| Accepted, saved Incomplete (by design) | 1 |')
+      expect(report).toContain('| **Nothing known** | 2 |')
+      const workbook = XLSX.read(renderComparisonXlsx(results), {
+        type: 'buffer'
+      })
+      const rows = (name) =>
+        XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1 })
+      expect(rows('Summary')).toContainEqual(['Per-feature, no known cause', 2])
+      const discrepancies = rows('Discrepancies')
+      const header = discrepancies[0]
+      const unexplained = (label) =>
+        discrepancies.find((r) => r[header.indexOf('Figure')] === label)[
+          header.indexOf('Unexplained')
+        ]
+      expect(unexplained(feature('H1'))).toBe('No')
+      expect(unexplained(feature('H2'))).toBe('Yes')
+      expect(unexplained(feature('H3'))).toBe('Yes')
+      expect(unexplained(feature('H4'))).toBe('No')
+      expect(unexplained('net-gain|area|verdict')).toBe('Yes')
+    })
   })
 })

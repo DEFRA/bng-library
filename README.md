@@ -574,6 +574,26 @@ by the service. If the service accepts it instead, the outcome is
 `accepted-invalid` however its figures compare, so it is never reported as
 matched.
 
+The comparison can't know when the service means to accept such a scenario,
+but the caller can. It says so by setting `acceptedInvalidReason: { kind,
+explanation }` on the result, with `kind` one of `ACCEPTED_INVALID_REASON`:
+
+| `kind`                                                                                       | The reports show                          |
+| -------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `saved-incomplete`: the service accepts the data on purpose and saves the feature Incomplete | ✅ Accepted, saved Incomplete (by design) |
+| `validation-gap`: the service should refuse the data but doesn't make the check yet          | ⚠️ Accepted, validation not built yet     |
+| none                                                                                         | ❌ Accepted, though its data is invalid   |
+
+The `explanation` is shown beside the scenario in every report.
+
+`summariseComparison` counts these scenarios by reason. Its
+`scenarios.acceptedInvalid` counts only the ones with no recognised reason,
+which are the ones the service should have refused.
+`scenarios.acceptedSavedIncomplete` and `scenarios.acceptedValidationGap`
+count the others. To count every `accepted-invalid` outcome, add the three
+together, or count the results whose `outcome` is
+`OUTCOME.acceptedInvalid`.
+
 For now a comparison reports; it does not judge. When some differences
 should fail a build, `knownDiscrepanciesFrom(results)` records a run's
 discrepancies and `findRegressions(results, known)` lists every way a later

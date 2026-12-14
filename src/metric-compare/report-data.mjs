@@ -5,8 +5,8 @@
  */
 
 import { CAUSES, CAUSES_BY_ID } from './causes.mjs'
-import { OUTCOME, TOLERANCE } from './compare.mjs'
-import { CATEGORY, CATEGORY_ORDER, CATEGORY_TITLES } from './figures.mjs'
+import { ACCEPTED_INVALID_REASON, OUTCOME, TOLERANCE } from './compare.mjs'
+import { CATEGORY, CATEGORY_ORDER, CATEGORY_TITLES, UNIT } from './figures.mjs'
 import { SERVICE_GAPS } from './service-gaps.mjs'
 
 const PERCENT = 100
@@ -21,6 +21,87 @@ export const OUTCOME_TITLES = Object.freeze({
   [OUTCOME.workbookUnreadable]: 'Workbook unreadable',
   [OUTCOME.importFailed]: 'Import failed in the service'
 })
+
+const ACCEPTED_INVALID_TITLES = Object.freeze({
+  [ACCEPTED_INVALID_REASON.savedIncomplete]:
+    'Accepted, saved Incomplete (by design)',
+  [ACCEPTED_INVALID_REASON.validationGap]: 'Accepted, validation not built yet'
+})
+
+/**
+ * Why the service accepted a scenario built on invalid data, as the caller
+ * gave it (ACCEPTED_INVALID_REASON), or null: when the scenario was not
+ * accepted invalid, or no one has said why it was.
+ *
+ * @param {object} result a compareScenario result
+ * @returns {string|null}
+ */
+export function acceptedInvalidReason(result) {
+  if (result.outcome !== OUTCOME.acceptedInvalid) {
+    return null
+  }
+  const kind = result.acceptedInvalidReason?.kind
+  return Object.hasOwn(ACCEPTED_INVALID_TITLES, kind) ? kind : null
+}
+
+/**
+ * Whether the reason a scenario was accepted invalid explains this difference:
+ * every figure, when the service lacks the check; when it saves features
+ * Incomplete by design, a feature the metric has no units for and the service
+ * prices at zero, as it prices an Incomplete one. Never a Met / Not met
+ * answer: a differing answer is always shown as one.
+ *
+ * @param {object} d a discrepancy
+ * @param {object} result the compareScenario result it belongs to
+ */
+export function acceptanceExplains(d, result) {
+  if (d.unit === UNIT.verdict) {
+    return false
+  }
+  switch (acceptedInvalidReason(result)) {
+    case ACCEPTED_INVALID_REASON.validationGap:
+      return true
+    case ACCEPTED_INVALID_REASON.savedIncomplete:
+      return (
+        d.category === CATEGORY.featureUnits &&
+        d.expected === null &&
+        d.actual === 0
+      )
+    default:
+      return false
+  }
+}
+
+/**
+ * What explains a difference, in words: its known causes, or else the reason
+ * the scenario was accepted invalid when that explains it. Empty when nothing
+ * does. Every report names a difference's explanation from this, so they
+ * agree on which differences are unexplained.
+ *
+ * @param {object} d a discrepancy
+ * @param {object} result the compareScenario result it belongs to
+ * @returns {string[]}
+ */
+export function explainedBy(d, result) {
+  const causes = causeTitles(d.causes)
+  if (causes.length > 0) {
+    return causes
+  }
+  return acceptanceExplains(d, result) ? [outcomeTitle(result)] : []
+}
+
+/**
+ * A scenario's outcome in words: OUTCOME_TITLES, except for a scenario
+ * accepted invalid for a known reason, which says the reason.
+ *
+ * @param {object} result a compareScenario result
+ */
+export function outcomeTitle(result) {
+  const reason = acceptedInvalidReason(result)
+  return reason
+    ? ACCEPTED_INVALID_TITLES[reason]
+    : OUTCOME_TITLES[result.outcome]
+}
 
 export const EXACTNESS_NOTE = `Two figures match when they differ by less than ${TOLERANCE.relative} of the metric’s value, relatively (or ${TOLERANCE.absolute} where it is zero): just enough to clear the floating-point noise of the engine and the workbook adding up in a different order, so any real difference in how the service calculates shows, however small. Met / Not met answers must be equal. Difference is the service less the metric; Relative is that as a share of the metric’s value.`
 
@@ -181,6 +262,15 @@ function count(results, outcome) {
   return results.filter((r) => r.outcome === outcome).length
 }
 
+/** Scenarios accepted invalid for this reason; null counts those with none. */
+function countAcceptedInvalid(results, reason) {
+  return results.filter(
+    (r) =>
+      r.outcome === OUTCOME.acceptedInvalid &&
+      acceptedInvalidReason(r) === reason
+  ).length
+}
+
 function total(results, field) {
   return results.reduce(
     (sum, r) => sum + (r[field]?.length ?? r[field] ?? 0),
@@ -192,7 +282,7 @@ function featureDiscrepancies(results) {
   return results.flatMap((r) =>
     (r.discrepancies ?? [])
       .filter((d) => d.category === CATEGORY.featureUnits)
-      .map((d) => ({ ...d, id: r.id }))
+      .map((d) => ({ ...d, id: r.id, explainedBy: explainedBy(d, r) }))
   )
 }
 
@@ -213,7 +303,7 @@ function byCategory(results) {
 function causeCombinations(features) {
   const combinations = new Map()
   for (const d of features) {
-    const key = causeTitles(d.causes).join('; ')
+    const key = d.explainedBy.join('; ')
     combinations.set(key, (combinations.get(key) ?? 0) + 1)
   }
   return [...combinations]
@@ -248,6 +338,10 @@ function notImplemented(results, features) {
 }
 
 /**
+ * `scenarios.acceptedInvalid` counts only the scenarios accepted invalid with
+ * no reason given, which the service should have refused; those accepted for
+ * a known reason are `acceptedSavedIncomplete` and `acceptedValidationGap`.
+ *
  * @param {object[]} results compareScenario results
  */
 export function summariseComparison(results) {
@@ -259,7 +353,15 @@ export function summariseComparison(results) {
       discrepancies: count(results, OUTCOME.discrepancies),
       rejected: count(results, OUTCOME.rejected),
       rejectedAsExpected: count(results, OUTCOME.rejectedAsExpected),
-      acceptedInvalid: count(results, OUTCOME.acceptedInvalid),
+      acceptedInvalid: countAcceptedInvalid(results, null),
+      acceptedSavedIncomplete: countAcceptedInvalid(
+        results,
+        ACCEPTED_INVALID_REASON.savedIncomplete
+      ),
+      acceptedValidationGap: countAcceptedInvalid(
+        results,
+        ACCEPTED_INVALID_REASON.validationGap
+      ),
       workbookUnreadable: count(results, OUTCOME.workbookUnreadable),
       importFailed: count(results, OUTCOME.importFailed)
     },
@@ -269,7 +371,8 @@ export function summariseComparison(results) {
       withinTolerance: total(results, 'withinTolerance'),
       discrepancies: total(results, 'discrepancies'),
       notImplemented: total(results, 'notImplemented'),
-      unexplainedFeatures: features.filter((d) => !d.causes?.length).length
+      unexplainedFeatures: features.filter((d) => d.explainedBy.length === 0)
+        .length
     },
     byCategory: byCategory(results),
     featureDiscrepancies: features.length,

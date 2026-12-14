@@ -11,9 +11,14 @@
  */
 
 import { CAUSES_BY_ID } from './causes.mjs'
-import { OUTCOME, TOLERANCE } from './compare.mjs'
+import { ACCEPTED_INVALID_REASON, OUTCOME, TOLERANCE } from './compare.mjs'
 import { CATEGORY, UNIT } from './figures.mjs'
 import { SERVICE_GAPS } from './service-gaps.mjs'
+import {
+  acceptedInvalidReason,
+  explainedBy,
+  outcomeTitle
+} from './report-data.mjs'
 
 const DECIMAL_PLACES = 4
 const SMALLEST_SHOWN = 10 ** -DECIMAL_PLACES
@@ -118,8 +123,8 @@ function figureTitle(d) {
 }
 
 const isAnswer = (d) => d.unit === UNIT.verdict
-const isUnexplainedFeature = (d) =>
-  d.category === CATEGORY.featureUnits && !d.causes?.length
+const isUnexplainedFeature = (d, result) =>
+  d.category === CATEGORY.featureUnits && explainedBy(d, result).length === 0
 
 /** The figure an answer is decided on, where that figure differs too. */
 function decidedBy(d, result) {
@@ -135,6 +140,14 @@ function decidedBy(d, result) {
   return 'The figure it is decided on matches'
 }
 
+// A scenario accepted invalid for a known reason is explained, not failed:
+// by design when the service saves it Incomplete, still to do when the
+// service lacks the check.
+const ACCEPTED_INVALID_TONES = {
+  [ACCEPTED_INVALID_REASON.savedIncomplete]: 'good',
+  [ACCEPTED_INVALID_REASON.validationGap]: 'warn'
+}
+
 /** Where a scenario stands, most serious first. */
 function statusOf(result) {
   const differences = result.discrepancies ?? []
@@ -148,14 +161,17 @@ function statusOf(result) {
     case OUTCOME.rejectedAsExpected:
       return { tone: 'good', text: 'Refused, as expected (invalid data)' }
     case OUTCOME.acceptedInvalid:
-      return { tone: 'bad', text: 'Accepted, though its data is invalid' }
+      return {
+        tone: ACCEPTED_INVALID_TONES[acceptedInvalidReason(result)] ?? 'bad',
+        text: outcomeTitle(result)
+      }
     default:
       break
   }
   if (differences.some(isAnswer)) {
     return { tone: 'bad', text: 'An answer differs' }
   }
-  if (differences.some(isUnexplainedFeature)) {
+  if (differences.some((d) => isUnexplainedFeature(d, result))) {
     return { tone: 'warn', text: 'Differences with no known cause' }
   }
   return differences.length > 0
@@ -175,7 +191,9 @@ function table(headers, rows) {
 
 function withScenario(results, pick) {
   return results.flatMap((r) =>
-    (r.discrepancies ?? []).filter(pick).map((d) => ({ d, result: r }))
+    (r.discrepancies ?? [])
+      .filter((d) => pick(d, r))
+      .map((d) => ({ d, result: r }))
   )
 }
 
@@ -243,8 +261,12 @@ function notComparedLine(results) {
 function headline(results, answers, unexplained, explained) {
   const refused = results.filter((r) => r.outcome === OUTCOME.rejected)
   const acceptedInvalid = results.filter(
-    (r) => r.outcome === OUTCOME.acceptedInvalid
+    (r) => r.outcome === OUTCOME.acceptedInvalid && !acceptedInvalidReason(r)
   )
+  const acceptedFor = (reason) =>
+    results.filter((r) => acceptedInvalidReason(r) === reason).length
+  const savedIncomplete = acceptedFor(ACCEPTED_INVALID_REASON.savedIncomplete)
+  const validationGaps = acceptedFor(ACCEPTED_INVALID_REASON.validationGap)
   const unreadable = results.filter(
     (r) => r.outcome === OUTCOME.workbookUnreadable
   )
@@ -287,6 +309,18 @@ function headline(results, answers, unexplained, explained) {
       `The service accepted ${plural(acceptedInvalid.length, 'scenario')} whose data is invalid.`
     ])
   }
+  if (validationGaps) {
+    lines.push([
+      'warn',
+      `The service accepted ${plural(validationGaps, 'scenario')} whose data is invalid because it does not make the check yet, as is known.`
+    ])
+  }
+  if (savedIncomplete) {
+    lines.push([
+      'muted',
+      `The service accepted ${plural(savedIncomplete, 'scenario')} whose data is invalid and saved the invalid features Incomplete, by design.`
+    ])
+  }
   const notCompared = notComparedLine(results)
   if (notCompared) {
     lines.push(notCompared)
@@ -306,11 +340,12 @@ function headline(results, answers, unexplained, explained) {
 }
 
 function causeText(d, result) {
-  if (d.causes?.length) {
-    return d.causes.map((id) => CAUSES_BY_ID[id]?.title ?? id).join('; ')
-  }
-  if (isAnswer(d)) {
+  if (isAnswer(d) && !d.causes?.length) {
     return `Answer differs. ${decidedBy(d, result)}`
+  }
+  const explanation = explainedBy(d, result)
+  if (explanation.length > 0) {
+    return explanation.join('; ')
   }
   return d.category === CATEGORY.featureUnits ? 'No known cause' : '—'
 }
@@ -322,19 +357,24 @@ const ORDER = [
   (d) => d.category === CATEGORY.featureUnits,
   () => true
 ]
-const rank = (d) => ORDER.findIndex((test) => test(d))
+const rank = (d, result) => ORDER.findIndex((test) => test(d, result))
 
-function rowClass(d) {
+function rowClass(d, result) {
   if (isAnswer(d)) {
     return ' class="row-bad"'
   }
-  return isUnexplainedFeature(d) ? ' class="row-warn"' : ''
+  return isUnexplainedFeature(d, result) ? ' class="row-warn"' : ''
 }
 
 /** The file the service refused, as a reader would name it. */
 const FILE_NAMES = {
   baseline: 'baseline',
   postIntervention: 'post-intervention'
+}
+
+/** Why the service accepted a scenario built on invalid data, as a sentence. */
+function acceptanceText(result) {
+  return result.acceptedInvalidReason.explanation || `${outcomeTitle(result)}.`
 }
 
 /** Why a scenario has nothing to compare, or null when it has. */
@@ -350,9 +390,12 @@ function nothingCompared(result) {
     case OUTCOME.importFailed:
       return `The service threw an error importing it, so nothing was compared: ${result.errors[0].message}`
     case OUTCOME.acceptedInvalid:
-      return result.discrepancies.length === 0
-        ? 'The service accepted this scenario, which is built to hold invalid data, so it should have refused it. Every value matches the metric.'
-        : null
+      if (result.discrepancies.length > 0) {
+        return null
+      }
+      return acceptedInvalidReason(result)
+        ? `${acceptanceText(result)} Every value matches the metric.`
+        : 'The service accepted this scenario, which is built to hold invalid data, so it should have refused it. Every value matches the metric.'
     default:
       return null
   }
@@ -363,18 +406,23 @@ const TONE_ORDER = ['bad', 'warn', 'muted', 'good']
 
 function scenarioRows(result, status) {
   const scenario = `<td>${escape(result.id)}</td><td>${badge(status)}</td>`
+  const note = (text) =>
+    `<tr>${scenario}<td>—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td>${escape(text)}</td></tr>`
   const reason = nothingCompared(result)
   if (reason) {
-    return [
-      `<tr>${scenario}<td>—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td>${escape(reason)}</td></tr>`
-    ]
+    return [note(reason)]
   }
-  return [...(result.discrepancies ?? [])]
-    .sort((a, b) => rank(a) - rank(b))
+  // Why the service accepted it, above the differences that reason explains.
+  const accepted = acceptedInvalidReason(result)
+    ? [note(acceptanceText(result))]
+    : []
+  const differences = [...(result.discrepancies ?? [])]
+    .sort((a, b) => rank(a, result) - rank(b, result))
     .map(
       (d) =>
-        `<tr id="${rowId(result, d)}"${rowClass(d)}>${scenario}<td>${escape(figureTitle(d))}</td><td class="num">${escape(valueText(d.expected, d.unit))}</td><td class="num">${escape(valueText(d.actual, d.unit))}</td><td class="num">${escape(differenceText(d))}</td><td>${escape(causeText(d, result))}</td></tr>`
+        `<tr id="${rowId(result, d)}"${rowClass(d, result)}>${scenario}<td>${escape(figureTitle(d))}</td><td class="num">${escape(valueText(d.expected, d.unit))}</td><td class="num">${escape(valueText(d.actual, d.unit))}</td><td class="num">${escape(differenceText(d))}</td><td>${escape(causeText(d, result))}</td></tr>`
     )
+  return [...accepted, ...differences]
 }
 
 /** Every difference, in one table, and how many scenarios match outright. */
@@ -491,7 +539,8 @@ export function renderComparisonHtml(results, options = {}) {
   const unexplained = withScenario(results, isUnexplainedFeature)
   const explained = withScenario(
     results,
-    (d) => d.category === CATEGORY.featureUnits && d.causes?.length > 0
+    (d, r) =>
+      d.category === CATEGORY.featureUnits && explainedBy(d, r).length > 0
   )
   const body = [
     `<h1>${escape(title)} — ${plural(results.length, 'scenario')}</h1>`,

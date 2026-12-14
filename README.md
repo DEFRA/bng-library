@@ -57,6 +57,7 @@ import { generateRandomBatch } from 'bng-library'
 
 const { files, manifest } = generateRandomBatch({
   count: 50,
+  flawedCount: 10,
   centre: [530000, 180000]
 })
 // files: [{ buffer, filenameHint: 'random-01.gpkg', messages }, …]
@@ -72,9 +73,18 @@ them, 0 to 3 habitats of each kind that gets worse
 (`RANDOM_BATCH_WORSE_PER_KIND`). Every file is valid: no flaws, and no
 irreplaceable habitat, which the service refuses.
 
+`flawedCount` of the files, from 0 (the default) to `count`, chosen at random,
+each carry one flaw instead, drawn from `randomBatchFlaws(format)`: the flaws the
+service refuses, leaving out those it accepts and those that need a
+baseline-only file. A flawed file's name ends with its flaw's
+(`random-07-overlapping-parcels.gpkg`), and its manifest entry gives its
+`flaws` and the `expectedError` the service refuses it with. A few flaws need
+something only some sites have, such as a canal to move outside the red line,
+so a flawed file draws its settings again, up to 10 times, until its flaw fits.
+
 `format: 'legacy'` writes the Natural England template instead. An integer
 `seed` makes the whole batch reproducible; without one, every batch differs.
-`manifest` is `{ format, centre, seed?, files: [{ file, ...settings }] }`:
+`manifest` is `{ format, centre, seed?, files: [{ file, ...settings, expectedError? }] }`:
 `generateSyntheticGpkg({ ...settings, centre, format })` gives any one file
 again, to the byte. Each file carries the `messages` `generateSyntheticGpkg`
 gave for it, as the other buffer-out functions do; a warning among them means a

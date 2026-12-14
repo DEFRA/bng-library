@@ -15,6 +15,8 @@ import {
   checkTemplateValues,
   generateRandomBatch,
   generateSyntheticGpkg,
+  listFlaws,
+  randomBatchFlaws,
   setMode
 } from '../index.mjs'
 
@@ -205,5 +207,108 @@ describe('generateRandomBatch', () => {
         expect(irreplaceableValues(db), filenameHint).toEqual(['No'])
       })
     }
+  })
+
+  it.each([-1, 4, 1.5, '2'])(
+    'refuses %j as the number of flawed files',
+    (flawedCount) => {
+      expect(() => generateRandomBatch({ count: 3, flawedCount })).toThrow(
+        FlawSelectionError
+      )
+    }
+  )
+
+  it.each([FORMAT_BNG_SERVICE, FORMAT_LEGACY])(
+    'gives %s files exactly the number of flawed files asked for, each named for its flaw',
+    (format) => {
+      const { files, manifest } = generateRandomBatch({
+        count: 12,
+        flawedCount: 5,
+        format,
+        seed: 8
+      })
+      const codes = new Map(
+        randomBatchFlaws(format).map((f) => [f.name, f.errorCode])
+      )
+      const flawed = manifest.files.filter((entry) => entry.flaws)
+
+      expect(flawed).toHaveLength(5)
+      for (const entry of flawed) {
+        expect(entry.flaws).toHaveLength(1)
+        const [flaw] = entry.flaws
+        expect(entry.file).toMatch(new RegExp(`^random-\\d+-${flaw}\\.gpkg$`))
+        expect(entry.expectedError).toBe(codes.get(flaw))
+      }
+      for (const entry of manifest.files.filter((e) => !e.flaws)) {
+        expect(entry.file).toMatch(/^random-\d+\.gpkg$/)
+        expect(entry).not.toHaveProperty('expectedError')
+      }
+      expect(files.map((f) => f.filenameHint)).toEqual(
+        manifest.files.map((e) => e.file)
+      )
+    }
+  )
+
+  it('draws only flaws the service refuses, and none that needs a baseline-only file', () => {
+    for (const format of [FORMAT_BNG_SERVICE, FORMAT_LEGACY]) {
+      const drawable = randomBatchFlaws(format)
+      const listed = listFlaws({ format })
+
+      expect(drawable.length).toBeGreaterThan(0)
+      for (const flaw of drawable) {
+        const entry = listed.find((f) => f.name === flaw.name)
+        expect(entry.baselineOnly, flaw.name).toBe(false)
+        expect(flaw.errorCode, flaw.name).toMatch(/^[A-Z_]+$/)
+      }
+      expect(
+        listed.filter((f) => !f.baselineOnly && /^[A-Z_]+$/.test(f.errorCode))
+          .length
+      ).toBe(drawable.length)
+    }
+  })
+
+  // Drawn until every flaw a BNG Service file may carry has been: a few need
+  // something only some seeds draw, so a file draws again until its flaw fits.
+  it('writes every flaw a BNG Service batch may draw', () => {
+    const { manifest } = generateRandomBatch({
+      count: MAX_RANDOM_BATCH_COUNT,
+      flawedCount: MAX_RANDOM_BATCH_COUNT,
+      seed: 23
+    })
+    const drawn = new Set(manifest.files.map((e) => e.flaws[0]))
+
+    expect([...drawn].sort()).toEqual(
+      randomBatchFlaws(FORMAT_BNG_SERVICE)
+        .map((f) => f.name)
+        .sort()
+    )
+  })
+
+  it('gives the same flawed batch again for the same seed', () => {
+    const a = generateRandomBatch({ count: 6, flawedCount: 3, seed: 4 })
+    const b = generateRandomBatch({ count: 6, flawedCount: 3, seed: 4 })
+
+    expect(b.manifest).toEqual(a.manifest)
+    a.files.forEach((file, i) => {
+      expect(Buffer.compare(file.buffer, b.files[i].buffer)).toBe(0)
+    })
+  })
+
+  it('rebuilds a flawed file byte for byte from its manifest entry', () => {
+    const { files, manifest } = generateRandomBatch({
+      count: 3,
+      flawedCount: 3,
+      seed: 12
+    })
+
+    manifest.files.forEach(({ file, expectedError, ...settings }, i) => {
+      const again = generateSyntheticGpkg({
+        ...settings,
+        centre: manifest.centre
+      })
+      expect(expectedError).toBeTruthy()
+      expect(file).toBe(files[i].filenameHint)
+      expect(Buffer.compare(again.buffer, files[i].buffer)).toBe(0)
+    })
   })
 })

@@ -24,7 +24,8 @@ export {
   RANDOM_BATCH_PARCELS,
   RANDOM_BATCH_TREES,
   RANDOM_BATCH_WORSE_PER_KIND,
-  generateRandomBatch
+  generateRandomBatch,
+  randomBatchFlaws
 } from './src/random-batch.mjs'
 
 // Path-based orchestration — CLI uses these directly so it can stream output

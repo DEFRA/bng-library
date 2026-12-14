@@ -329,6 +329,27 @@ describe('generateRandomBatch', () => {
     }
   })
 
+  // Which files are flawed is drawn, not the first `flawedCount`: different
+  // seeds flaw different files, and some file past the first few.
+  it('flaws files at positions drawn from the seed', () => {
+    const flawedCount = 3
+    const positions = (seed) =>
+      generateRandomBatch({
+        count: 10,
+        flawedCount,
+        format: FORMAT_LEGACY,
+        seed
+      }).manifest.files.flatMap((entry, i) => (entry.flaws ? [i + 1] : []))
+    const a = positions(1)
+    const b = positions(2)
+
+    expect(a).toHaveLength(flawedCount)
+    expect(b).toHaveLength(flawedCount)
+    expect(a).not.toEqual(b)
+    expect([...a, ...b].some((position) => position > flawedCount)).toBe(true)
+    expect(positions(1)).toEqual(a)
+  })
+
   it('gives the same flawed batch again for the same seed', () => {
     const a = generateRandomBatch({ count: 6, flawedCount: 3, seed: 4 })
     const b = generateRandomBatch({ count: 6, flawedCount: 3, seed: 4 })

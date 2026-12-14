@@ -61,7 +61,7 @@ function withTempDir(fn) {
   }
 }
 
-function defaultCentre(centre) {
+export function defaultCentre(centre) {
   if (
     centre &&
     centre.length === 2 &&

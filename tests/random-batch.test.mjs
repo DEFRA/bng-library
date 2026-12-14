@@ -1,0 +1,177 @@
+import Database from 'better-sqlite3'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+import {
+  FORMAT_BNG_SERVICE,
+  FORMAT_LEGACY,
+  FlawSelectionError,
+  MAX_RANDOM_BATCH_COUNT,
+  MIN_RANDOM_BATCH_COUNT,
+  RANDOM_BATCH_PARCELS,
+  RANDOM_BATCH_TREES,
+  RANDOM_BATCH_WORSE_PER_KIND,
+  WORSE_KINDS,
+  checkLineage,
+  checkTemplateValues,
+  generateRandomBatch,
+  generateSyntheticGpkg,
+  setMode
+} from '../index.mjs'
+
+const CENTRE = [530000, 180000]
+const SQLITE_MAGIC = Buffer.from('SQLite format 3\0')
+// Large enough that both a file with the template's features and one
+// without them are all but certain to be drawn.
+const CHECKED_BATCH = 20
+
+beforeAll(() => setMode('silent'))
+afterAll(() => setMode('cli'))
+
+const inRange = (value, { min, max }) =>
+  Number.isInteger(value) && value >= min && value <= max
+
+function withDatabase(buffer, fn) {
+  const db = new Database(buffer)
+  try {
+    return fn(db)
+  } finally {
+    db.close()
+  }
+}
+
+describe('generateRandomBatch', () => {
+  it.each([0, MAX_RANDOM_BATCH_COUNT + 1, 2.5, '10', undefined])(
+    'refuses %j as the count',
+    (count) => {
+      expect(() => generateRandomBatch({ count })).toThrow(FlawSelectionError)
+    }
+  )
+
+  it('refuses a format it does not know, and a seed that is not an integer', () => {
+    expect(() =>
+      generateRandomBatch({ count: 1, format: 'shapefile' })
+    ).toThrow(/format must be one of: legacy, bng-service/)
+    expect(() => generateRandomBatch({ count: 1, seed: 1.5 })).toThrow(
+      /seed must be an integer/
+    )
+  })
+
+  it('names the files in order, numbered to the width of the count', () => {
+    const { files, manifest } = generateRandomBatch({ count: 12, seed: 1 })
+
+    expect(files.map((f) => f.filenameHint)).toEqual(
+      Array.from(
+        { length: 12 },
+        (_, i) => `random-${String(i + 1).padStart(2, '0')}.gpkg`
+      )
+    )
+    expect(manifest.files.map((f) => f.file)).toEqual(
+      files.map((f) => f.filenameHint)
+    )
+    for (const { buffer } of files) {
+      expect(buffer.subarray(0, SQLITE_MAGIC.length)).toEqual(SQLITE_MAGIC)
+    }
+  })
+
+  it('writes one file for the fewest asked for', () => {
+    const { files } = generateRandomBatch({
+      count: MIN_RANDOM_BATCH_COUNT,
+      seed: 2
+    })
+    expect(files.map((f) => f.filenameHint)).toEqual(['random-1.gpkg'])
+  })
+
+  it('draws BNG Service settings in range, with habitats that get worse only among the template features', () => {
+    const { manifest } = generateRandomBatch({
+      count: CHECKED_BATCH,
+      centre: CENTRE,
+      seed: 3
+    })
+
+    expect(manifest.format).toBe(FORMAT_BNG_SERVICE)
+    expect(manifest.centre).toEqual(CENTRE)
+    expect(manifest.seed).toBe(3)
+    for (const entry of manifest.files) {
+      expect(Number.isInteger(entry.seed)).toBe(true)
+      expect(inRange(entry.numParcels, RANDOM_BATCH_PARCELS)).toBe(true)
+      expect(inRange(entry.numTrees, RANDOM_BATCH_TREES)).toBe(true)
+      expect(entry.irreplaceableLayers).toEqual([])
+      if (entry.templateFeatures) {
+        expect(Object.keys(entry.worseHabitatCounts)).toEqual(WORSE_KINDS)
+        for (const n of Object.values(entry.worseHabitatCounts)) {
+          expect(inRange(n, RANDOM_BATCH_WORSE_PER_KIND)).toBe(true)
+        }
+      } else {
+        expect(entry.templateFeatures).toBe(false)
+        expect(entry).not.toHaveProperty('worseHabitatCounts')
+      }
+    }
+    const withFeatures = manifest.files.map((f) => f.templateFeatures)
+    expect(new Set(withFeatures)).toEqual(new Set([true, false]))
+  })
+
+  it('draws only the shared settings in the legacy format', () => {
+    const { manifest } = generateRandomBatch({
+      count: 3,
+      format: FORMAT_LEGACY,
+      seed: 4
+    })
+
+    expect(manifest.format).toBe(FORMAT_LEGACY)
+    for (const entry of manifest.files) {
+      expect(Object.keys(entry).sort()).toEqual(
+        ['file', 'numParcels', 'numTrees', 'seed'].sort()
+      )
+    }
+  })
+
+  it('gives the same batch again for the same seed', () => {
+    const a = generateRandomBatch({ count: 3, seed: 5 })
+    const b = generateRandomBatch({ count: 3, seed: 5 })
+
+    expect(b.manifest).toEqual(a.manifest)
+    a.files.forEach((file, i) => {
+      expect(Buffer.compare(file.buffer, b.files[i].buffer)).toBe(0)
+    })
+  })
+
+  it('draws a different batch each time without a seed', () => {
+    const a = generateRandomBatch({ count: 2 })
+    const b = generateRandomBatch({ count: 2 })
+
+    expect(a.manifest).not.toHaveProperty('seed')
+    expect(b.manifest.files).not.toEqual(a.manifest.files)
+  })
+
+  it.each([FORMAT_BNG_SERVICE, FORMAT_LEGACY])(
+    'rebuilds a %s file byte for byte from its manifest entry',
+    (format) => {
+      const { files, manifest } = generateRandomBatch({
+        count: 2,
+        format,
+        centre: CENTRE
+      })
+
+      manifest.files.forEach(({ file, ...settings }, i) => {
+        const again = generateSyntheticGpkg({
+          ...settings,
+          centre: manifest.centre,
+          format
+        })
+        expect(file).toBe(files[i].filenameHint)
+        expect(Buffer.compare(again.buffer, files[i].buffer)).toBe(0)
+      })
+    }
+  )
+
+  it('writes BNG Service files whose lineage and values the template accepts', () => {
+    const { files } = generateRandomBatch({ count: CHECKED_BATCH, seed: 6 })
+
+    for (const { buffer, filenameHint } of files) {
+      withDatabase(buffer, (db) => {
+        expect(checkLineage(db), filenameHint).toEqual([])
+        expect(checkTemplateValues(db), filenameHint).toEqual([])
+      })
+    }
+  })
+})

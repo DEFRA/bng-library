@@ -50,6 +50,34 @@ conditions it can be created in, enhancements that improve on the baseline,
 and encroachment that never worsens. Invalid data comes only from the flaw
 fixtures or from values a caller pins.
 
+### Random batch (buffer-out)
+
+```js
+import { generateRandomBatch } from 'bng-library'
+
+const { files, manifest } = generateRandomBatch({
+  count: 50,
+  centre: [530000, 180000]
+})
+// files: [{ buffer, filenameHint: 'random-01.gpkg' }, …]
+```
+
+Generates `count` synthetic GeoPackages, from 1 to 200
+(`MIN_RANDOM_BATCH_COUNT`, `MAX_RANDOM_BATCH_COUNT`), each with its own
+settings drawn at random: 5 to 150 parcels (`RANDOM_BATCH_PARCELS`), 0 to 40
+trees (`RANDOM_BATCH_TREES`), and a seed for the generator's choices of
+habitats, conditions, interventions and shapes. In the BNG Service format a
+file also has the template's own features or not, at random, and when it has
+them, 0 to 3 habitats of each kind that gets worse
+(`RANDOM_BATCH_WORSE_PER_KIND`). Every file is valid: no flaws, and no
+irreplaceable habitat, which the service refuses.
+
+`format: 'legacy'` writes the Natural England template instead. An integer
+`seed` makes the whole batch reproducible; without one, every batch differs.
+`manifest` is `{ format, centre, seed?, files: [{ file, ...settings }] }`:
+`generateSyntheticGpkg({ ...settings, centre, format })` gives any one file
+again, to the byte.
+
 ### Workbook-driven (buffer-in/out)
 
 ```js

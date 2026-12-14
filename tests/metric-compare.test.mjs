@@ -1689,4 +1689,110 @@ describe('a scenario accepted invalid for a known reason', () => {
       'Accepted, saved Incomplete (by design). Every value matches the metric.'
     )
   })
+
+  describe('which differences the reason explains, in every report', () => {
+    const verdict = (key, expected, actual) =>
+      figure(key, expected, { unit: 'Met / Not met' })
+    const scenario = (id, kind, pairs) => ({
+      ...compareScenario({
+        scenario: { id },
+        expected: pairs.map(([f]) => f),
+        service: { accepted: true, figures: pairs.map(([, f]) => f) }
+      }),
+      acceptedInvalidReason: { kind, explanation: `${id} explained.` }
+    })
+    const feature = (ref) => `feature-units|area|enhanced|${ref}`
+    const incompleteResult = scenario(
+      'invalid-incomplete-mixed',
+      ACCEPTED_INVALID_REASON.savedIncomplete,
+      [
+        // Saved Incomplete: no units in the metric, zero in the service.
+        [figure(feature('H1'), null), figure(feature('H1'), 0)],
+        // Not what saving Incomplete does: these stay unexplained.
+        [figure(feature('H2'), null), figure(feature('H2'), 2)],
+        [figure(feature('H3'), 1), figure(feature('H3'), 0)],
+        [
+          figure('totals|area|baseline', null),
+          figure('totals|area|baseline', 0)
+        ]
+      ]
+    )
+    const gapResult = scenario(
+      'invalid-gap-mixed',
+      ACCEPTED_INVALID_REASON.validationGap,
+      [
+        [figure(feature('H4'), 1), figure(feature('H4'), 2)],
+        [figure('totals|area|baseline', 1), figure('totals|area|baseline', 2)],
+        [
+          verdict('net-gain|area|verdict', 'Met', 'Not met'),
+          verdict('net-gain|area|verdict', 'Not met', 'Not met')
+        ]
+      ]
+    )
+    const results = [incompleteResult, gapResult]
+    const XLSX = createRequire(import.meta.url)('xlsx')
+
+    it('counts only the differences nothing explains as unexplained', () => {
+      const { figures, causeCombinations } = summariseComparison(results)
+      // H2 and H3; H1 and H4 are explained by their scenarios' reasons.
+      expect(figures.unexplainedFeatures).toBe(2)
+      expect(causeCombinations).toEqual(
+        expect.arrayContaining([
+          {
+            causes: 'Accepted, saved Incomplete (by design)',
+            discrepancies: 1
+          },
+          { causes: 'Accepted, validation not built yet', discrepancies: 1 },
+          { causes: null, discrepancies: 2 }
+        ])
+      )
+    })
+
+    it('names the reason on the differences it explains in the HTML, and no other', () => {
+      const page = renderComparisonHtml(results)
+      const row = (label) =>
+        page.split('<tr').find((r) => r.includes(`${label}</td>`))
+      expect(row(`Area habitats: ${feature('H1')}`)).toContain(
+        '<td>Accepted, saved Incomplete (by design)</td>'
+      )
+      expect(row(`Area habitats: ${feature('H2')}`)).toContain('No known cause')
+      expect(row(`Area habitats: ${feature('H3')}`)).toContain('No known cause')
+      expect(row(`Area habitats: ${feature('H4')}`)).toContain(
+        '<td>Accepted, validation not built yet</td>'
+      )
+      expect(row('Area habitats: totals|area|baseline')).toBeDefined()
+      expect(row('Area habitats: net-gain|area|verdict')).toContain(
+        'Answer differs.'
+      )
+      expect(page).toContain(
+        '2 feature values differ for no known reason, in 1 scenario:'
+      )
+      expect(page).toContain(
+        '1 Met / Not met answer differs from the metric, in 1 scenario:'
+      )
+    })
+
+    it('names the reason in the Markdown and the spreadsheet, and no other', () => {
+      const report = renderComparisonReport(results)
+      expect(report).toContain('| Accepted, saved Incomplete (by design) | 1 |')
+      expect(report).toContain('| **Nothing known** | 2 |')
+      const workbook = XLSX.read(renderComparisonXlsx(results), {
+        type: 'buffer'
+      })
+      const rows = (name) =>
+        XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1 })
+      expect(rows('Summary')).toContainEqual(['Per-feature, no known cause', 2])
+      const discrepancies = rows('Discrepancies')
+      const header = discrepancies[0]
+      const unexplained = (label) =>
+        discrepancies.find((r) => r[header.indexOf('Figure')] === label)[
+          header.indexOf('Unexplained')
+        ]
+      expect(unexplained(feature('H1'))).toBe('No')
+      expect(unexplained(feature('H2'))).toBe('Yes')
+      expect(unexplained(feature('H3'))).toBe('Yes')
+      expect(unexplained(feature('H4'))).toBe('No')
+      expect(unexplained('net-gain|area|verdict')).toBe('Yes')
+    })
+  })
 })

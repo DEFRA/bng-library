@@ -13,8 +13,8 @@ import {
   EXACTNESS_NOTE,
   UNITS_GUIDE,
   acceptedInvalidReason,
+  explainedBy,
   outcomeTitle,
-  causeTitles,
   isRejected,
   isImportFailure,
   isUnreadable,
@@ -129,7 +129,7 @@ function pricedOnText(d) {
   return `${withUnit(d.metricSize, d.sizeUnit)} / ${withUnit(d.serviceSize, d.sizeUnit)}${multiplier}`
 }
 
-function discrepancyRows(discrepancies) {
+function discrepancyRows(discrepancies, result) {
   return discrepancies.map((d) => [
     cell(d.label),
     d.module,
@@ -140,7 +140,7 @@ function discrepancyRows(discrepancies) {
     relative(d.relativeDifference),
     cell(pricedOnText(d)),
     d.kind,
-    causeTitles(d.causes).join('; ') || '—'
+    explainedBy(d, result).join('; ') || '—'
   ])
 }
 
@@ -216,7 +216,7 @@ function scenarioDetail(result) {
             'Kind',
             'Explained by'
           ],
-          discrepancyRows(found)
+          discrepancyRows(found, result)
         ),
         ''
       )

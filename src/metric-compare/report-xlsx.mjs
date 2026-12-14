@@ -19,8 +19,8 @@ import {
   EXACTNESS_NOTE,
   UNITS_GUIDE,
   acceptedInvalidReason,
+  explainedBy,
   outcomeTitle,
-  causeTitles,
   isRejected,
   isImportFailure,
   isUnreadable,
@@ -323,7 +323,7 @@ function discrepanciesSheet(results) {
   ]
   for (const r of results) {
     for (const d of r.discrepancies ?? []) {
-      const causes = causeTitles(d.causes)
+      const causes = explainedBy(d, r)
       rows.push([
         r.id,
         CATEGORY_TITLES[d.category],

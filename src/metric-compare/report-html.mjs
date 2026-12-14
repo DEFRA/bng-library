@@ -15,8 +15,8 @@ import { ACCEPTED_INVALID_REASON, OUTCOME, TOLERANCE } from './compare.mjs'
 import { CATEGORY, UNIT } from './figures.mjs'
 import { SERVICE_GAPS } from './service-gaps.mjs'
 import {
-  acceptanceExplains,
   acceptedInvalidReason,
+  explainedBy,
   outcomeTitle
 } from './report-data.mjs'
 
@@ -124,9 +124,7 @@ function figureTitle(d) {
 
 const isAnswer = (d) => d.unit === UNIT.verdict
 const isUnexplainedFeature = (d, result) =>
-  d.category === CATEGORY.featureUnits &&
-  !d.causes?.length &&
-  !acceptanceExplains(d, result)
+  d.category === CATEGORY.featureUnits && explainedBy(d, result).length === 0
 
 /** The figure an answer is decided on, where that figure differs too. */
 function decidedBy(d, result) {
@@ -342,14 +340,12 @@ function headline(results, answers, unexplained, explained) {
 }
 
 function causeText(d, result) {
-  if (d.causes?.length) {
-    return d.causes.map((id) => CAUSES_BY_ID[id]?.title ?? id).join('; ')
-  }
-  if (isAnswer(d)) {
+  if (isAnswer(d) && !d.causes?.length) {
     return `Answer differs. ${decidedBy(d, result)}`
   }
-  if (acceptanceExplains(d, result)) {
-    return outcomeTitle(result)
+  const explanation = explainedBy(d, result)
+  if (explanation.length > 0) {
+    return explanation.join('; ')
   }
   return d.category === CATEGORY.featureUnits ? 'No known cause' : '—'
 }
@@ -543,7 +539,8 @@ export function renderComparisonHtml(results, options = {}) {
   const unexplained = withScenario(results, isUnexplainedFeature)
   const explained = withScenario(
     results,
-    (d) => d.category === CATEGORY.featureUnits && d.causes?.length > 0
+    (d, r) =>
+      d.category === CATEGORY.featureUnits && explainedBy(d, r).length > 0
   )
   const body = [
     `<h1>${escape(title)} — ${plural(results.length, 'scenario')}</h1>`,

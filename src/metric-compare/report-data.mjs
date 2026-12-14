@@ -6,7 +6,7 @@
 
 import { CAUSES, CAUSES_BY_ID } from './causes.mjs'
 import { ACCEPTED_INVALID_REASON, OUTCOME, TOLERANCE } from './compare.mjs'
-import { CATEGORY, CATEGORY_ORDER, CATEGORY_TITLES } from './figures.mjs'
+import { CATEGORY, CATEGORY_ORDER, CATEGORY_TITLES, UNIT } from './figures.mjs'
 import { SERVICE_GAPS } from './service-gaps.mjs'
 
 const PERCENT = 100
@@ -46,14 +46,18 @@ export function acceptedInvalidReason(result) {
 
 /**
  * Whether the reason a scenario was accepted invalid explains this difference:
- * every difference, when the service lacks the check; when it saves features
+ * every figure, when the service lacks the check; when it saves features
  * Incomplete by design, a feature the metric has no units for and the service
- * prices at zero, as it prices an Incomplete one.
+ * prices at zero, as it prices an Incomplete one. Never a Met / Not met
+ * answer: a differing answer is always shown as one.
  *
  * @param {object} d a discrepancy
  * @param {object} result the compareScenario result it belongs to
  */
 export function acceptanceExplains(d, result) {
+  if (d.unit === UNIT.verdict) {
+    return false
+  }
   switch (acceptedInvalidReason(result)) {
     case ACCEPTED_INVALID_REASON.validationGap:
       return true
@@ -66,6 +70,24 @@ export function acceptanceExplains(d, result) {
     default:
       return false
   }
+}
+
+/**
+ * What explains a difference, in words: its known causes, or else the reason
+ * the scenario was accepted invalid when that explains it. Empty when nothing
+ * does. Every report names a difference's explanation from this, so they
+ * agree on which differences are unexplained.
+ *
+ * @param {object} d a discrepancy
+ * @param {object} result the compareScenario result it belongs to
+ * @returns {string[]}
+ */
+export function explainedBy(d, result) {
+  const causes = causeTitles(d.causes)
+  if (causes.length > 0) {
+    return causes
+  }
+  return acceptanceExplains(d, result) ? [outcomeTitle(result)] : []
 }
 
 /**
@@ -260,7 +282,7 @@ function featureDiscrepancies(results) {
   return results.flatMap((r) =>
     (r.discrepancies ?? [])
       .filter((d) => d.category === CATEGORY.featureUnits)
-      .map((d) => ({ ...d, id: r.id }))
+      .map((d) => ({ ...d, id: r.id, explainedBy: explainedBy(d, r) }))
   )
 }
 
@@ -281,7 +303,7 @@ function byCategory(results) {
 function causeCombinations(features) {
   const combinations = new Map()
   for (const d of features) {
-    const key = causeTitles(d.causes).join('; ')
+    const key = d.explainedBy.join('; ')
     combinations.set(key, (combinations.get(key) ?? 0) + 1)
   }
   return [...combinations]
@@ -349,7 +371,8 @@ export function summariseComparison(results) {
       withinTolerance: total(results, 'withinTolerance'),
       discrepancies: total(results, 'discrepancies'),
       notImplemented: total(results, 'notImplemented'),
-      unexplainedFeatures: features.filter((d) => !d.causes?.length).length
+      unexplainedFeatures: features.filter((d) => d.explainedBy.length === 0)
+        .length
     },
     byCategory: byCategory(results),
     featureDiscrepancies: features.length,

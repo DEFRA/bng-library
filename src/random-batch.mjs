@@ -76,8 +76,10 @@ function randomSettings(next, format, flaw) {
   // draw, so its file has them.
   const templateFeatures = flaw?.category === CATEGORY_CHANGE || next() < 0.5
   // Habitats that get worse are drawn among the template's own features, so
-  // only a file with them has any; and a flawed file has none, as a
-  // geometric flaw cannot be drawn alongside them.
+  // only a file with them has any. A flawed file draws no counts of its own,
+  // as the generator refuses counts alongside a geometric flaw; with any
+  // other flaw and the template's features, it has the generator's default,
+  // one of each kind.
   if (!templateFeatures || flaw) {
     return { ...settings, templateFeatures, irreplaceableLayers: [] }
   }
@@ -171,11 +173,13 @@ function assertBatchOptions({ count, flawedCount, format, seed }) {
  *   reproducible, settings and files; without one every batch differs
  * @returns {{ files: { buffer: Buffer, filenameHint: string, messages: object[] }[], manifest: object }}
  *   `files` are named random-1.gpkg onwards, numbered to the width of
- *   `count`, a flawed file's name ending with its flaw's, each with the messages generateSyntheticGpkg gave for it: a
- *   warning there is a file that is not what the batch promises. `manifest` is `{ format, centre, seed?, files: [{ file,
- *   ...settings, expectedError? }] }`: each file's settings, a flawed file's
- *   with its `flaws` and the error code the service refuses it with, which give the same file again
- *   from generateSyntheticGpkg({ ...settings, centre, format })
+ *   `count`, a flawed file's name ending with its flaw's. Each carries the
+ *   messages generateSyntheticGpkg gave for it: a warning there is a file
+ *   that is not what the batch promises. `manifest` is `{ format, centre,
+ *   seed?, files: [{ file, ...settings, expectedError? }] }`: each file's
+ *   settings, a flawed file's with its `flaws` and the error code the
+ *   service refuses it with. The settings give the same file again from
+ *   generateSyntheticGpkg({ ...settings, centre, format })
  */
 export function generateRandomBatch({
   count,

@@ -1085,7 +1085,7 @@ describe('AC6: flaws in the new format', () => {
     expect(
       listFlaws({ format: 'legacy' }).find((f) => f.name === 'iggi-outside')
         .errorCode
-    ).toBe('IGGIS_OUTSIDE_REDLINE')
+    ).toBe('GPKG_UNEXPECTED_FEATURE_LAYER')
   })
 
   // A flaw that can only be written to a baseline-stage file is drawn there.

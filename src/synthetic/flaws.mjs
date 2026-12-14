@@ -162,7 +162,9 @@ export const FLAWS = {
   },
   'iggi-outside': {
     description: 'an IGGI polygon is placed outside the redline',
-    errorCode: 'IGGIS_OUTSIDE_REDLINE',
+    // The service refuses the file for its iggis layer, which the legacy
+    // template does not list, before it looks at where the IGGI lies.
+    errorCode: 'GPKG_UNEXPECTED_FEATURE_LAYER',
     apply(s) {
       s.iggis.push(
         badSquareRing(

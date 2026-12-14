@@ -86,7 +86,7 @@ flaws drawn to those, for a batch of only lineage flaws, say.
 
 `format: 'legacy'` writes the Natural England template instead. An integer
 `seed` makes the whole batch reproducible; without one, every batch differs.
-`manifest` is `{ format, centre, seed?, files: [{ file, ...settings, expectedError? }] }`:
+`manifest` is `{ format, centre, seed?, flawChoices?, files: [{ file, ...settings, expectedError? }] }`, keeping `seed` and `flawChoices` as given, since a seed gives the same batch again only with the same `flawChoices`:
 `generateSyntheticGpkg({ ...settings, centre, format })` gives any one file
 again, to the byte. Each file carries the `messages` `generateSyntheticGpkg`
 gave for it, as the other buffer-out functions do; a warning among them means a

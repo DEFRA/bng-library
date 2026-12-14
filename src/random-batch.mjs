@@ -201,7 +201,9 @@ function assertBatchOptions({ count, flawedCount, format, seed }) {
  *   `count`, a flawed file's name ending with its flaw's. Each carries the
  *   messages generateSyntheticGpkg gave for it: a warning there is a file
  *   that is not what the batch promises. `manifest` is `{ format, centre,
- *   seed?, files: [{ file, ...settings, expectedError? }] }`: each file's
+ *   seed?, flawChoices?, files: [{ file, ...settings, expectedError? }] }`:
+ *   `seed` and `flawChoices` as given, which together give the same batch
+ *   again, and each file's
  *   settings, a flawed file's with its `flaws` and the error code the
  *   service refuses it with. The settings give the same file again from
  *   generateSyntheticGpkg({ ...settings, centre, format })
@@ -244,6 +246,8 @@ export function generateRandomBatch({
     format,
     centre: resolvedCentre,
     ...(seed === undefined ? {} : { seed }),
+    // The seed gives the same batch again only with the same flaws to draw.
+    ...(flawChoices === undefined ? {} : { flawChoices }),
     files: entries
   }
   return { files, manifest }

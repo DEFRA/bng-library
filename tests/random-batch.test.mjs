@@ -315,6 +315,24 @@ describe('generateRandomBatch', () => {
     ).toThrow(message)
   })
 
+  it('records flawChoices in the manifest, so the batch can be made again from it', () => {
+    const flawChoices = ['tree-outside', 'parcel-too-small']
+    const options = { count: 4, flawedCount: 4, flawChoices, seed: 9 }
+    const { manifest } = generateRandomBatch(options)
+    const again = generateRandomBatch({
+      count: manifest.files.length,
+      flawedCount: manifest.files.length,
+      flawChoices: manifest.flawChoices,
+      seed: manifest.seed
+    })
+
+    expect(manifest.flawChoices).toEqual(flawChoices)
+    expect(again.manifest).toEqual(manifest)
+    expect(generateRandomBatch({ count: 1 }).manifest).not.toHaveProperty(
+      'flawChoices'
+    )
+  })
+
   it('draws only the flaws flawChoices names', () => {
     const flawChoices = ['lineage-parent-missing', 'version-record-missing']
     const { manifest } = generateRandomBatch({

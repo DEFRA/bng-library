@@ -30,7 +30,9 @@ export const OUTCOME = Object.freeze({
   /**
    * The service accepted a scenario built to hold invalid data. Its figures
    * are still compared, but however they compare the scenario fails: the
-   * service should have refused it.
+   * service should have refused it. Unless the caller knows why the service
+   * accepts it, and says so in the result's `acceptedInvalidReason` (see
+   * ACCEPTED_INVALID_REASON).
    */
   acceptedInvalid: 'accepted-invalid',
   /** The metric workbook's answers could not be read, so nothing was compared. */
@@ -41,6 +43,21 @@ export const OUTCOME = Object.freeze({
    * than stopping the run.
    */
   importFailed: 'import-failed'
+})
+
+/**
+ * Why the service accepts a scenario built on invalid data, when the caller
+ * knows: a result whose outcome is OUTCOME.acceptedInvalid may carry
+ * `acceptedInvalidReason: { kind, explanation }`, with kind one of these and
+ * explanation in words. The comparison itself never sets it, since only the
+ * caller knows what the service means to accept; the reports show such a
+ * scenario as explained rather than failed.
+ */
+export const ACCEPTED_INVALID_REASON = Object.freeze({
+  /** The service accepts the data on purpose and saves the feature Incomplete. */
+  savedIncomplete: 'saved-incomplete',
+  /** The service should refuse the data, but does not make the check yet. */
+  validationGap: 'validation-gap'
 })
 
 export const DIFFERENCE = Object.freeze({

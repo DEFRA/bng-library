@@ -44,6 +44,7 @@ export { figuresFromProject } from './from-project.mjs'
 export { SERVICE_GAPS, gapCovering } from './service-gaps.mjs'
 export { CAUSES, CAUSES_BY_ID, causesOfFeatureDifference } from './causes.mjs'
 export {
+  ACCEPTED_INVALID_REASON,
   DIFFERENCE,
   OUTCOME,
   TOLERANCE,

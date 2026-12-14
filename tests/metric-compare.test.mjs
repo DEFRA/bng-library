@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import {
+  ACCEPTED_INVALID_REASON,
   CAUSES,
   DIFFERENCE,
   causesOfFeatureDifference,
@@ -18,7 +19,8 @@ import {
   readWorkbookAnswers,
   renderComparisonHtml,
   renderComparisonReport,
-  renderComparisonXlsx
+  renderComparisonXlsx,
+  summariseComparison
 } from '../src/metric-compare/index.mjs'
 import { lintWorkbook } from '../src/workbook-writer/lint.mjs'
 import { createZip } from '../src/workbook-writer/xlsx-zip.mjs'
@@ -1540,5 +1542,105 @@ describe('a scenario the service failed to import', () => {
     const scenario = rows('Scenarios').find((r) => r[0] === 'net-gain/met')
     expect(scenario).toContain('Import failed in the service')
     expect(scenario).toContain('IMPORT_FAILED: GEOS threw: TopologyException')
+  })
+})
+
+describe('a scenario accepted invalid for a known reason', () => {
+  const XLSX = createRequire(import.meta.url)('xlsx')
+  const acceptedInvalid = (id, acceptedInvalidReason) => ({
+    ...compareScenario({
+      scenario: { id },
+      expected: [figure('totals|area|baseline', 1)],
+      service: {
+        accepted: true,
+        figures: [figure('totals|area|baseline', 1)]
+      }
+    }),
+    ...(acceptedInvalidReason && { acceptedInvalidReason })
+  })
+  const incomplete = acceptedInvalid('invalid-incomplete', {
+    kind: ACCEPTED_INVALID_REASON.savedIncomplete,
+    explanation: 'H001 is saved Incomplete.'
+  })
+  const gap = acceptedInvalid('invalid-gap', {
+    kind: ACCEPTED_INVALID_REASON.validationGap,
+    explanation: 'The service does not check this yet.'
+  })
+  const unknown = acceptedInvalid('invalid-unknown')
+  const unrecognised = acceptedInvalid('invalid-unrecognised', {
+    kind: 'no-such-reason'
+  })
+  const results = [incomplete, gap, unknown, unrecognised]
+
+  it('is counted apart from one accepted for no known reason', () => {
+    expect(summariseComparison(results).scenarios).toMatchObject({
+      acceptedInvalid: 2,
+      acceptedSavedIncomplete: 1,
+      acceptedValidationGap: 1
+    })
+  })
+
+  it('gives the reason and its icon in the Markdown table, keeping the cross for one with none', () => {
+    const report = renderComparisonReport(results)
+    const summary = renderComparisonReport(results, { details: false })
+    expect(summary).toContain(
+      '| invalid-incomplete | ✅ Accepted, saved Incomplete (by design) |'
+    )
+    expect(summary).toContain(
+      '| invalid-gap | ⚠️ Accepted, validation not built yet |'
+    )
+    expect(summary).toContain(
+      '| invalid-unknown | ❌ Accepted, though its data is invalid |'
+    )
+    expect(summary).toContain(
+      '| invalid-unrecognised | ❌ Accepted, though its data is invalid |'
+    )
+    expect(report).toContain(
+      'Accepted, saved Incomplete (by design): H001 is saved Incomplete.'
+    )
+    expect(report).toContain(
+      '2 accepted though their data is invalid, 1 accepted and saved Incomplete by design, 1 accepted because a check is not built yet'
+    )
+  })
+
+  it('leads the HTML report only with those accepted for no known reason', () => {
+    const page = renderComparisonHtml(results)
+    expect(page).toContain(
+      'The service accepted 2 scenarios whose data is invalid.'
+    )
+    expect(page).toContain(
+      'The service accepted 1 scenario whose data is invalid because it does not make the check yet, as is known.'
+    )
+    expect(page).toContain(
+      'The service accepted 1 scenario whose data is invalid and saved the invalid features Incomplete, by design.'
+    )
+    expect(page).toContain(
+      '<span class="badge good">Accepted, saved Incomplete (by design)</span>'
+    )
+    expect(page).toContain(
+      '<span class="badge warn">Accepted, validation not built yet</span>'
+    )
+    expect(page).toContain(
+      'H001 is saved Incomplete. Every value matches the metric.'
+    )
+  })
+
+  it('gives the reason on its row of the spreadsheet', () => {
+    const workbook = XLSX.read(renderComparisonXlsx(results), {
+      type: 'buffer'
+    })
+    const rows = (name) =>
+      XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1 })
+    expect(rows('Summary')).toContainEqual([
+      'Accepted, saved Incomplete (by design)',
+      1
+    ])
+    expect(rows('Summary')).toContainEqual([
+      'Accepted, though its data is invalid (should be rejected)',
+      2
+    ])
+    const row = rows('Scenarios').find((r) => r[0] === 'invalid-gap')
+    expect(row).toContain('Accepted, validation not built yet')
+    expect(row).toContain('The service does not check this yet.')
   })
 })

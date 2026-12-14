@@ -18,7 +18,8 @@ import {
   COLUMN_GUIDE,
   EXACTNESS_NOTE,
   UNITS_GUIDE,
-  OUTCOME_TITLES,
+  acceptedInvalidReason,
+  outcomeTitle,
   causeTitles,
   isRejected,
   isImportFailure,
@@ -201,6 +202,11 @@ function summarySheet(data, title, context) {
       'Accepted, though its data is invalid (should be rejected)',
       scenarios.acceptedInvalid
     ],
+    [
+      'Accepted, saved Incomplete (by design)',
+      scenarios.acceptedSavedIncomplete
+    ],
+    ['Accepted, validation not built yet', scenarios.acceptedValidationGap],
     ['Workbook unreadable (nothing compared)', scenarios.workbookUnreadable],
     ['Import failed in the service (nothing compared)', scenarios.importFailed],
     [],
@@ -243,6 +249,16 @@ function summarySheet(data, title, context) {
   return { name: 'Summary', widths: [48, 90, 10, 10], rows }
 }
 
+/** Why a scenario has nothing to compare, or why it was accepted invalid. */
+function scenarioWhy(r) {
+  if (isRejected(r) || isUnreadable(r) || isImportFailure(r)) {
+    return r.errors.map((e) => `${e.code}: ${e.message}`).join('\n')
+  }
+  return acceptedInvalidReason(r)
+    ? (r.acceptedInvalidReason.explanation ?? null)
+    : null
+}
+
 function refusedFile(result) {
   if (isUnreadable(result)) {
     return 'workbook'
@@ -264,15 +280,13 @@ function scenariosSheet(results) {
     ]),
     ...results.map((r) => [
       r.id,
-      OUTCOME_TITLES[r.outcome],
+      outcomeTitle(r),
       r.compared ?? null,
       r.matched ?? null,
       r.discrepancies?.length ?? null,
       r.notImplemented?.length ?? null,
       refusedFile(r),
-      isRejected(r) || isUnreadable(r) || isImportFailure(r)
-        ? r.errors.map((e) => `${e.code}: ${e.message}`).join('\n')
-        : null
+      scenarioWhy(r)
     ])
   ]
   return {

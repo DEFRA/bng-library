@@ -11,9 +11,10 @@
  */
 
 import { CAUSES_BY_ID } from './causes.mjs'
-import { OUTCOME, TOLERANCE } from './compare.mjs'
+import { ACCEPTED_INVALID_REASON, OUTCOME, TOLERANCE } from './compare.mjs'
 import { CATEGORY, UNIT } from './figures.mjs'
 import { SERVICE_GAPS } from './service-gaps.mjs'
+import { acceptedInvalidReason, outcomeTitle } from './report-data.mjs'
 
 const DECIMAL_PLACES = 4
 const SMALLEST_SHOWN = 10 ** -DECIMAL_PLACES
@@ -135,6 +136,14 @@ function decidedBy(d, result) {
   return 'The figure it is decided on matches'
 }
 
+// A scenario accepted invalid for a known reason is explained, not failed:
+// by design when the service saves it Incomplete, still to do when the
+// service lacks the check.
+const ACCEPTED_INVALID_TONES = {
+  [ACCEPTED_INVALID_REASON.savedIncomplete]: 'good',
+  [ACCEPTED_INVALID_REASON.validationGap]: 'warn'
+}
+
 /** Where a scenario stands, most serious first. */
 function statusOf(result) {
   const differences = result.discrepancies ?? []
@@ -148,7 +157,10 @@ function statusOf(result) {
     case OUTCOME.rejectedAsExpected:
       return { tone: 'good', text: 'Refused, as expected (invalid data)' }
     case OUTCOME.acceptedInvalid:
-      return { tone: 'bad', text: 'Accepted, though its data is invalid' }
+      return {
+        tone: ACCEPTED_INVALID_TONES[acceptedInvalidReason(result)] ?? 'bad',
+        text: outcomeTitle(result)
+      }
     default:
       break
   }
@@ -243,8 +255,12 @@ function notComparedLine(results) {
 function headline(results, answers, unexplained, explained) {
   const refused = results.filter((r) => r.outcome === OUTCOME.rejected)
   const acceptedInvalid = results.filter(
-    (r) => r.outcome === OUTCOME.acceptedInvalid
+    (r) => r.outcome === OUTCOME.acceptedInvalid && !acceptedInvalidReason(r)
   )
+  const acceptedFor = (reason) =>
+    results.filter((r) => acceptedInvalidReason(r) === reason).length
+  const savedIncomplete = acceptedFor(ACCEPTED_INVALID_REASON.savedIncomplete)
+  const validationGaps = acceptedFor(ACCEPTED_INVALID_REASON.validationGap)
   const unreadable = results.filter(
     (r) => r.outcome === OUTCOME.workbookUnreadable
   )
@@ -285,6 +301,18 @@ function headline(results, answers, unexplained, explained) {
     lines.unshift([
       'bad',
       `The service accepted ${plural(acceptedInvalid.length, 'scenario')} whose data is invalid.`
+    ])
+  }
+  if (validationGaps) {
+    lines.push([
+      'warn',
+      `The service accepted ${plural(validationGaps, 'scenario')} whose data is invalid because it does not make the check yet, as is known.`
+    ])
+  }
+  if (savedIncomplete) {
+    lines.push([
+      'muted',
+      `The service accepted ${plural(savedIncomplete, 'scenario')} whose data is invalid and saved the invalid features Incomplete, by design.`
     ])
   }
   const notCompared = notComparedLine(results)
@@ -350,9 +378,12 @@ function nothingCompared(result) {
     case OUTCOME.importFailed:
       return `The service threw an error importing it, so nothing was compared: ${result.errors[0].message}`
     case OUTCOME.acceptedInvalid:
-      return result.discrepancies.length === 0
-        ? 'The service accepted this scenario, which is built to hold invalid data, so it should have refused it. Every value matches the metric.'
-        : null
+      if (result.discrepancies.length > 0) {
+        return null
+      }
+      return acceptedInvalidReason(result)
+        ? `${result.acceptedInvalidReason.explanation ?? outcomeTitle(result)} Every value matches the metric.`
+        : 'The service accepted this scenario, which is built to hold invalid data, so it should have refused it. Every value matches the metric.'
     default:
       return null
   }

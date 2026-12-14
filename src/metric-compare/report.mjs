@@ -5,14 +5,15 @@
  */
 
 import { CAUSES } from './causes.mjs'
-import { OUTCOME } from './compare.mjs'
+import { ACCEPTED_INVALID_REASON, OUTCOME } from './compare.mjs'
 import { CATEGORY_ORDER, CATEGORY_TITLES } from './figures.mjs'
 import {
   CAUSES_NOTE,
   COLUMN_GUIDE,
   EXACTNESS_NOTE,
   UNITS_GUIDE,
-  OUTCOME_TITLES,
+  acceptedInvalidReason,
+  outcomeTitle,
   causeTitles,
   isRejected,
   isImportFailure,
@@ -22,6 +23,11 @@ import {
   summariseComparison,
   withUnit
 } from './report-data.mjs'
+
+const ACCEPTED_INVALID_ICONS = {
+  [ACCEPTED_INVALID_REASON.savedIncomplete]: '✅',
+  [ACCEPTED_INVALID_REASON.validationGap]: '⚠️'
+}
 
 const OUTCOME_ICONS = {
   [OUTCOME.matched]: '✅',
@@ -61,13 +67,18 @@ function table(header, rows) {
   ].join('\n')
 }
 
+function outcomeIcon(result) {
+  const reason = acceptedInvalidReason(result)
+  return reason ? ACCEPTED_INVALID_ICONS[reason] : OUTCOME_ICONS[result.outcome]
+}
+
 function anchor(id) {
   return id.toLowerCase().replaceAll(/[^a-z0-9-]/g, '')
 }
 
 function summary({ scenarios, figures }) {
   return [
-    `**${scenarios.total} scenarios** — ${scenarios.matched} matched, ${scenarios.discrepancies} with discrepancies, ${scenarios.rejected} rejected by the service, ${scenarios.rejectedAsExpected} rejected as expected (invalid data)${scenarios.acceptedInvalid ? `, ${scenarios.acceptedInvalid} accepted though their data is invalid` : ''}${scenarios.workbookUnreadable ? `, ${scenarios.workbookUnreadable} whose workbook could not be read` : ''}${scenarios.importFailed ? `, ${scenarios.importFailed} the service failed to import` : ''}.`,
+    `**${scenarios.total} scenarios** — ${scenarios.matched} matched, ${scenarios.discrepancies} with discrepancies, ${scenarios.rejected} rejected by the service, ${scenarios.rejectedAsExpected} rejected as expected (invalid data)${scenarios.acceptedInvalid ? `, ${scenarios.acceptedInvalid} accepted though their data is invalid` : ''}${scenarios.acceptedSavedIncomplete ? `, ${scenarios.acceptedSavedIncomplete} accepted and saved Incomplete by design` : ''}${scenarios.acceptedValidationGap ? `, ${scenarios.acceptedValidationGap} accepted because a check is not built yet` : ''}${scenarios.workbookUnreadable ? `, ${scenarios.workbookUnreadable} whose workbook could not be read` : ''}${scenarios.importFailed ? `, ${scenarios.importFailed} the service failed to import` : ''}.`,
     '',
     `**${figures.compared} figures compared** — ${figures.matched} matched (${figures.withinTolerance} of them within tolerance rather than exactly), ${figures.discrepancies} differ; ${figures.notImplemented} not implemented in the service yet.`,
     '',
@@ -89,7 +100,7 @@ function scenarioTable(results, details) {
       details && r.outcome !== OUTCOME.matched
         ? `[${r.id}](#${anchor(r.id)})`
         : r.id,
-      `${OUTCOME_ICONS[r.outcome]} ${OUTCOME_TITLES[r.outcome]}`,
+      `${outcomeIcon(r)} ${outcomeTitle(r)}`,
       cell(r.compared),
       cell(r.matched),
       cell(r.discrepancies?.length),
@@ -176,6 +187,15 @@ function scenarioDetail(result) {
       ''
     )
     return lines.join('\n')
+  }
+  if (
+    acceptedInvalidReason(result) &&
+    result.acceptedInvalidReason.explanation
+  ) {
+    lines.push(
+      `${outcomeTitle(result)}: ${cell(result.acceptedInvalidReason.explanation)}`,
+      ''
+    )
   }
   for (const category of CATEGORY_ORDER) {
     const found = result.discrepancies.filter((d) => d.category === category)

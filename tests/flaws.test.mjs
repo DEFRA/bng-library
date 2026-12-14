@@ -3,6 +3,7 @@ import {
   CATEGORY_ATTRIBUTE,
   FLAWS,
   FlawSelectionError,
+  generateSyntheticGpkg,
   resolveFlawSelection
 } from '../index.mjs'
 import { polygonArea } from '../src/geometry.mjs'
@@ -315,6 +316,41 @@ describe('resolveFlawSelection — parcel sufficiency', () => {
       numParcels: 5
     })
     expect(loggedText()).not.toContain('silently skipped')
+  })
+
+  it('refuses a tree-count flaw with no trees, as it would be written without it', () => {
+    expect(() =>
+      resolveFlawSelection({
+        bad: false,
+        flaws: ['tree-count-not-whole'],
+        numParcels: 5,
+        numTrees: 0
+      })
+    ).toThrow(/sets a value on a tree, but no trees were requested/)
+  })
+
+  it('refuses a single legacy file with a tree-count flaw and no trees', () => {
+    expect(() =>
+      generateSyntheticGpkg({
+        format: 'legacy',
+        numParcels: 5,
+        numTrees: 0,
+        flaws: ['tree-count-not-whole']
+      })
+    ).toThrow(FlawSelectionError)
+  })
+
+  it('takes a tree-count flaw with a tree, or with the tree count left to the parcels', () => {
+    for (const numTrees of [1, undefined]) {
+      expect(() =>
+        resolveFlawSelection({
+          bad: false,
+          flaws: ['tree-count-not-whole'],
+          numParcels: 5,
+          numTrees
+        })
+      ).not.toThrow()
+    }
   })
 
   it('does not warn when numParcels is omitted (back-compat for tests/scripts)', () => {

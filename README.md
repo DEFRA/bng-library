@@ -50,6 +50,48 @@ conditions it can be created in, enhancements that improve on the baseline,
 and encroachment that never worsens. Invalid data comes only from the flaw
 fixtures or from values a caller pins.
 
+### Random batch (buffer-out)
+
+```js
+import { generateRandomBatch } from 'bng-library'
+
+const { files, manifest } = generateRandomBatch({
+  count: 50,
+  flawedCount: 10,
+  centre: [530000, 180000]
+})
+// files: [{ buffer, filenameHint: 'random-01.gpkg', messages }, …]
+```
+
+Generates `count` synthetic GeoPackages, from 1 to 200
+(`MIN_RANDOM_BATCH_COUNT`, `MAX_RANDOM_BATCH_COUNT`), each with its own
+settings drawn at random: 5 to 150 parcels (`RANDOM_BATCH_PARCELS`), 0 to 40
+trees (`RANDOM_BATCH_TREES`), and a seed for the generator's choices of
+habitats, conditions, interventions and shapes. In the BNG Service format a
+file also has the template's own features or not, at random, and when it has
+them, 0 to 3 habitats of each kind that gets worse
+(`RANDOM_BATCH_WORSE_PER_KIND`). Every file is valid: no flaws, and no
+irreplaceable habitat, which the service refuses.
+
+`flawedCount` of the files, from 0 (the default) to `count`, chosen at random,
+each carry one flaw instead, drawn from `randomBatchFlaws(format)`: the flaws the
+service refuses, leaving out those it accepts and those that need a
+baseline-only file. A flawed file's name ends with its flaw's
+(`random-07-overlapping-parcels.gpkg`), and its manifest entry gives its
+`flaws` and the `expectedError` the service refuses it with. A few flaws need
+something only some sites have, such as a canal to move outside the red line,
+so a flawed file draws its settings again, up to 10 times, until its flaw fits.
+`flawChoices`, a list of flaw names from `randomBatchFlaws(format)`, limits the
+flaws drawn to those, for a batch of only lineage flaws, say.
+
+`format: 'legacy'` writes the Natural England template instead. An integer
+`seed` makes the whole batch reproducible; without one, every batch differs.
+`manifest` is `{ format, centre, seed?, flawChoices?, files: [{ file, ...settings, expectedError? }] }`, keeping `seed` and `flawChoices` as given, since a seed gives the same batch again only with the same `flawChoices`:
+`generateSyntheticGpkg({ ...settings, centre, format })` gives any one file
+again, to the byte. Each file carries the `messages` `generateSyntheticGpkg`
+gave for it, as the other buffer-out functions do; a warning among them means a
+file is not what the batch promises.
+
 ### Workbook-driven (buffer-in/out)
 
 ```js

@@ -1,9 +1,10 @@
 /**
  * bng-library — BNG test GeoPackage generator.
  *
- * Two entry points for the common cases:
+ * Entry points for the common cases:
  *   generateSyntheticGpkg(opts)         — buffer-out, synthetic-mode
  *   generateFromWorkbookBuffer(opts)    — buffer-in/out, workbook-driven
+ *   generateRandomBatch(opts)           — many synthetic files, settings drawn at random
  *
  * The path-based pipeline that powers both is also re-exported so callers
  * that already manage their own output paths can drive it directly.
@@ -15,6 +16,17 @@ export {
   generateFromWorkbookBuffer,
   listFlaws
 } from './src/api.mjs'
+
+// Many varied, valid synthetic files at once, each with random settings.
+export {
+  MAX_RANDOM_BATCH_COUNT,
+  MIN_RANDOM_BATCH_COUNT,
+  RANDOM_BATCH_PARCELS,
+  RANDOM_BATCH_TREES,
+  RANDOM_BATCH_WORSE_PER_KIND,
+  generateRandomBatch,
+  randomBatchFlaws
+} from './src/random-batch.mjs'
 
 // Path-based orchestration — CLI uses these directly so it can stream output
 // to the user's chosen --outdir without going through the temp-file dance.

@@ -162,7 +162,9 @@ export const FLAWS = {
   },
   'iggi-outside': {
     description: 'an IGGI polygon is placed outside the redline',
-    errorCode: 'IGGIS_OUTSIDE_REDLINE',
+    // The service refuses the file for its iggis layer, which the legacy
+    // template does not list, before it looks at where the IGGI lies.
+    errorCode: 'GPKG_UNEXPECTED_FEATURE_LAYER',
     apply(s) {
       s.iggis.push(
         badSquareRing(
@@ -504,11 +506,26 @@ function buildAttributeOverrides(attributeNames) {
 // won't carry every pinned attribute.
 function warnIfInsufficientParcels(attributeNames, numParcels) {
   for (const name of attributeNames) {
-    const { perRow } = FLAWS[name].attributeOverride
+    const { layer, perRow } = FLAWS[name].attributeOverride
+    if (layer !== 'habitats') {
+      continue
+    }
     if (perRow.length > numParcels) {
       warn(
         `Flaw "${name}" pins ${perRow.length} rows but only ${numParcels} parcels requested; ` +
           `${perRow.length - numParcels} override(s) will be silently skipped.`
+      )
+    }
+  }
+}
+
+// A flaw that sets a value on a tree row needs a tree to set it on: with no
+// trees, the file would be written without the flaw, so it is refused.
+function assertTreesForTreeOverrides(attributeNames, numTrees) {
+  for (const name of attributeNames) {
+    if (FLAWS[name].attributeOverride.layer === 'trees' && numTrees < 1) {
+      error(
+        `Flaw "${name}" sets a value on a tree, but no trees were requested, so the file would be written without it. Ask for at least one tree.`
       )
     }
   }
@@ -544,7 +561,7 @@ function assertNoPairwiseConflicts(geometricNames) {
  * `numParcels` is used only to warn when an attribute-override flaw pins
  * more rows than the requested fixture will contain.
  */
-export function resolveFlawSelection({ bad, flaws, numParcels }) {
+export function resolveFlawSelection({ bad, flaws, numParcels, numTrees }) {
   const names = collectRequestedFlaws(bad, flaws)
   const buckets = partitionByCategory(names)
   const geometricFlawNames = buckets[CATEGORY_GEOMETRIC]
@@ -560,6 +577,10 @@ export function resolveFlawSelection({ bad, flaws, numParcels }) {
   warnIfAllLayersEmpty(emptyFlawNames)
   if (typeof numParcels === 'number') {
     warnIfInsufficientParcels(attributeFlawNames, numParcels)
+  }
+  // Omitted, the tree count is drawn from the parcel count, never below one.
+  if (typeof numTrees === 'number') {
+    assertTreesForTreeOverrides(attributeFlawNames, numTrees)
   }
 
   return {

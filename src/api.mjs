@@ -61,7 +61,7 @@ function withTempDir(fn) {
   }
 }
 
-function defaultCentre(centre) {
+export function defaultCentre(centre) {
   if (
     centre &&
     centre.length === 2 &&
@@ -134,7 +134,7 @@ export function generateSyntheticGpkg(options = {}) {
   if (format === FORMAT_BNG_SERVICE) {
     return generateSyntheticBngServiceGpkg(options, resolvedCentre)
   }
-  const selection = resolveFlawSelection({ bad, flaws, numParcels })
+  const selection = resolveFlawSelection({ bad, flaws, numParcels, numTrees })
 
   return withTempDir((dir) => {
     const filenameHint = syntheticFilenameHint({ selection, bad })
@@ -170,7 +170,12 @@ function generateSyntheticBngServiceGpkg(options, centre) {
   } = options
   const { result, messages } = captureMessages(() => {
     const { legacy, lineage, version, degrade, change } = partitionFlaws(flaws)
-    const selection = resolveFlawSelection({ bad, flaws: legacy, numParcels })
+    const selection = resolveFlawSelection({
+      bad,
+      flaws: legacy,
+      numParcels,
+      numTrees
+    })
     return {
       selection,
       lineage,

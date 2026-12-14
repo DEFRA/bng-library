@@ -333,18 +333,26 @@ describe('generateRandomBatch', () => {
     )
   })
 
-  it('draws only the flaws flawChoices names', () => {
+  // Drawn from the choices, not always the first: each seed's batch draws
+  // both, and the two seeds draw them in a different order.
+  it('draws each of the flaws flawChoices names, in an order drawn from the seed', () => {
     const flawChoices = ['lineage-parent-missing', 'version-record-missing']
-    const { manifest } = generateRandomBatch({
-      count: 8,
-      flawedCount: 8,
-      flawChoices,
-      seed: 2
-    })
+    const sequence = (seed) =>
+      generateRandomBatch({
+        count: 8,
+        flawedCount: 8,
+        flawChoices,
+        seed
+      }).manifest.files.map((entry) => entry.flaws[0])
+    const a = sequence(2)
+    const b = sequence(5)
 
-    for (const entry of manifest.files) {
-      expect(flawChoices).toContain(entry.flaws[0])
+    // Only the choices, and each of them.
+    for (const drawn of [a, b]) {
+      expect(new Set(drawn)).toEqual(new Set(flawChoices))
     }
+    expect(a).not.toEqual(b)
+    expect(sequence(2)).toEqual(a)
   })
 
   // Which files are flawed is drawn, not the first `flawedCount`: different

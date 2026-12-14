@@ -26,6 +26,8 @@ const SQLITE_MAGIC = Buffer.from('SQLite format 3\0')
 // without them are all but certain to be drawn.
 const CHECKED_BATCH = 20
 const IRREPLACEABLE_COLUMN = 'Irreplaceable Habitat'
+// Enough flawed files that most flaws in either format are drawn at least once.
+const FLAWED_CHECKED_BATCH = 60
 
 beforeAll(() => setMode('silent'))
 afterAll(() => setMode('cli'))
@@ -311,4 +313,55 @@ describe('generateRandomBatch', () => {
       expect(Buffer.compare(again.buffer, files[i].buffer)).toBe(0)
     })
   })
+
+  // A flaw that sets a value on a tree row needs a tree to set it on: with
+  // none drawn, the file was written without its flaw, though the manifest
+  // named it.
+  it('draws a tree for a flaw that sets a tree count, and writes the count', () => {
+    const { files, manifest } = generateRandomBatch({
+      count: 1,
+      flawedCount: 1,
+      format: FORMAT_LEGACY,
+      seed: 1937
+    })
+    const [entry] = manifest.files
+
+    expect(entry.flaws).toEqual(['tree-count-not-whole'])
+    expect(entry.numTrees).toBeGreaterThan(0)
+    withDatabase(files[0].buffer, (db) => {
+      const counts = db
+        .prepare('SELECT "Count" AS count FROM "Urban Trees"')
+        .all()
+        .map((row) => row.count)
+      expect(counts.some((count) => !Number.isInteger(count))).toBe(true)
+    })
+  })
+
+  // A flaw that changes nothing leaves the file byte for byte the one its
+  // settings give without it, as a seeded file is reproducible.
+  it.each([FORMAT_BNG_SERVICE, FORMAT_LEGACY])(
+    'writes each flawed %s file differently from the same settings without its flaw',
+    (format) => {
+      const { files, manifest } = generateRandomBatch({
+        count: FLAWED_CHECKED_BATCH,
+        flawedCount: FLAWED_CHECKED_BATCH,
+        format,
+        seed: 41
+      })
+
+      manifest.files.forEach(
+        ({ file, expectedError, flaws, ...settings }, i) => {
+          const unflawed = generateSyntheticGpkg({
+            ...settings,
+            centre: manifest.centre,
+            format
+          })
+          expect(
+            Buffer.compare(unflawed.buffer, files[i].buffer),
+            `${file} carries ${flaws[0]}`
+          ).not.toBe(0)
+        }
+      )
+    }
+  )
 })

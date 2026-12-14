@@ -10,6 +10,7 @@
 import { defaultCentre, generateSyntheticGpkg, listFlaws } from './api.mjs'
 import { error } from './log.mjs'
 import { CATEGORY_CHANGE } from './bng-service/flaws.mjs'
+import { FLAWS } from './synthetic/flaws.mjs'
 import { createChooser } from './bng-service/random.mjs'
 import { FORMAT_BNG_SERVICE, VALID_FORMATS } from './bng-service/schema.mjs'
 import { WORSE_KINDS } from './bng-service/template-features.mjs'
@@ -54,6 +55,12 @@ export function randomBatchFlaws(format = FORMAT_BNG_SERVICE) {
     .map(({ name, errorCode, category }) => ({ name, errorCode, category }))
 }
 
+// A flaw that sets a value on a tree row, such as a count that is not a whole
+// number, needs a tree to set it on: with none, the file is written without it.
+function needsATree(flaw) {
+  return FLAWS[flaw?.name]?.attributeOverride?.layer === 'trees'
+}
+
 function wholeNumberIn(next, { min, max }) {
   return min + Math.floor(next() * (max - min + 1))
 }
@@ -66,7 +73,10 @@ function randomSettings(next, format, flaw) {
   const settings = {
     seed: Math.floor(next() * SEED_LIMIT),
     numParcels: wholeNumberIn(next, RANDOM_BATCH_PARCELS),
-    numTrees: wholeNumberIn(next, RANDOM_BATCH_TREES),
+    numTrees: wholeNumberIn(next, {
+      ...RANDOM_BATCH_TREES,
+      min: Math.max(RANDOM_BATCH_TREES.min, needsATree(flaw) ? 1 : 0)
+    }),
     ...(flaw ? { flaws: [flaw.name] } : {})
   }
   if (format !== FORMAT_BNG_SERVICE) {

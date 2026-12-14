@@ -14,7 +14,11 @@ import { CAUSES_BY_ID } from './causes.mjs'
 import { ACCEPTED_INVALID_REASON, OUTCOME, TOLERANCE } from './compare.mjs'
 import { CATEGORY, UNIT } from './figures.mjs'
 import { SERVICE_GAPS } from './service-gaps.mjs'
-import { acceptedInvalidReason, outcomeTitle } from './report-data.mjs'
+import {
+  acceptanceExplains,
+  acceptedInvalidReason,
+  outcomeTitle
+} from './report-data.mjs'
 
 const DECIMAL_PLACES = 4
 const SMALLEST_SHOWN = 10 ** -DECIMAL_PLACES
@@ -119,8 +123,10 @@ function figureTitle(d) {
 }
 
 const isAnswer = (d) => d.unit === UNIT.verdict
-const isUnexplainedFeature = (d) =>
-  d.category === CATEGORY.featureUnits && !d.causes?.length
+const isUnexplainedFeature = (d, result) =>
+  d.category === CATEGORY.featureUnits &&
+  !d.causes?.length &&
+  !acceptanceExplains(d, result)
 
 /** The figure an answer is decided on, where that figure differs too. */
 function decidedBy(d, result) {
@@ -167,7 +173,7 @@ function statusOf(result) {
   if (differences.some(isAnswer)) {
     return { tone: 'bad', text: 'An answer differs' }
   }
-  if (differences.some(isUnexplainedFeature)) {
+  if (differences.some((d) => isUnexplainedFeature(d, result))) {
     return { tone: 'warn', text: 'Differences with no known cause' }
   }
   return differences.length > 0
@@ -187,7 +193,9 @@ function table(headers, rows) {
 
 function withScenario(results, pick) {
   return results.flatMap((r) =>
-    (r.discrepancies ?? []).filter(pick).map((d) => ({ d, result: r }))
+    (r.discrepancies ?? [])
+      .filter((d) => pick(d, r))
+      .map((d) => ({ d, result: r }))
   )
 }
 
@@ -340,6 +348,9 @@ function causeText(d, result) {
   if (isAnswer(d)) {
     return `Answer differs. ${decidedBy(d, result)}`
   }
+  if (acceptanceExplains(d, result)) {
+    return outcomeTitle(result)
+  }
   return d.category === CATEGORY.featureUnits ? 'No known cause' : '—'
 }
 
@@ -350,19 +361,24 @@ const ORDER = [
   (d) => d.category === CATEGORY.featureUnits,
   () => true
 ]
-const rank = (d) => ORDER.findIndex((test) => test(d))
+const rank = (d, result) => ORDER.findIndex((test) => test(d, result))
 
-function rowClass(d) {
+function rowClass(d, result) {
   if (isAnswer(d)) {
     return ' class="row-bad"'
   }
-  return isUnexplainedFeature(d) ? ' class="row-warn"' : ''
+  return isUnexplainedFeature(d, result) ? ' class="row-warn"' : ''
 }
 
 /** The file the service refused, as a reader would name it. */
 const FILE_NAMES = {
   baseline: 'baseline',
   postIntervention: 'post-intervention'
+}
+
+/** Why the service accepted a scenario built on invalid data, as a sentence. */
+function acceptanceText(result) {
+  return result.acceptedInvalidReason.explanation || `${outcomeTitle(result)}.`
 }
 
 /** Why a scenario has nothing to compare, or null when it has. */
@@ -382,7 +398,7 @@ function nothingCompared(result) {
         return null
       }
       return acceptedInvalidReason(result)
-        ? `${result.acceptedInvalidReason.explanation ?? outcomeTitle(result)} Every value matches the metric.`
+        ? `${acceptanceText(result)} Every value matches the metric.`
         : 'The service accepted this scenario, which is built to hold invalid data, so it should have refused it. Every value matches the metric.'
     default:
       return null
@@ -394,18 +410,23 @@ const TONE_ORDER = ['bad', 'warn', 'muted', 'good']
 
 function scenarioRows(result, status) {
   const scenario = `<td>${escape(result.id)}</td><td>${badge(status)}</td>`
+  const note = (text) =>
+    `<tr>${scenario}<td>—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td>${escape(text)}</td></tr>`
   const reason = nothingCompared(result)
   if (reason) {
-    return [
-      `<tr>${scenario}<td>—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td>${escape(reason)}</td></tr>`
-    ]
+    return [note(reason)]
   }
-  return [...(result.discrepancies ?? [])]
-    .sort((a, b) => rank(a) - rank(b))
+  // Why the service accepted it, above the differences that reason explains.
+  const accepted = acceptedInvalidReason(result)
+    ? [note(acceptanceText(result))]
+    : []
+  const differences = [...(result.discrepancies ?? [])]
+    .sort((a, b) => rank(a, result) - rank(b, result))
     .map(
       (d) =>
-        `<tr id="${rowId(result, d)}"${rowClass(d)}>${scenario}<td>${escape(figureTitle(d))}</td><td class="num">${escape(valueText(d.expected, d.unit))}</td><td class="num">${escape(valueText(d.actual, d.unit))}</td><td class="num">${escape(differenceText(d))}</td><td>${escape(causeText(d, result))}</td></tr>`
+        `<tr id="${rowId(result, d)}"${rowClass(d, result)}>${scenario}<td>${escape(figureTitle(d))}</td><td class="num">${escape(valueText(d.expected, d.unit))}</td><td class="num">${escape(valueText(d.actual, d.unit))}</td><td class="num">${escape(differenceText(d))}</td><td>${escape(causeText(d, result))}</td></tr>`
     )
+  return [...accepted, ...differences]
 }
 
 /** Every difference, in one table, and how many scenarios match outright. */

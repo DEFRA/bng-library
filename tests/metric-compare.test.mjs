@@ -1643,4 +1643,50 @@ describe('a scenario accepted invalid for a known reason', () => {
     expect(row).toContain('Accepted, validation not built yet')
     expect(row).toContain('The service does not check this yet.')
   })
+
+  it('shows the reason in the HTML report above the differences it explains', () => {
+    const withIncomplete = {
+      ...compareScenario({
+        scenario: { id: 'invalid-incomplete-feature' },
+        expected: [
+          figure('feature-units|area|enhanced|H1', null),
+          figure('totals|area|baseline', 1)
+        ],
+        service: {
+          accepted: true,
+          figures: [
+            figure('feature-units|area|enhanced|H1', 0),
+            figure('totals|area|baseline', 1)
+          ]
+        }
+      }),
+      acceptedInvalidReason: {
+        kind: ACCEPTED_INVALID_REASON.savedIncomplete,
+        explanation: 'H1 is saved Incomplete.'
+      }
+    }
+    expect(withIncomplete.discrepancies).toHaveLength(1)
+    const page = renderComparisonHtml([withIncomplete])
+    expect(page).toContain('<td>H1 is saved Incomplete.</td>')
+    expect(page).toContain(
+      '<td>Accepted, saved Incomplete (by design)</td></tr>'
+    )
+    expect(page).not.toContain('No known cause')
+    expect(page).toContain('No feature value differs for an unknown reason.')
+  })
+
+  it('ends the HTML note with a full stop when no explanation is given', () => {
+    const page = renderComparisonHtml([
+      {
+        ...incomplete,
+        acceptedInvalidReason: {
+          kind: ACCEPTED_INVALID_REASON.savedIncomplete,
+          explanation: ''
+        }
+      }
+    ])
+    expect(page).toContain(
+      'Accepted, saved Incomplete (by design). Every value matches the metric.'
+    )
+  })
 })

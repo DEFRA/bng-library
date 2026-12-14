@@ -45,6 +45,30 @@ export function acceptedInvalidReason(result) {
 }
 
 /**
+ * Whether the reason a scenario was accepted invalid explains this difference:
+ * every difference, when the service lacks the check; when it saves features
+ * Incomplete by design, a feature the metric has no units for and the service
+ * prices at zero, as it prices an Incomplete one.
+ *
+ * @param {object} d a discrepancy
+ * @param {object} result the compareScenario result it belongs to
+ */
+export function acceptanceExplains(d, result) {
+  switch (acceptedInvalidReason(result)) {
+    case ACCEPTED_INVALID_REASON.validationGap:
+      return true
+    case ACCEPTED_INVALID_REASON.savedIncomplete:
+      return (
+        d.category === CATEGORY.featureUnits &&
+        d.expected === null &&
+        d.actual === 0
+      )
+    default:
+      return false
+  }
+}
+
+/**
  * A scenario's outcome in words: OUTCOME_TITLES, except for a scenario
  * accepted invalid for a known reason, which says the reason.
  *

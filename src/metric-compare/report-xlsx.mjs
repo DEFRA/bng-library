@@ -255,7 +255,7 @@ function scenarioWhy(r) {
     return r.errors.map((e) => `${e.code}: ${e.message}`).join('\n')
   }
   return acceptedInvalidReason(r)
-    ? (r.acceptedInvalidReason.explanation ?? null)
+    ? r.acceptedInvalidReason.explanation || null
     : null
 }
 

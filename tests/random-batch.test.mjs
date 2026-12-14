@@ -23,12 +23,39 @@ const SQLITE_MAGIC = Buffer.from('SQLite format 3\0')
 // Large enough that both a file with the template's features and one
 // without them are all but certain to be drawn.
 const CHECKED_BATCH = 20
+const IRREPLACEABLE_COLUMN = 'Irreplaceable Habitat'
 
 beforeAll(() => setMode('silent'))
 afterAll(() => setMode('cli'))
 
 const inRange = (value, { min, max }) =>
   Number.isInteger(value) && value >= min && value <= max
+
+// Every value the file's Irreplaceable Habitat columns hold, across its
+// habitat and tree tables.
+function irreplaceableValues(db) {
+  const tables = db
+    .prepare('SELECT table_name FROM gpkg_contents')
+    .all()
+    .map((row) => row.table_name)
+    .filter((table) =>
+      db
+        .prepare('SELECT name FROM pragma_table_info(?)')
+        .all(table)
+        .some((column) => column.name === IRREPLACEABLE_COLUMN)
+    )
+  const values = new Set(
+    tables.flatMap((table) =>
+      db
+        .prepare(
+          `SELECT DISTINCT "${IRREPLACEABLE_COLUMN}" AS v FROM "${table}"`
+        )
+        .all()
+        .map((row) => row.v)
+    )
+  )
+  return [...values].sort()
+}
 
 function withDatabase(buffer, fn) {
   const db = new Database(buffer)
@@ -167,10 +194,15 @@ describe('generateRandomBatch', () => {
   it('writes BNG Service files whose lineage and values the template accepts', () => {
     const { files } = generateRandomBatch({ count: CHECKED_BATCH, seed: 6 })
 
-    for (const { buffer, filenameHint } of files) {
+    for (const { buffer, filenameHint, messages } of files) {
+      expect(
+        messages.filter((m) => m.level === 'warn'),
+        filenameHint
+      ).toEqual([])
       withDatabase(buffer, (db) => {
         expect(checkLineage(db), filenameHint).toEqual([])
         expect(checkTemplateValues(db), filenameHint).toEqual([])
+        expect(irreplaceableValues(db), filenameHint).toEqual(['No'])
       })
     }
   })

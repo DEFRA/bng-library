@@ -94,9 +94,10 @@ function assertBatchOptions({ count, format, seed }) {
  *   for every file (default Maidenhead)
  * @param {number} [options.seed]  an integer makes the whole batch
  *   reproducible, settings and files; without one every batch differs
- * @returns {{ files: { buffer: Buffer, filenameHint: string }[], manifest: object }}
+ * @returns {{ files: { buffer: Buffer, filenameHint: string, messages: object[] }[], manifest: object }}
  *   `files` are named random-1.gpkg onwards, numbered to the width of
- *   `count`. `manifest` is `{ format, centre, seed?, files: [{ file,
+ *   `count`, each with the messages generateSyntheticGpkg gave for it: a
+ *   warning there is a file that is not what the batch promises. `manifest` is `{ format, centre, seed?, files: [{ file,
  *   ...settings }] }`: each file's settings, which give the same file again
  *   from generateSyntheticGpkg({ ...settings, centre, format })
  */
@@ -114,13 +115,13 @@ export function generateRandomBatch({
   const entries = []
   for (let i = 1; i <= count; i += 1) {
     const settings = randomSettings(next, format)
-    const { buffer } = generateSyntheticGpkg({
+    const { buffer, messages } = generateSyntheticGpkg({
       ...settings,
       centre: resolvedCentre,
       format
     })
     const filenameHint = `random-${String(i).padStart(width, '0')}.gpkg`
-    files.push({ buffer, filenameHint })
+    files.push({ buffer, filenameHint, messages })
     entries.push({ file: filenameHint, ...settings })
   }
   const manifest = {

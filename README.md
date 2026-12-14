@@ -59,7 +59,7 @@ const { files, manifest } = generateRandomBatch({
   count: 50,
   centre: [530000, 180000]
 })
-// files: [{ buffer, filenameHint: 'random-01.gpkg' }, …]
+// files: [{ buffer, filenameHint: 'random-01.gpkg', messages }, …]
 ```
 
 Generates `count` synthetic GeoPackages, from 1 to 200
@@ -76,7 +76,9 @@ irreplaceable habitat, which the service refuses.
 `seed` makes the whole batch reproducible; without one, every batch differs.
 `manifest` is `{ format, centre, seed?, files: [{ file, ...settings }] }`:
 `generateSyntheticGpkg({ ...settings, centre, format })` gives any one file
-again, to the byte.
+again, to the byte. Each file carries the `messages` `generateSyntheticGpkg`
+gave for it, as the other buffer-out functions do; a warning among them means a
+file is not what the batch promises.
 
 ### Workbook-driven (buffer-in/out)
 

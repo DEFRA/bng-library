@@ -26,11 +26,11 @@ const SQLITE_MAGIC = Buffer.from('SQLite format 3\0')
 // without them are all but certain to be drawn.
 const CHECKED_BATCH = 20
 const IRREPLACEABLE_COLUMN = 'Irreplaceable Habitat'
-// A flawed batch kept small, so the test stays well inside its time limit.
 // A batch large enough, from seed 1, to vary every setting it draws.
 const VARIED_BATCH = 8
 // A seed whose first draw for tree-count-not-whole has no trees.
 const TREE_COUNT_REDRAW_SEED = 71
+// A flawed batch kept small, so the test stays well inside its time limit.
 const FLAWED_CHECKED_BATCH = 30
 
 beforeAll(() => setMode('silent'))

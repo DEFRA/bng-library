@@ -586,6 +586,14 @@ explanation }` on the result, with `kind` one of `ACCEPTED_INVALID_REASON`:
 
 The `explanation` is shown beside the scenario in every report.
 
+`summariseComparison` counts these scenarios by reason. Its
+`scenarios.acceptedInvalid` counts only the ones with no recognised reason,
+which are the ones the service should have refused.
+`scenarios.acceptedSavedIncomplete` and `scenarios.acceptedValidationGap`
+count the others. To count every `accepted-invalid` outcome, add the three
+together, or count the results whose `outcome` is
+`OUTCOME.acceptedInvalid`.
+
 For now a comparison reports; it does not judge. When some differences
 should fail a build, `knownDiscrepanciesFrom(results)` records a run's
 discrepancies and `findRegressions(results, known)` lists every way a later

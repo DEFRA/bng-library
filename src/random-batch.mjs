@@ -10,7 +10,6 @@
 import { defaultCentre, generateSyntheticGpkg, listFlaws } from './api.mjs'
 import { error } from './log.mjs'
 import { CATEGORY_CHANGE } from './bng-service/flaws.mjs'
-import { FLAWS } from './synthetic/flaws.mjs'
 import { createChooser } from './bng-service/random.mjs'
 import { FORMAT_BNG_SERVICE, VALID_FORMATS } from './bng-service/schema.mjs'
 import { WORSE_KINDS } from './bng-service/template-features.mjs'
@@ -35,8 +34,9 @@ const SEED_LIMIT = 2 ** 31
 const ACCEPTED_PREFIX = '('
 
 // How many sets of settings a flawed file may draw before the batch gives up.
-// A few flaws need something the seed may not draw, such as a canal to move
-// outside the red line; each draw finds it far more often than not.
+// A few flaws need something the settings may not draw, such as a canal to
+// move outside the red line, or a tree whose count to set; each draw finds it
+// far more often than not.
 const MAX_FLAWED_DRAWS = 10
 
 /**
@@ -55,12 +55,6 @@ export function randomBatchFlaws(format = FORMAT_BNG_SERVICE) {
     .map(({ name, errorCode, category }) => ({ name, errorCode, category }))
 }
 
-// A flaw that sets a value on a tree row, such as a count that is not a whole
-// number, needs a tree to set it on: with none, the file is written without it.
-function needsATree(flaw) {
-  return FLAWS[flaw?.name]?.attributeOverride?.layer === 'trees'
-}
-
 function wholeNumberIn(next, { min, max }) {
   return min + Math.floor(next() * (max - min + 1))
 }
@@ -73,10 +67,7 @@ function randomSettings(next, format, flaw) {
   const settings = {
     seed: Math.floor(next() * SEED_LIMIT),
     numParcels: wholeNumberIn(next, RANDOM_BATCH_PARCELS),
-    numTrees: wholeNumberIn(next, {
-      ...RANDOM_BATCH_TREES,
-      min: Math.max(RANDOM_BATCH_TREES.min, needsATree(flaw) ? 1 : 0)
-    }),
+    numTrees: wholeNumberIn(next, RANDOM_BATCH_TREES),
     ...(flaw ? { flaws: [flaw.name] } : {})
   }
   if (format !== FORMAT_BNG_SERVICE) {
@@ -138,6 +129,27 @@ function chooseFlawedFiles(next, count, flawedCount) {
   return new Set(numbers.slice(0, flawedCount))
 }
 
+// The flaws a batch draws from: every one randomBatchFlaws gives for the
+// format, or the ones `flawChoices` names, each of which must be among them.
+function flawsToDraw(format, flawChoices) {
+  const drawable = randomBatchFlaws(format)
+  if (flawChoices === undefined) {
+    return drawable
+  }
+  if (!Array.isArray(flawChoices) || flawChoices.length === 0) {
+    error('flawChoices must name at least one flaw')
+  }
+  const unknown = flawChoices.filter(
+    (name) => !drawable.some((f) => f.name === name)
+  )
+  if (unknown.length > 0) {
+    error(
+      `flawChoices can name only flaws a batch may draw in the ${format} format (randomBatchFlaws). Not one: ${unknown.join(', ')}`
+    )
+  }
+  return drawable.filter((f) => flawChoices.includes(f.name))
+}
+
 function assertBatchOptions({ count, flawedCount, format, seed }) {
   if (
     !Number.isInteger(count) ||
@@ -176,6 +188,9 @@ function assertBatchOptions({ count, flawedCount, format, seed }) {
  * @param {number} [options.flawedCount]  how many of them carry a flaw, from
  *   0 (the default) to `count`: each a random one of randomBatchFlaws(format),
  *   in files chosen at random
+ * @param {string[]} [options.flawChoices]  the flaws a flawed file may carry,
+ *   by name, in place of all of randomBatchFlaws(format); each must be one of
+ *   them
  * @param {string} [options.format]  'bng-service' (the default) or 'legacy'
  * @param {[number, number]} [options.centre]  the red line's centre, in BNG,
  *   for every file (default Maidenhead)
@@ -194,6 +209,7 @@ function assertBatchOptions({ count, flawedCount, format, seed }) {
 export function generateRandomBatch({
   count,
   flawedCount = 0,
+  flawChoices,
   format = FORMAT_BNG_SERVICE,
   centre,
   seed
@@ -202,7 +218,7 @@ export function generateRandomBatch({
   const resolvedCentre = defaultCentre(centre)
   const chooser = createChooser(seed)
   const flawed = chooseFlawedFiles(chooser.next, count, flawedCount)
-  const flaws = randomBatchFlaws(format)
+  const flaws = flawsToDraw(format, flawChoices)
   const width = String(count).length
   const files = []
   const entries = []

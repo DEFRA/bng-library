@@ -26,8 +26,7 @@ const SQLITE_MAGIC = Buffer.from('SQLite format 3\0')
 // without them are all but certain to be drawn.
 const CHECKED_BATCH = 20
 const IRREPLACEABLE_COLUMN = 'Irreplaceable Habitat'
-// Flawed batches kept small, so each test stays well inside its time limit.
-const ALL_FLAWED_BATCH = 40
+// A flawed batch kept small, so the test stays well inside its time limit.
 const FLAWED_CHECKED_BATCH = 30
 
 beforeAll(() => setMode('silent'))
@@ -270,23 +269,63 @@ describe('generateRandomBatch', () => {
     }
   })
 
-  // A few flaws need something only some seeds draw, so a file draws again
-  // until its flaw fits. Kept small to run quickly: a batch large enough to
-  // draw every flaw takes longer than a test should.
-  it('writes a BNG Service batch in which every file is flawed', () => {
-    const { files, manifest } = generateRandomBatch({
-      count: ALL_FLAWED_BATCH,
-      flawedCount: ALL_FLAWED_BATCH,
-      seed: 23
-    })
-    const drawable = new Set(
-      randomBatchFlaws(FORMAT_BNG_SERVICE).map((f) => f.name)
+  // Each flaw a batch may draw, forced through the batch on its own: the
+  // batch must give the file what the flaw needs (template features for a
+  // site-change flaw, a tree for a tree's count, a site with a canal) and the
+  // file must carry the flaw, so it differs from its settings without it.
+  it.each(
+    [FORMAT_BNG_SERVICE, FORMAT_LEGACY].flatMap((format) =>
+      randomBatchFlaws(format).map((f) => [format, f.name])
     )
+  )('writes a %s file carrying %s', (format, name) => {
+    const { files, manifest } = generateRandomBatch({
+      count: 1,
+      flawedCount: 1,
+      flawChoices: [name],
+      format,
+      seed: 3
+    })
+    const { file, expectedError, flaws, ...settings } = manifest.files[0]
 
-    expect(files).toHaveLength(ALL_FLAWED_BATCH)
+    expect(flaws).toEqual([name])
+    expect(file).toBe(`random-1-${name}.gpkg`)
+    const unflawed = generateSyntheticGpkg({
+      ...settings,
+      centre: manifest.centre,
+      format
+    })
+    expect(Buffer.compare(unflawed.buffer, files[0].buffer)).not.toBe(0)
+  })
+
+  it.each([
+    [[], /at least one flaw/],
+    [['no-such-flaw'], /Not one: no-such-flaw/],
+    // Accepted by the service, so not one a batch draws.
+    [['tiny-gap'], /Not one: tiny-gap/],
+    // A BNG Service flaw, asked for in the legacy format.
+    [['lineage-parent-missing'], /Not one: lineage-parent-missing/]
+  ])('refuses flawChoices %j', (flawChoices, message) => {
+    expect(() =>
+      generateRandomBatch({
+        count: 1,
+        flawedCount: 1,
+        flawChoices,
+        format: FORMAT_LEGACY
+      })
+    ).toThrow(message)
+  })
+
+  it('draws only the flaws flawChoices names', () => {
+    const flawChoices = ['lineage-parent-missing', 'version-record-missing']
+    const { manifest } = generateRandomBatch({
+      count: 8,
+      flawedCount: 8,
+      flawChoices,
+      seed: 2
+    })
+
     for (const entry of manifest.files) {
-      expect(entry.flaws).toHaveLength(1)
-      expect(drawable.has(entry.flaws[0]), entry.flaws[0]).toBe(true)
+      expect(flawChoices).toContain(entry.flaws[0])
     }
   })
 

@@ -81,6 +81,8 @@ baseline-only file. A flawed file's name ends with its flaw's
 `flaws` and the `expectedError` the service refuses it with. A few flaws need
 something only some sites have, such as a canal to move outside the red line,
 so a flawed file draws its settings again, up to 10 times, until its flaw fits.
+`flawChoices`, a list of flaw names from `randomBatchFlaws(format)`, limits the
+flaws drawn to those, for a batch of only lineage flaws, say.
 
 `format: 'legacy'` writes the Natural England template instead. An integer
 `seed` makes the whole batch reproducible; without one, every batch differs.

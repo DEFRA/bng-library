@@ -26,8 +26,8 @@
  * change to the template reaches the library by running this again and
  * reviewing the diff. Nothing here is edited by hand.
  *
- * Importing this module runs nothing: `readAllowedValues` is exported for
- * its tests.
+ * Importing this module runs nothing: `readAllowedValues` and `syncTemplate`
+ * are exported for its tests.
  */
 
 import { execFileSync } from 'node:child_process'
@@ -151,34 +151,8 @@ function referenceList(widget, layersById) {
 }
 
 /**
- * Layers by id and, where a drop-down's layer id is stale, by the layer name
- * the drop-down also records: the Natural England project holds such links.
- */
-function layersByIdOrName(layers, projectXml) {
-  const byId = new Map(layers.map((layer) => [layer.id, layer]))
-  const byName = new Map(
-    layers.map((layer) => [
-      decodeXml(/<layername>([^<]*)<\/layername>/.exec(layer.xml)?.[1] ?? ''),
-      layer
-    ])
-  )
-  for (const [widget] of projectXml.matchAll(
-    /<editWidget type="ValueRelation">[\s\S]*?<\/editWidget>/g
-  )) {
-    const config = Object.fromEntries(
-      options(widget).map((o) => [o.name, o.value])
-    )
-    if (!byId.has(config.Layer) && byName.has(config.LayerName)) {
-      byId.set(config.Layer, byName.get(config.LayerName))
-    }
-  }
-  return byId
-}
-
-/**
- * Whether a value relation reads one of the template's reference lists. The
- * Natural England project also has some that read another of its own
- * layers, such as a tree's, which offer no list of words.
+ * Whether a value relation reads one of the template's reference lists, not
+ * another of the project's own layers, which offers no list of words.
  */
 function listsReference(widget, layersById) {
   const layer = options(widget).find((o) => o.name === 'Layer')?.value
@@ -190,7 +164,7 @@ function listsReference(widget, layersById) {
 /** Every drop-down of every layer in a project, layer by layer. */
 function everyDropDown(projectXml) {
   const layers = readLayers(projectXml)
-  const layersById = layersByIdOrName(layers, projectXml)
+  const layersById = new Map(layers.map((layer) => [layer.id, layer]))
   const dropDowns = []
   for (const layer of layers) {
     const fields = /<fieldConfiguration>([\s\S]*?)<\/fieldConfiguration>/.exec(
@@ -317,29 +291,34 @@ function templateCommit(checkout) {
   }
 }
 
-function writeJson(name, value) {
+function writeJson(outDir, name, value) {
   writeFileSync(
-    path.join(OUT_DIR, name),
+    path.join(outDir, name),
     `${JSON.stringify(value, null, JSON_INDENT)}\n`
   )
 }
 
-function main() {
-  const checkout = process.argv[2]
-  if (!checkout) {
-    fail(
-      'usage: node scripts/sync-bng-service-template.mjs <bng-metric-template checkout>'
-    )
-  }
+/**
+ * Copy the BNG Service template's specification and lists from a
+ * bng-metric-template checkout into `outDir`, replacing what it holds. Reads
+ * only the BNG Service template: the service takes no other, so a word only
+ * another template's lists offer is never allowed. Throws when the checkout
+ * lacks the template or its specification, or the specification cannot be
+ * read, before anything is written.
+ *
+ * @param {string} checkout a bng-metric-template checkout
+ * @param {string} [outDir] where to write; the library's own copy by default
+ * @returns {{ template: string, tables: number }}
+ */
+export function syncTemplate(checkout, outDir = OUT_DIR) {
   const template = path.resolve(checkout, TEMPLATE_DIR)
   if (!existsSync(path.join(template, PROJECT_FILE))) {
-    fail(`no BNG Service template at ${template}`)
+    throw new Error(`no BNG Service template at ${template}`)
   }
   const spec = path.resolve(checkout, SPEC_FILE)
   if (!existsSync(spec)) {
-    fail(`no GeoPackage specification at ${spec}`)
+    throw new Error(`no GeoPackage specification at ${spec}`)
   }
-  console.log(`Reading the BNG Service template at ${template}`)
 
   const allowedValues = readAllowedValues([
     {
@@ -355,23 +334,43 @@ function main() {
     templateVersion(specification)
     templateDropDowns(specification)
   } catch (error) {
-    fail(`the GeoPackage specification cannot be read: ${error.message}`)
+    throw new Error(
+      `the GeoPackage specification cannot be read: ${error.message}`
+    )
   }
-  const { tables } = specification
 
-  rmSync(OUT_DIR, { recursive: true, force: true })
-  mkdirSync(OUT_DIR, { recursive: true })
-  cpSync(spec, path.join(OUT_DIR, 'gpkg-spec.json'))
-  cpSync(path.join(template, REFERENCE_DIR), path.join(OUT_DIR, 'reference'), {
+  rmSync(outDir, { recursive: true, force: true })
+  mkdirSync(outDir, { recursive: true })
+  cpSync(spec, path.join(outDir, 'gpkg-spec.json'))
+  cpSync(path.join(template, REFERENCE_DIR), path.join(outDir, 'reference'), {
     recursive: true
   })
-  writeJson('allowed-values.json', allowedValues)
-  writeJson('source.json', {
+  writeJson(outDir, 'allowed-values.json', allowedValues)
+  writeJson(outDir, 'source.json', {
     repository: REPOSITORY,
     commit: templateCommit(checkout)
   })
+  return { template, tables: specification.tables.length }
+}
+
+function main() {
+  const checkout = process.argv[2]
+  if (!checkout) {
+    fail(
+      'usage: node scripts/sync-bng-service-template.mjs <bng-metric-template checkout>'
+    )
+  }
   console.log(
-    `Wrote the GeoPackage specification of ${tables.length} tables, the reference lists and the allowed values to ${OUT_DIR}`
+    `Reading the BNG Service template at ${path.resolve(checkout, TEMPLATE_DIR)}`
+  )
+  let synced
+  try {
+    synced = syncTemplate(checkout)
+  } catch (error) {
+    fail(error.message)
+  }
+  console.log(
+    `Wrote the GeoPackage specification of ${synced.tables} tables, the reference lists and the allowed values to ${OUT_DIR}`
   )
 }
 

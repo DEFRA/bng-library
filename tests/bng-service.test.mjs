@@ -8,6 +8,7 @@ import {
   BNG_SERVICE_FLAW_NAMES,
   CURRENT_TEMPLATE_VERSION,
   TEMPLATE_ALLOWED_VALUES,
+  TEMPLATE_DROP_DOWNS,
   TEMPLATE_SCHEMA,
   TEMPLATE_SOURCE,
   captureMessages,
@@ -190,6 +191,32 @@ describe('the values each drop-down or filled-in column allows', () => {
       Array.from(iggi).length
     )
   })
+
+  // The service checks a column only against the list it finds for it, so
+  // a column dropped from the catalogue would let every value through
+  // unseen. Every drop-down the specification declares, and every column
+  // the template fills in itself, must have a list of its own.
+  const dropDownColumns = [
+    ...new Set(
+      Object.values(TEMPLATE_DROP_DOWNS).flatMap((table) => Object.keys(table))
+    )
+  ]
+  const filledInColumns = [
+    'Baseline Distinctiveness',
+    'Proposed Distinctiveness',
+    'Baseline Strategic Significance'
+  ]
+
+  it('finds the template drop-downs', () => {
+    expect(dropDownColumns.length).toBeGreaterThan(25)
+  })
+
+  it.each([...dropDownColumns, ...filledInColumns])(
+    'has a list for %j',
+    (column) => {
+      expect(TEMPLATE_ALLOWED_VALUES[column]?.length ?? 0).toBeGreaterThan(0)
+    }
+  )
 
   it('holds the bands that the template fills in itself', () => {
     expect(TEMPLATE_ALLOWED_VALUES['Baseline Distinctiveness']).toEqual(

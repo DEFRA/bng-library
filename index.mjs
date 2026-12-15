@@ -145,7 +145,8 @@ export {
 export {
   IRREPLACEABLE_LAYERS,
   generateBngServiceFromWorkbook,
-  generateBngServiceSynthetic
+  generateBngServiceSynthetic,
+  writeBngServiceFromLegacy
 } from './src/bng-service/generate.mjs'
 // The kinds of habitat that gets worse a site draws, one of each by
 // default; `worseHabitatCounts` asks for more or fewer of a kind.

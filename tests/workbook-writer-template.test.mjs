@@ -18,8 +18,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { setMode } from '../index.mjs'
-import { generateBngServiceSynthetic } from '../src/bng-service/generate.mjs'
+import { generateOne, setMode } from '../index.mjs'
 import { SCENARIOS } from '../src/permutations/catalogue.mjs'
 import {
   generatePermutations,
@@ -79,12 +78,7 @@ describe.skipIf(!hasTemplate)(
     function write(id) {
       const s = scenario(id)
       const pi = path.join(dir, `${id}.gpkg`)
-      generateBngServiceSynthetic(
-        pi,
-        CENTRE,
-        { ...scenarioPlan(s), seed: SEED },
-        { templateFeatures: false }
-      )
+      generateOne(pi, CENTRE, { ...scenarioPlan(s), seed: SEED })
       const result = workbookFromGeoPackage({
         postInterventionPath: pi,
         templateBuffer: template,
@@ -105,10 +99,9 @@ describe.skipIf(!hasTemplate)(
       write('trading-higher-deficit-not-covered-from-below')
       write('trading-low-deficit-covered-beside-medium-deficit')
       // BMD-1182: a baseline the service cannot enhance, each with the warning
-      // the metric gives its subject. The tree's is legacy only: the BNG
-      // Service format cannot draw it, and a workbook is written only from a
-      // BNG Service file.
+      // the metric gives its subject.
       write('invalid-area-medium-good-enhanced')
+      write('invalid-tree-good-enhanced')
       write('invalid-hedgerow-medium-good-enhanced')
       write('invalid-watercourse-medium-good-enhanced')
     }, GENERATE_TIMEOUT_MS)

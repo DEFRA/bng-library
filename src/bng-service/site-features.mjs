@@ -1,7 +1,8 @@
 /**
  * Build the two-stage site model that `site.mjs` writes, from features
- * described in the template's own terms. The native generator (`native/`)
- * draws features and builds them with it.
+ * described in the template's own terms. Both routes into the BNG Service
+ * format use it: the native generator (`native/`), which draws features, and
+ * the converter (`from-legacy.mjs`), which reads them from a legacy file.
  *
  * A feature source is
  *

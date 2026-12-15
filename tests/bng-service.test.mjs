@@ -14,12 +14,14 @@ import {
   checkTemplateValues,
   generateBngServiceFromWorkbook,
   generateBngServiceSynthetic,
+  generateOne,
   generatePermutations,
   generateSyntheticGpkg,
   listFlaws,
   readVersionRecords,
   resolveFlawSelection,
-  setMode
+  setMode,
+  writeBngServiceFromLegacy
 } from '../index.mjs'
 import { wkbToGeoJSON } from '../src/gpkg-io/index.mjs'
 import { areaSquareMetres } from '../src/measure/index.mjs'
@@ -389,10 +391,16 @@ describe('AC3: every value is one the template offers', () => {
 })
 
 describe('AC4: lineage and removal', () => {
+  let legacyPath
   let out
   beforeAll(() => {
-    out = synthetic({ numParcels: 30, seed: 13 }, { templateFeatures: false })
+    legacyPath = nextPath('legacy')
+    generateOne(legacyPath, CENTRE, { numParcels: 30, seed: 13 })
+    out = nextPath()
+    writeBngServiceFromLegacy({ legacyPath }, out, { seed: 13 })
   })
+
+  const legacy = (table) => rows(legacyPath, table)
 
   it('names each kept feature’s baseline parent by Parent Ref, parent_uuid and parent_geom', () => {
     for (const type of HABITAT_TYPES) {
@@ -434,14 +442,27 @@ describe('AC4: lineage and removal', () => {
     }
   })
 
-  it('leaves a removed hedgerow out of the post-intervention table', () => {
-    const parents = new Set(
-      rows(out, PI('Hedgerows')).map((r) => r['Parent Ref'])
-    )
-    const removed = rows(out, BASELINE('Hedgerows')).filter(
-      (r) => !parents.has(r['Habitat Ref'])
-    )
-    expect(removed.length).toBeGreaterThan(0)
+  it('leaves a removed hedgerow, watercourse or tree out of the post-intervention table', () => {
+    for (const [legacyTable, type, refColumn] of [
+      ['Hedgerows', 'Hedgerows', 'Parcel Ref'],
+      ['Rivers', 'Watercourses', 'Parcel Ref'],
+      ['Urban Trees', 'Individual Trees', 'Tree Ref']
+    ]) {
+      const lost = legacy(legacyTable)
+        .filter((r) => r['Retention Category'] === 'Lost')
+        .map((r) => r[refColumn])
+      const kept = new Set(rows(out, PI(type)).map((r) => r['Habitat Ref']))
+      const baseline = new Set(
+        rows(out, BASELINE(type)).map((r) => r['Habitat Ref'])
+      )
+      for (const ref of lost) {
+        expect(kept.has(ref), `${type} ${ref}`).toBe(false)
+        expect(baseline.has(ref), `${type} ${ref}`).toBe(true)
+      }
+    }
+    expect(
+      legacy('Hedgerows').some((r) => r['Retention Category'] === 'Lost')
+    ).toBe(true)
   })
 
   it('writes a created hedgerow, watercourse or tree with no parent and no baseline row', () => {
@@ -457,6 +478,22 @@ describe('AC4: lineage and removal', () => {
         Category: 'Newly Planted',
         'Baseline Strategic Significance': null,
         'Irreplaceable Habitat': 'No'
+      })
+    }
+  })
+
+  it('makes a legacy area "Lost" a creation in the parcel’s place', () => {
+    const lost = legacy('Habitats').filter(
+      (r) => r['Retention Category'] === 'Lost'
+    )
+    expect(lost.length).toBeGreaterThan(0)
+    const pi = new Map(
+      rows(out, PI('Area Habitats')).map((r) => [r['Habitat Ref'], r])
+    )
+    for (const row of lost) {
+      expect(pi.get(row['Parcel Ref'])).toMatchObject({
+        'Retention Category': 'Created',
+        'Parent Ref': row['Parcel Ref']
       })
     }
   })
@@ -477,11 +514,7 @@ describe('AC4: lineage and removal', () => {
       0
     )
     expect(piHa).toBeCloseTo(redlineHa, 9)
-    const linked = rows(out, PI('Hedgerows')).filter(
-      (r) => r.parent_uuid !== null
-    )
-    expect(linked.length).toBeGreaterThan(0)
-    for (const row of linked) {
+    for (const row of rows(out, PI('Hedgerows'))) {
       expect(row.Length).toBeGreaterThan(1)
       expect(row['Baseline Length']).toBeGreaterThanOrEqual(row.Length - 1e-9)
     }

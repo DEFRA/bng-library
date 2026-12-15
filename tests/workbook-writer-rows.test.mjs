@@ -2,6 +2,8 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { openGeoPackageReadonly, wkbToGeoJSON } from '../src/gpkg-io/index.mjs'
+import { polygonAreaSqm } from '../src/gpkg-io/src/read.mjs'
 import { generateOne, setMode } from '../index.mjs'
 import { workbookRowsFromGeoPackage } from '../src/workbook-writer/gpkg-rows.mjs'
 import { checkVocabulary } from '../src/workbook-writer/template-vocabulary.mjs'
@@ -10,26 +12,144 @@ import { isDataError } from '../src/permutations/invalid-data.mjs'
 
 const CENTRE = [530000, 180000]
 const SS = 'Area/compensation not in local strategy/ no local strategy'
+const MEDIUM = 'Grassland - Other neutral grassland'
+const LOW = 'Grassland - Modified grassland'
+const SQ_METRES_PER_HECTARE = 10_000
+
+const parcel = (o) => ({
+  habitatFullName: MEDIUM,
+  baselineCondition: 'Moderate',
+  baselineStrategicSignificance: SS,
+  proposedStrategicSignificance: SS,
+  ...o
+})
+
+const hedge = (o) => ({
+  hedgeType: 'Native hedgerow',
+  baselineCondition: 'Good',
+  proposedCondition: 'Good',
+  baselineStrategicSignificance: SS,
+  proposedStrategicSignificance: SS,
+  ...o
+})
 
 describe('workbookRowsFromGeoPackage', () => {
   let dir
+  let rows
+  let habitatAreas
 
   beforeAll(() => {
     setMode('silent')
     dir = mkdtempSync(path.join(tmpdir(), 'bng-wb-rows-'))
+    const pi = path.join(dir, 'pi.gpkg')
+    generateOne(pi, CENTRE, {
+      numParcels: 4,
+      seed: 3,
+      emptyLayers: new Set(['trees']),
+      attributeOverrides: {
+        habitats: [
+          parcel({ retention: 'Retained' }),
+          parcel({
+            retention: 'Enhanced',
+            proposedHabitatFullName: MEDIUM,
+            proposedCondition: 'Good'
+          }),
+          parcel({
+            retention: 'Created',
+            proposedHabitatFullName: LOW,
+            proposedCondition: 'Good',
+            advanceYears: '2'
+          }),
+          parcel({
+            retention: 'Enhanced',
+            proposedHabitatFullName: MEDIUM,
+            proposedCondition: 'Good'
+          })
+        ],
+        hedgerows: [
+          hedge({ retention: 'Retained' }),
+          hedge({ retention: 'Lost' }),
+          hedge({ retention: 'Created', delayYears: '1' })
+        ],
+        rivers: [
+          {
+            riverType: 'Ditches',
+            retention: 'Retained',
+            baselineCondition: 'Moderate',
+            proposedCondition: 'Moderate',
+            baselineStrategicSignificance: SS,
+            proposedStrategicSignificance: SS,
+            baselineWaterEncroachment: 'Minor',
+            proposedWaterEncroachment: 'Minor',
+            baselineRiparianEncroachment: 'Minor/No Encroachment',
+            proposedRiparianEncroachment: 'Minor/No Encroachment'
+          }
+        ]
+      }
+    })
+    rows = workbookRowsFromGeoPackage(pi).rows
+    const db = openGeoPackageReadonly(pi)
+    habitatAreas = db
+      .prepare('SELECT geom FROM "Habitats" ORDER BY rowid')
+      .all()
+      .map((r) => polygonAreaSqm(wkbToGeoJSON(r.geom)) / SQ_METRES_PER_HECTARE)
+    db.close()
   })
 
   afterAll(() => {
-    setMode('cli')
     rmSync(dir, { recursive: true, force: true })
   })
 
-  it('refuses a legacy file: a workbook is derived only from the BNG Service template', () => {
-    const legacy = path.join(dir, 'legacy.gpkg')
-    generateOne(legacy, CENTRE, { numParcels: 4, seed: 3 })
-    expect(() => workbookRowsFromGeoPackage(legacy)).toThrow(
-      /not in the BNG Service template format/
+  it('puts every area parcel on the baseline sheet, sized from its geometry', () => {
+    expect(rows.habitatBaseline.map((r) => r.reference)).toEqual([
+      'H001',
+      'H002',
+      'H003',
+      'H004'
+    ])
+    expect(rows.habitatBaseline.map((r) => r.size)).toEqual(habitatAreas)
+  })
+
+  it('retains, enhances and loses whole parcels', () => {
+    const [retained, enhanced, lost] = rows.habitatBaseline
+    expect(retained.retained).toBe(retained.size)
+    expect(enhanced.enhanced).toBe(enhanced.size)
+    expect(lost.retained).toBeUndefined()
+    expect(lost.enhanced).toBeUndefined()
+  })
+
+  it('pairs each enhancement row with its enhanced baseline row, in order', () => {
+    expect(rows.habitatEnhancement.map((r) => r.reference)).toEqual([
+      'H002',
+      'H004'
+    ])
+    expect(rows.habitatEnhancement[0].condition).toBe('Good')
+  })
+
+  it('creates a lost area parcel’s proposed habitat on the same land', () => {
+    expect(rows.habitatCreation).toHaveLength(1)
+    const [created] = rows.habitatCreation
+    expect(created.reference).toBe('H003')
+    expect(created.habitatType).toBe('Modified grassland')
+    expect(created.size).toBe(habitatAreas[2])
+    expect(created.advanceYears).toBe(2)
+  })
+
+  it('keeps a created hedgerow off the baseline, and a lost one on it', () => {
+    expect(rows.hedgerowBaseline.map((r) => r.reference)).toEqual([
+      'HG001',
+      'HG002'
+    ])
+    expect(rows.hedgerowCreation.map((r) => r.reference)).toEqual(['HG003'])
+    expect(rows.hedgerowCreation[0].delayYears).toBe(1)
+    expect(rows.hedgerowBaseline[0].size).toBeGreaterThan(0)
+  })
+
+  it('writes riparian encroachment the way the workbook spells it', () => {
+    expect(rows.watercourseBaseline[0].riparianEncroachment).toBe(
+      'Minor/ No Encroachment'
     )
+    expect(rows.watercourseBaseline[0].watercourseEncroachment).toBe('Minor')
   })
 })
 

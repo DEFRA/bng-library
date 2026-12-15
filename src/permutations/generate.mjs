@@ -84,8 +84,8 @@ function manifestEntry(scenario, size, withWorkbook, format) {
 }
 
 /**
- * The matching metric workbook, written from the file holding both stages
- * so the two cannot drift. Its formulas are the template's own and its cached
+ * The matching metric workbook, written from the post-intervention half so
+ * the two cannot drift. Its formulas are the template's own and its cached
  * values are stripped: Excel recalculates it on open, and a headless run
  * needs `recalculateWorkbooks`.
  */
@@ -171,7 +171,7 @@ function generateBngServiceScenario(
   return result
 }
 
-function generateScenarioBuffers(scenario, dir, centre, seed) {
+function generateScenarioBuffers(scenario, dir, centre, seed, workbook) {
   const size = scenario.size ?? DEFAULT_SIZE
   const piPath = path.join(dir, `${scenario.id}-post-intervention.gpkg`)
   const basePath = path.join(dir, `${scenario.id}-baseline.gpkg`)
@@ -183,8 +183,8 @@ function generateScenarioBuffers(scenario, dir, centre, seed) {
     generateOne(piPath, centre, plan)
     deriveBaselineFromSynthetic(piPath, basePath)
   })
-  const entry = manifestEntry(scenario, size, false, FORMAT_LEGACY)
-  return {
+  const entry = manifestEntry(scenario, size, Boolean(workbook), FORMAT_LEGACY)
+  const result = {
     ...entry,
     baseline: { path: entry.files.baseline, buffer: readFileSync(basePath) },
     postIntervention: {
@@ -192,6 +192,10 @@ function generateScenarioBuffers(scenario, dir, centre, seed) {
       buffer: readFileSync(piPath)
     }
   }
+  if (workbook) {
+    result.workbook = scenarioWorkbook(piPath, entry, workbook)
+  }
+  return result
 }
 
 /**
@@ -203,8 +207,7 @@ function generateScenarioBuffers(scenario, dir, centre, seed) {
  * @param {[number, number]} [options.centre]  RLB centre (BNG easting,northing)
  * @param {Buffer} [options.workbookTemplate]  a Statutory Biodiversity Metric
  *   v4 workbook; when given, each scenario also carries the matching metric
- *   workbook as `workbook: { path, buffer, issues, notes }`. BNG Service
- *   format only
+ *   workbook as `workbook: { path, buffer, issues, notes }`
  * @param {boolean} [options.manifestOnly]  enumerate the selected catalogue as
  *   metadata only, skipping the (expensive) GeoPackage generation — for callers
  *   that want to preview which scenarios a run would produce.
@@ -229,11 +232,6 @@ export function generatePermutations({
   if (!VALID_FORMATS.has(format)) {
     throw new Error(
       `format must be one of: ${[...VALID_FORMATS].join(', ')} (got: ${format})`
-    )
-  }
-  if (workbookTemplate && format !== FORMAT_BNG_SERVICE) {
-    throw new Error(
-      `workbookTemplate needs format '${FORMAT_BNG_SERVICE}': a metric workbook is derived only from a BNG Service template file (got format: ${format})`
     )
   }
   const selected = SCENARIOS.filter(
@@ -265,7 +263,7 @@ export function generatePermutations({
             workbook,
             stage
           )
-        : generateScenarioBuffers(scenario, dir, resolvedCentre, seed)
+        : generateScenarioBuffers(scenario, dir, resolvedCentre, seed, workbook)
     )
     const manifest = {
       scenarios: scenarios.map((s) =>

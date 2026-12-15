@@ -5,8 +5,8 @@
  * condition that can still improve, enhance no such baseline, so the service
  * nulls them rather than refusing the file.
  *
- * Checked against the generated BNG Service GeoPackages, rather than
- * against the catalogue's overrides: a generator that
+ * Checked against the generated GeoPackages, in every format a scenario is
+ * drawn in, rather than against the catalogue's overrides: a generator that
  * drops or rewrites a subject (as the BNG Service one writes an Enhanced tree
  * in Good condition as Retained) fails here, where a snapshot update would let
  * it through.
@@ -32,8 +32,7 @@ import { workbookRowsFromGeoPackage } from '../src/workbook-writer/gpkg-rows.mjs
 const PURPOSE = 'invalid-interventions'
 // The committed corpus's seed.
 const SEED = 1
-// A metric workbook is derived only from a BNG Service template file.
-const FORMATS = ['bng-service']
+const FORMATS = ['legacy', 'bng-service']
 const GENERATE_TIMEOUT_MS = 60_000
 
 /** Each workbook module's sheets, and the enhancement rules it is held to. */
@@ -108,7 +107,7 @@ beforeAll(() => {
     })
     for (const s of scenarios) {
       const file = path.join(dir, `${format}-${s.id}.gpkg`)
-      const { buffer } = s.geoPackage
+      const { buffer } = s.geoPackage ?? s.postIntervention
       writeFileSync(file, buffer)
       rowsByFormat[format][s.id] = workbookRowsFromGeoPackage(file).rows
     }

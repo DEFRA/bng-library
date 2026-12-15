@@ -154,13 +154,20 @@ function referenceList(widget, layersById) {
 
 /**
  * Whether a value relation reads one of the template's reference lists, not
- * another of the project's own layers, which offers no list of words.
+ * another of the project's own layers, which offers no list of words. A value
+ * relation naming a layer the project does not hold stops the sync: skipped,
+ * its column would keep only the words its other layers offer, and the
+ * service would refuse the rest.
  */
 function listsReference(widget, layersById) {
   const layer = options(widget).find((o) => o.name === 'Layer')?.value
-  return decodeURIComponent(layersById.get(layer)?.datasource ?? '').includes(
-    `${REFERENCE_DIR}/`
-  )
+  const read = layersById.get(layer)
+  if (!read) {
+    throw new Error(
+      `drop-down names a layer the project does not hold: ${layer}`
+    )
+  }
+  return decodeURIComponent(read.datasource).includes(`${REFERENCE_DIR}/`)
 }
 
 /** Every drop-down of every layer in a project, layer by layer. */

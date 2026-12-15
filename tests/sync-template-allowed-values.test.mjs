@@ -180,6 +180,28 @@ describe('readAllowedValues', () => {
       Object.keys(allowed).toSorted((a, b) => a.localeCompare(b))
     )
   })
+
+  // A layer whose link is stale, while another layer still lists the
+  // column: skipping it would keep only part of the column's list.
+  it('stops at a drop-down that names a layer the project does not hold', () => {
+    const stale = writeTemplate(
+      path.join(work, 'stale'),
+      [
+        ...SERVICE_LAYERS,
+        gpkgLayer('hedges_layer', 'Hedgerows', [
+          field(
+            'Baseline Broad Habitat Type',
+            valueRelation({ layer: 'broad_list_gone', key: 'Name' })
+          )
+        ])
+      ],
+      SERVICE_CSVS
+    )
+
+    expect(() => readAllowedValues([stale])).toThrow(
+      'drop-down names a layer the project does not hold: broad_list_gone'
+    )
+  })
 })
 
 describe('syncTemplate', () => {

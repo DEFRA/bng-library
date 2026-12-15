@@ -5,7 +5,6 @@
     "Cropland",
     "Grassland",
     "Heathland and shrub",
-    "Intertidal",
     "Intertidal hard structures",
     "Intertidal sediment",
     "Lakes",
@@ -17,16 +16,6 @@
     "Woodland and forest"
   ],
   "Baseline Condition": [
-    "(no selection)",
-    "1. Good",
-    "2. Fairly Good",
-    "3. Moderate",
-    "4. Fairly Poor",
-    "5. Poor",
-    "6. N/A",
-    "6. N/A - Other",
-    "7. Condition Assessment N/A",
-    "7. N/A - Other",
     "Condition Assessment N/A",
     "Fairly Good",
     "Fairly Poor",
@@ -45,18 +34,6 @@
     "V.Low"
   ],
   "Baseline Encroachment into riparian zone": [
-    "1. Major/Major",
-    "1. Major/Minor",
-    "1. Major/Moderate",
-    "1. Major/No Encroachment",
-    "1. N/A - Culvert",
-    "2. Moderate/ Minor",
-    "2. Moderate/ Moderate",
-    "2. Moderate/ No Encroachment",
-    "3. Minor/ Minor",
-    "3. Minor/ No Encroachment",
-    "4. No Encroachment/ No Encroachment",
-    "5. N/A",
     "Major/Major",
     "Major/Minor",
     "Major/Moderate",
@@ -234,23 +211,15 @@
     "To be created"
   ],
   "Baseline Rural or Urban Tree": [
-    "(no selection)",
     "N/A",
     "Rural tree",
     "Urban tree"
   ],
   "Baseline Strategic Significance": [
-    "(no selection)",
-    "Area/compensation not in local strategy/ no local strategy",
-    "Formally identified in local strategy",
     "High",
-    "Location ecologically desirable but not in local strategy",
-    "Low",
-    "N/A",
-    "Within area formally identified in local strategy"
+    "Low"
   ],
   "Baseline Tree Size": [
-    "(no selection)",
     "Large",
     "Medium",
     "N/A",
@@ -258,7 +227,6 @@
     "Very large"
   ],
   "Baseline Tree Type": [
-    "(no selection)",
     "N/A",
     "Native",
     "Non-native"
@@ -333,8 +301,7 @@
     "6",
     "7",
     "8",
-    "9",
-    "N/A"
+    "9"
   ],
   "Enhancement Type": [
     "Enhanced by Realignment",
@@ -342,42 +309,6 @@
     "Standard Enhancement"
   ],
   "Habitat created in advance/years": [
-    "0",
-    "1",
-    "10",
-    "11",
-    "12",
-    "13",
-    "14",
-    "15",
-    "16",
-    "17",
-    "18",
-    "19",
-    "2",
-    "20",
-    "21",
-    "22",
-    "23",
-    "24",
-    "25",
-    "26",
-    "27",
-    "28",
-    "29",
-    "3",
-    "30",
-    "30+",
-    "4",
-    "5",
-    "6",
-    "7",
-    "8",
-    "9",
-    "Habitat already in target condition",
-    "N/A"
-  ],
-  "Habitat created in advance/years ": [
     "0",
     "1",
     "10",
@@ -449,12 +380,6 @@
     "No",
     "Yes"
   ],
-  "Location": [
-    "Off site",
-    "Off-site",
-    "On site",
-    "On-site"
-  ],
   "Proposed Broad Habitat Type": [
     "Coastal lagoons",
     "Coastal saltmarsh",
@@ -472,16 +397,6 @@
     "Woodland and forest"
   ],
   "Proposed Condition": [
-    "(no selection)",
-    "1. Good",
-    "2. Fairly Good",
-    "3. Moderate",
-    "4. Fairly Poor",
-    "5. Poor",
-    "6. N/A",
-    "6. N/A - Other",
-    "7. Condition Assessment N/A",
-    "7. N/A - Other",
     "Condition Assessment N/A",
     "Fairly Good",
     "Fairly Poor",
@@ -500,18 +415,6 @@
     "V.Low"
   ],
   "Proposed Encroachment into riparian zone": [
-    "1. Major/Major",
-    "1. Major/Minor",
-    "1. Major/Moderate",
-    "1. Major/No Encroachment",
-    "1. N/A - Culvert",
-    "2. Moderate/ Minor",
-    "2. Moderate/ Moderate",
-    "2. Moderate/ No Encroachment",
-    "3. Minor/ Minor",
-    "3. Minor/ No Encroachment",
-    "4. No Encroachment/ No Encroachment",
-    "5. N/A",
     "Major/Major",
     "Major/Minor",
     "Major/Moderate",
@@ -684,54 +587,33 @@
     "Canals",
     "Culvert",
     "Ditches",
-    "N/A",
     "Other rivers and streams",
-    "Priority habitat",
-    "To be created"
+    "Priority habitat"
   ],
   "Proposed Rural or Urban Tree": [
-    "(no selection)",
-    "N/A",
     "Rural tree",
     "Urban tree"
   ],
   "Proposed Strategic Significance": [
-    "(no selection)",
-    "Area/compensation not in local strategy/ no local strategy",
-    "Formally identified in local strategy",
     "High",
-    "Location ecologically desirable but not in local strategy",
-    "Low",
-    "N/A",
-    "Within area formally identified in local strategy"
+    "Low"
   ],
   "Proposed Tree Size": [
-    "(no selection)",
     "Large",
     "Medium",
-    "N/A",
     "Small",
     "Very large"
   ],
   "Proposed Tree Type": [
-    "(no selection)",
-    "N/A",
     "Native",
     "Non-native"
   ],
   "Retention Category": [
-    "(no selection)",
-    "1. Created",
-    "2. Retained",
-    "3. Enhanced",
-    "4. Lost",
     "Created",
     "Enhanced",
-    "Lost",
     "Retained"
   ],
   "Spatial risk category": [
-    "(no selection)",
     "Compensation inside LPA boundary or NCA of impact site",
     "Compensation inside LPA or NCA, or deemed to be sufficiently local, to site of biodiversity loss",
     "Compensation outside LPA or NCA of impact site and beyond neighbouring LPA or NCA",
@@ -743,7 +625,6 @@
     "Intertidal habitats - Compensation outside same Marine Plan Area but in neighbouring Marine Plan Area",
     "N/A",
     "Outside operational catchment",
-    "Outside waterbody catchment but within operational catchment",
     "Outside waterbody catchment, but within operational catchment",
     "This metric is being used by an off-site provider",
     "Within waterbody catchment"

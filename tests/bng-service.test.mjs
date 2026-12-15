@@ -154,13 +154,31 @@ describe('the copy of the BNG Service template', () => {
 })
 
 describe('the values each drop-down or filled-in column allows', () => {
-  it('holds the BNG Service template words and the Natural England ones', () => {
-    expect(TEMPLATE_ALLOWED_VALUES['Baseline Condition']).toEqual(
-      expect.arrayContaining(['Fairly Poor', '4. Fairly Poor'])
+  it('holds the BNG Service template words', () => {
+    expect(TEMPLATE_ALLOWED_VALUES['Baseline Condition']).toContain(
+      'Fairly Poor'
     )
     expect(TEMPLATE_ALLOWED_VALUES['Proposed Strategic Significance']).toEqual(
-      expect.arrayContaining(['Low', 'Formally identified in local strategy'])
+      expect.arrayContaining(['Low', 'High'])
     )
+    expect(TEMPLATE_ALLOWED_VALUES['Retention Category']).toEqual([
+      'Created',
+      'Enhanced',
+      'Retained'
+    ])
+  })
+
+  // The service takes only the BNG Service template, so a word only the
+  // Natural England template's lists offer is not one of the template's.
+  it('holds none of the Natural England template words', () => {
+    const numbered = Object.values(TEMPLATE_ALLOWED_VALUES)
+      .flat()
+      .filter((value) => /^\d+\.(?!\d)/.test(value))
+    expect(numbered).toEqual([])
+    expect(
+      TEMPLATE_ALLOWED_VALUES['Proposed Strategic Significance']
+    ).not.toContain('Formally identified in local strategy')
+    expect(TEMPLATE_ALLOWED_VALUES).not.toHaveProperty('Location')
   })
 
   it('holds the vertical area habitats, whose IGGI type is the longest habitat type', () => {

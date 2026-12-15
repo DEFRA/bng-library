@@ -16,9 +16,9 @@
  *                    (`src/bng-service/reference.mjs`)
  *   reference/       the template's CSV References, copied byte for byte
  *   allowed-values.json
- *                    each drop-down or filled-in column's every value, in
- *                    this template and the Natural England template together,
- *                    which the service checks an upload's values against
+ *                    each drop-down or filled-in column's every value in
+ *                    this template, which the service checks an upload's
+ *                    values against
  *   source.json      the template repository and the commit these came from
  *
  * The generator writes tables to the specification's schema, and checks
@@ -52,8 +52,6 @@ const TEMPLATE_DIR = path.join('templates', 'bng-service')
 const PROJECT_FILE = 'BNG Service Habitat Mapping.qgz'
 const REFERENCE_DIR = 'CSV References'
 const SPEC_FILE = path.join('spec', 'gpkg-spec.json')
-const LEGACY_DIR = path.join('templates', 'legacy-ne')
-const LEGACY_PROJECT_FILE = 'Net Gain Habitat Mapping.qgz'
 const DISTINCTIVENESS_COLUMNS = [
   'Baseline Distinctiveness',
   'Proposed Distinctiveness'
@@ -267,11 +265,11 @@ function listCsvFiles(dir) {
 }
 
 /**
- * column → every value a drop-down or a filled-in column offers, in either
- * template: the BNG Service template, and the Natural England template that
- * legacy uploads follow. A list may differ from layer to layer, and the
- * Natural England template has several layers for one table, so a column's
- * values are those of all of them together. The service uses this to refuse
+ * column → every value a drop-down or a filled-in column offers, in the
+ * projects given: the sync gives the BNG Service template's alone, as the
+ * service takes no other. A list may differ from layer to layer, and a
+ * project may have several layers for one table, so a column's values are
+ * those of all of them together. The service uses this to refuse
  * a value that no list offers (BMD-1175): a check that the value is one of
  * the template's words at all, not that it fits the rest of its row.
  */
@@ -341,20 +339,12 @@ function main() {
   if (!existsSync(spec)) {
     fail(`no GeoPackage specification at ${spec}`)
   }
-  const legacy = path.resolve(checkout, LEGACY_DIR)
-  if (!existsSync(path.join(legacy, LEGACY_PROJECT_FILE))) {
-    fail(`no Natural England template at ${legacy}`)
-  }
   console.log(`Reading the BNG Service template at ${template}`)
 
   const allowedValues = readAllowedValues([
     {
       projectFile: path.join(template, PROJECT_FILE),
       referenceDir: path.join(template, REFERENCE_DIR)
-    },
-    {
-      projectFile: path.join(legacy, LEGACY_PROJECT_FILE),
-      referenceDir: path.join(legacy, REFERENCE_DIR)
     }
   ])
   const specification = JSON.parse(readFileSync(spec, 'utf8'))

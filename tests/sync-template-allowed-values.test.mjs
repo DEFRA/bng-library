@@ -226,12 +226,17 @@ describe('syncTemplate', () => {
     }
   )
 
-  it('refuses a checkout with no BNG Service template, writing nothing', () => {
+  it('refuses a checkout with no BNG Service template, leaving the copy as it was', () => {
     const root = path.join(work, 'empty-checkout')
     mkdirSync(root, { recursive: true })
+    // A copy already there, as the library's own is: a sync that cleared
+    // the folder before its checks would delete it.
     const out = path.join(work, 'out-empty')
+    mkdirSync(out, { recursive: true })
+    const kept = path.join(out, 'allowed-values.json')
+    writeFileSync(kept, '{"kept":true}\n')
 
     expect(() => syncTemplate(root, out)).toThrow(/no BNG Service template/)
-    expect(() => readFileSync(path.join(out, 'allowed-values.json'))).toThrow()
+    expect(readJson(kept)).toStrictEqual({ kept: true })
   })
 })

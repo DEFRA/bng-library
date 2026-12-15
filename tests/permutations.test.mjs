@@ -28,6 +28,16 @@ describe('generatePermutations', () => {
     }
   })
 
+  it('derives a metric workbook only for the BNG Service format', () => {
+    expect(() =>
+      generatePermutations({
+        only: 'net-gain',
+        format: FORMAT_LEGACY,
+        workbookTemplate: Buffer.alloc(0)
+      })
+    ).toThrow(/workbookTemplate needs format 'bng-service'/)
+  })
+
   it('covers the whole legacy catalogue', () => {
     // Selection coverage is independent of the (expensive) buffers, so enumerate
     // the catalogue as metadata only — the buffer shape is asserted separately.

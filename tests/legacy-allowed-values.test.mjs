@@ -1,7 +1,8 @@
 /**
  * Every value the legacy (Natural England) generators write into a
  * drop-down or filled-in column is one the template's lists offer for that
- * column (BMD-1175): the service refuses any other value at upload.
+ * column, so a legacy file is one the Natural England template could have
+ * written: the service refuses it for its template alone.
  *
  * Values are compared as the service compares them: without a list number,
  * with runs of whitespace as one space and none around a slash, in lower
@@ -9,13 +10,7 @@
  * value, or the word "Null", passes. The Red Line Boundary is not checked,
  * as the service does not check it.
  */
-import {
-  copyFileSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync
-} from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import Database from 'better-sqlite3'
@@ -31,7 +26,6 @@ import {
   resolveFlawSelection,
   setMode
 } from '../index.mjs'
-import { workbookRowsFromGeoPackage } from '../src/workbook-writer/index.mjs'
 
 const CENTRE = [530000, 180000]
 const SEED = 42
@@ -223,35 +217,5 @@ describe('the legacy generators write only values the template offers', () => {
       ...disallowedValues(outPaths.baseline),
       ...disallowedValues(outPaths.postIntervention)
     ]).toEqual([])
-  })
-})
-
-describe('a legacy tree setting reads the same in either spelling', () => {
-  const treeTypes = (file) =>
-    workbookRowsFromGeoPackage(file)
-      .rows.habitatBaseline.filter(
-        (row) => row.broadHabitat === 'Individual trees'
-      )
-      .map((row) => row.habitatType)
-
-  it('reads "Urban tree" and the older "Urban" as the same habitat', () => {
-    const file = path.join(dir, 'settings.gpkg')
-    generateOne(file, CENTRE, { seed: SEED, numParcels: 20, numTrees: 9 })
-    const older = path.join(dir, 'settings-older.gpkg')
-    copyFileSync(file, older)
-    const db = new Database(older)
-    for (const column of [
-      'Baseline Rural or Urban Tree',
-      'Proposed Rural or Urban Tree'
-    ]) {
-      db.prepare(
-        `UPDATE "Urban Trees" SET "${column}" = replace("${column}", ' tree', '')`
-      ).run()
-    }
-    db.close()
-
-    const types = treeTypes(file)
-    expect(new Set(types)).toEqual(new Set(['Urban tree', 'Rural tree']))
-    expect(treeTypes(older)).toEqual(types)
   })
 })

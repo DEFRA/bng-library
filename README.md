@@ -241,7 +241,6 @@ mapping post-intervention habitats.
 | Workbook (buffer)  | `generateFromWorkbookBuffer({ … })` returns one `buffer`; `mode: 'baseline'` writes the baseline-stage file                                                                     |
 | Workbook (path)    | `generateBngServiceFromWorkbook(outPath, workbook, sourceLabel, { stage, … })`                                                                                                  |
 | Scenario catalogue | `generatePermutations()`: each scenario carries one `geoPackage: { path, buffer }`, and its workbook when asked for. The scenarios hold exactly what they pin: nothing is added |
-| Any legacy output  | `writeBngServiceFromLegacy({ legacyPath } \| { baselinePath, postInterventionPath }, outPath, options)`                                                                         |
 
 **Every route draws natively.** No route writes a legacy file to convert.
 The synthetic routes (including every flaw) draw a site with the same step
@@ -256,13 +255,8 @@ geometry the legacy workbook route draws, from the same seed, and pair the
 two stages as the template's own tools do: by reference first, then by
 shape (`src/bng-service/pair.mjs`).
 
-`writeBngServiceFromLegacy` converts a legacy file (or pair) that already
-exists, such as an older fixture. Its row overrides are checked as every
-route checks them, but the file's own values stand: only the template-only
-fields (`irreplaceable`, `comment`, `postInterventionComment`) are applied,
-so a field that shapes a drawn site, such as `habitatRef`, has nothing to
-act on. No generator uses it, but it builds the
-site by the same rules, and a test keeps the two in step. The workbook
+The library reads no legacy file: the service refuses them, and the
+template's QGIS plugin converts one to the BNG Service template. The workbook
 routes take a `seed` too (`generateFromWorkbookBuffer({ seed, … })`, in
 either format); without one, tree positions, line shapes and feature
 identities are drawn afresh on each run. The habitat draws are narrowed to
@@ -424,8 +418,8 @@ const db = openGeoPackageReadonly('./some.gpkg')
 
 ### Synthetic metric workbooks
 
-Derive the Defra metric workbook that describes a post-intervention GeoPackage,
-recalculate it headlessly, and read back the metric's own answers:
+Derive the Defra metric workbook that describes a BNG Service template
+GeoPackage, recalculate it headlessly, and read back the metric's own answers:
 
 ```js
 import {
@@ -435,7 +429,7 @@ import {
 
 const templateBuffer = readFileSync('./metric-v4.xlsx')
 const { buffer, issues } = workbookFromGeoPackage({
-  postInterventionPath: './site-post-intervention.gpkg',
+  postInterventionPath: './site.gpkg',
   templateBuffer
 })
 writeFileSync('./out/site.xlsx', buffer)
@@ -446,9 +440,9 @@ const [results] = await recalculateWorkbooks(['./out/site.xlsx'], {
 // results.headline.netUnitChange.area, results.trading, results.rowWarnings …
 ```
 
-`postInterventionPath` may also be a BNG Service file, which holds both
-stages: each baseline feature is placed by the post-intervention features
-that name it as their parent (retained, enhanced, created in its place, or
+`postInterventionPath` is a BNG Service file, which holds both stages (a
+legacy file is refused): each baseline feature is placed by the
+post-intervention features that name it as their parent (retained, enhanced, created in its place, or
 lost when none does), a hedge split into parts by each part, and strategic
 significance is written in the workbook's own words.
 `workbookRowsFromBngService` reads one directly.
@@ -502,7 +496,7 @@ and Excel has nothing to repair.
 Recalculation needs LibreOffice (`soffice`, or `SOFFICE_PATH`). Excel
 recalculates a generated workbook on open. `generatePermutations({
 workbookTemplate })` adds each scenario's workbook to the permutations
-output. The harness's `npm run generate:scenarios` builds the whole corpus.
+output, in the BNG Service format only. The harness's `npm run generate:scenarios` builds the whole corpus.
 
 The tests against the real template run when `METRIC_TEMPLATE` points at a
 metric v4 workbook, which is not committed here; otherwise they are skipped.
@@ -544,8 +538,8 @@ import {
   renderComparisonXlsx
 } from 'bng-library/metric-compare'
 
-// Each scenario: <name>-baseline.gpkg, <name>-post-intervention.gpkg (or a
-// BNG Service template <name>.gpkg) and <name>.xlsx, side by side
+// Each scenario: <name>-baseline.gpkg, <name>.gpkg (the BNG Service template
+// file holding both stages) and <name>.xlsx, side by side
 const { scenarios } = findScenarios(folder)
 const answers = await readWorkbookAnswers(
   scenarios.map((s) => s.files.workbook)
@@ -642,11 +636,12 @@ discrepancies and `findRegressions(results, known)` lists every way a later
 run differs: a new or changed discrepancy, one that has gone, or a change of
 outcome.
 
-**Input.** A folder of scenarios, each three files side by side:
-`<name>-baseline.gpkg`, `<name>-post-intervention.gpkg`, and `<name>.xlsx`,
-the metric workbook for the same site. A BNG Service template scenario has
-`<name>.gpkg`, which holds both stages, in place of the post-intervention file;
-each scenario's `format` says which template it is in (`SCENARIO_FORMAT`).
+**Input.** A folder of BNG Service template scenarios, each three files side
+by side: `<name>-baseline.gpkg`, the baseline-stage file; `<name>.gpkg`, which
+holds both stages and is uploaded as the post-intervention half; and
+`<name>.xlsx`, the metric workbook for the same site. A legacy scenario
+(`<name>-post-intervention.gpkg`) is not compared: its workbook is listed as
+unmatched.
 `findScenarios(folder)` pairs them by name, so any folder named this way will
 do, hand-built test spreadsheets included. `readWorkbookAnswers` reads each workbook's answers from the values it
 was saved with (as Excel saves them, and as `generate:scenarios` saves them
@@ -658,7 +653,7 @@ feature only where its rows' references match the GeoPackages' feature
 references; totals, net gain and trading are compared regardless.
 
 This library ships no scenarios. The committed ones are in the harness, at
-`example-files/permutations/`. The service side runs in the backend:
+`example-files/service-template/permutations/`. The service side runs in the backend:
 `npm run compare:metric` there imports every scenario through its upload
 pipeline and writes the reports.
 

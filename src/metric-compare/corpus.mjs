@@ -1,20 +1,14 @@
 /**
  * Find the scenarios in a folder, and read each one's metric workbook.
  *
- * A scenario is three files side by side, named as `generate:scenarios`
- * names them — any folder of files named this way will do, hand-built test
- * spreadsheets included:
+ * A scenario is three BNG Service template files side by side, named as
+ * `generate:scenarios` names them — any folder of files named this way will
+ * do, hand-built test spreadsheets included:
  *
- *   <name>-baseline.gpkg
- *   <name>-post-intervention.gpkg
+ *   <name>-baseline.gpkg            the baseline-stage file
+ *   <name>.gpkg                     both stages, uploaded as the
+ *                                   post-intervention half
  *   <name>.xlsx                     the metric workbook for the same site
- *
- * A BNG Service template scenario holds both stages in one file, uploaded as
- * the post-intervention half, so in place of the post-intervention file it has
- *
- *   <name>.gpkg
- *
- * Where a folder holds both, the legacy post-intervention file is used.
  *
  * A workbook's answers are read from the values it was saved with — as Excel
  * saves them, or as `generate:scenarios` does after recalculating. One saved
@@ -34,12 +28,10 @@ import {
 
 const WORKBOOK = '.xlsx'
 const BASELINE = '-baseline.gpkg'
-const POST_INTERVENTION = '-post-intervention.gpkg'
 const BNG_SERVICE_FILE = '.gpkg'
 
-/** The template a scenario's files are in. */
+/** The template a scenario's files are in: the BNG Service template only. */
 export const SCENARIO_FORMAT = Object.freeze({
-  legacy: 'legacy',
   bngService: 'bng-service'
 })
 const NOT_RECALCULATED = /not been recalculated/
@@ -51,28 +43,11 @@ const NOT_RECALCULATED = /not been recalculated/
  * @property {string} name the file name the three files share, e.g. "met"
  * @property {string} purpose the sub-folder it is in ("" at the top level)
  * @property {boolean} invalidData its name says it holds invalid data
- * @property {string} format a SCENARIO_FORMAT: whether its files are legacy
- *   ones or BNG Service template ones
+ * @property {string} format a SCENARIO_FORMAT: the template its files are in
  * @property {{ baseline: string, postIntervention: string, workbook: string }} files
- *   `postIntervention` is the file uploaded as the post-intervention half:
- *   `<name>-post-intervention.gpkg`, or a BNG Service scenario's `<name>.gpkg`
+ *   `postIntervention` is the file uploaded as the post-intervention half,
+ *   `<name>.gpkg`
  */
-
-/**
- * The file a scenario uploads as its post-intervention half, and the template
- * that makes it, or null when it has neither.
- */
-function postInterventionOf(files, stem) {
-  const legacy = `${stem}${POST_INTERVENTION}`
-  if (files.has(legacy)) {
-    return { file: legacy, format: SCENARIO_FORMAT.legacy }
-  }
-  const bngService = `${stem}${BNG_SERVICE_FILE}`
-  if (files.has(bngService)) {
-    return { file: bngService, format: SCENARIO_FORMAT.bngService }
-  }
-  return null
-}
 
 function listFiles(dir) {
   return readdirSync(dir, { withFileTypes: true, recursive: true })
@@ -89,13 +64,13 @@ function listFiles(dir) {
 /**
  * @param {string} dir a folder of scenarios, e.g. a `generate:scenarios` output
  * @returns {{ scenarios: CorpusScenario[], unmatched: string[] }} `unmatched`
- *   lists workbooks without a baseline and a post-intervention GeoPackage
+ *   lists workbooks without a baseline-stage and a both-stages GeoPackage
  *   beside them
  */
 export function findScenarios(dir) {
   if (!dir) {
     throw new Error(
-      'findScenarios needs a folder of scenarios, such as bng-metric-harness/example-files/permutations'
+      'findScenarios needs a folder of scenarios, such as bng-metric-harness/example-files/service-template/permutations'
     )
   }
   const files = new Set(listFiles(dir))
@@ -106,8 +81,8 @@ export function findScenarios(dir) {
     .sort()) {
     const stem = workbook.slice(0, -WORKBOOK.length)
     const baseline = `${stem}${BASELINE}`
-    const postIntervention = postInterventionOf(files, stem)
-    if (!files.has(baseline) || !postIntervention) {
+    const postIntervention = `${stem}${BNG_SERVICE_FILE}`
+    if (!files.has(baseline) || !files.has(postIntervention)) {
       unmatched.push(path.relative(dir, workbook))
       continue
     }
@@ -118,8 +93,8 @@ export function findScenarios(dir) {
       name,
       purpose: path.dirname(id) === '.' ? '' : path.dirname(id),
       invalidData: name.startsWith(INVALID_PREFIX),
-      format: postIntervention.format,
-      files: { baseline, postIntervention: postIntervention.file, workbook }
+      format: SCENARIO_FORMAT.bngService,
+      files: { baseline, postIntervention, workbook }
     })
   }
   return { scenarios, unmatched }

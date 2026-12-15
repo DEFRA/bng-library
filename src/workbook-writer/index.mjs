@@ -2,9 +2,9 @@
  * bng-library/workbook-writer — synthetic Statutory Biodiversity Metric
  * workbooks for QA.
  *
- * One scenario, both artefacts: the GeoPackage pair is generated as before,
- * and the matching workbook is derived from its post-intervention half by
- * writing inputs into the Defra template. The metric's formulas are left as
+ * One scenario, both artefacts: the BNG Service GeoPackage is generated as
+ * before, and the matching workbook is derived from it by writing inputs
+ * into the Defra template. The metric's formulas are left as
  * Defra wrote them, bar the corrections to its known bugs listed in
  * METRIC_CORRECTIONS, so once recalculated the workbook's answers are the
  * metric's own.
@@ -57,8 +57,8 @@ export {
 } from './published-template.mjs'
 
 /**
- * Derive a metric workbook from a post-intervention GeoPackage, legacy or in
- * the BNG Service template format.
+ * Derive a metric workbook from a GeoPackage in the BNG Service template
+ * format.
  *
  * @param {object} options
  * @param {string} options.postInterventionPath

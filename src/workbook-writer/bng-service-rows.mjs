@@ -6,10 +6,10 @@
  * becomes of it, read from the post-intervention feature that names it as
  * its parent (by parent_uuid):
  *
- * - Retained or Enhanced: a baseline row retained or enhanced, as the legacy
- *   reader places it (`gpkg-rows.mjs`), except that a watercourse Enhanced
- *   whole counts its length as drawn: a longer line has no loss, a shorter
- *   one loses the rest.
+ * - Retained or Enhanced: a baseline row retained or enhanced, sized as the
+ *   service sizes it, except that a watercourse Enhanced whole counts its
+ *   length as drawn: a longer line has no loss, a shorter one loses the
+ *   rest.
  * - Created with a parent: an area habitat that cannot be kept is lost and
  *   created in its place (a baseline loss plus a creation row).
  * - Split into parts (a hedge that gets worse in part): each part placed by
@@ -73,7 +73,7 @@ const TIMING = [
   'Delay in starting habitat creation/years'
 ]
 
-/** The table that tells a BNG Service file from a legacy one. */
+/** The table that tells a BNG Service file from any other. */
 export const BNG_SERVICE_MARKER = tableName('habitats', BASELINE)
 
 const significance = (value) => WORKBOOK_SIGNIFICANCE[value] ?? value ?? null

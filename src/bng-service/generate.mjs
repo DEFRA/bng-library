@@ -11,8 +11,6 @@
  * The scenario catalogue draws its sites the same way, and the workbook
  * route draws the site a workbook describes as the legacy workbook route
  * would, then pairs its stages as the template's tools do.
- * `writeBngServiceFromLegacy` converts legacy files that already exist; no
- * generator uses it.
  */
 
 import { clearFixedTimestamp, setFixedTimestamp } from '../gpkg-io/index.mjs'
@@ -47,7 +45,6 @@ import {
   isBaselineOnlyFlaw,
   versionRecordsFor
 } from './flaws.mjs'
-import { siteFromLegacyFile, siteFromLegacyPair } from './from-legacy.mjs'
 import { normaliseOverrides } from './native/overrides.mjs'
 import { addNamedSiteChanges, addSiteChanges } from './site-changes.mjs'
 import { drawSyntheticSite } from './native/synthetic-site.mjs'
@@ -141,7 +138,7 @@ function reportSite(site, outPath, stage) {
 /**
  * Give a site what only the new template records, apply the format's own
  * flaws, and write it as one BNG Service template file. Options as for
- * `writeBngServiceFromLegacy`, all resolved.
+ * `generateBngServiceSynthetic`, all resolved.
  */
 function finishSite(site, outPath, chooser, options) {
   const {
@@ -298,79 +295,6 @@ export function writeBngServiceSite(outPath, site, options) {
       versionRecords: versionRecordsFor([], templateVersion)
     })
   )
-}
-
-/**
- * Write a site read from legacy output as one BNG Service template file.
- *
- * @param {{ legacyPath: string } | { baselinePath: string, postInterventionPath: string }} input
- * @param {string} outPath
- * @param {object} [options]
- * @param {number} [options.seed]  reproducible choices and timestamps
- * @param {string} [options.stage]  'baseline' leaves the post-intervention
- *   tables empty; 'post-intervention' (the default) writes both stages
- * @param {string} [options.templateVersion]  the version the record names;
- *   the current template version by default
- * @param {object} [options.overrides]  the generator's row overrides, checked
- *   as every route checks them (see `native/overrides.mjs`). The file's own
- *   values stand: only the template-only fields (`irreplaceable`, `comment`,
- *   `postInterventionComment`) are applied, so a key that shapes a drawn
- *   site, such as `habitatRef`, has nothing to act on
- * @param {boolean} [options.comments]  add surveyor comments
- * @param {{ count: number, rows?: object[] }} [options.verticalHabitats]
- * @param {boolean} [options.worseHabitats]  record habitats that get worse
- *   (see `addWorseHabitats`)
- * @param {Set<string>} [options.emptyLayers]  layers an empty-layer flaw
- *   leaves with no rows, which gain no habitat that gets worse
- * @param {string[]} [options.lineageFlaws]
- * @param {string[]} [options.degradeFlaws]  each breaks one habitat that
- *   gets worse, so the site needs `worseHabitats`
- * @param {string[]} [options.versionFlaws]
- * @returns {object} the site written
- */
-export function writeBngServiceFromLegacy(input, outPath, options = {}) {
-  const {
-    seed,
-    stage = STAGE_POST_INTERVENTION,
-    templateVersion = CURRENT_TEMPLATE_VERSION,
-    overrides,
-    comments = false,
-    verticalHabitats,
-    worseHabitats = false,
-    emptyLayers = new Set(),
-    lineageFlaws = [],
-    degradeFlaws = [],
-    versionFlaws = []
-  } = options
-  assertOptions({ stage, templateVersion })
-  // Checked as every route checks them, so a mistyped key is refused here
-  // too, though only the template-only fields act on a file read in.
-  const checkedOverrides = overrides && normaliseOverrides(overrides)
-  const chooser = createChooser(seed)
-  const readOptions = {
-    uuidFor: (layerKey, index) => chooser.uuid(`${layerKey}/${index}`),
-    choose: chooser.next
-  }
-  const site = input.legacyPath
-    ? siteFromLegacyFile(input.legacyPath, readOptions)
-    : siteFromLegacyPair(
-        input.baselinePath,
-        input.postInterventionPath,
-        readOptions
-      )
-  finishSite(site, outPath, chooser, {
-    stage,
-    templateVersion,
-    overrides: checkedOverrides,
-    comments,
-    verticalHabitats,
-    worseHabitats,
-    emptyLayers,
-    lineageFlaws,
-    degradeFlaws,
-    versionFlaws
-  })
-  return site
 }
 
 // ------------------------------------------------------------- synthetic

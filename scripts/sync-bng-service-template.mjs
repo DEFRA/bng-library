@@ -106,7 +106,7 @@ function referenceListPath(datasource) {
   const marker = `${REFERENCE_DIR}/`
   const at = file.indexOf(marker)
   if (at < 0) {
-    fail(`reference list outside ${REFERENCE_DIR}: ${datasource}`)
+    throw new Error(`reference list outside ${REFERENCE_DIR}: ${datasource}`)
   }
   return file.slice(at + marker.length)
 }
@@ -139,7 +139,9 @@ function referenceList(widget, layersById) {
   )
   const list = layersById.get(config.Layer)
   if (!list) {
-    fail(`drop-down names a layer the project does not hold: ${config.Layer}`)
+    throw new Error(
+      `drop-down names a layer the project does not hold: ${config.Layer}`
+    )
   }
   const filter = (config.FilterExpression ?? '').trim()
   return {
@@ -304,7 +306,8 @@ function writeJson(outDir, name, value) {
  * only the BNG Service template: the service takes no other, so a word only
  * another template's lists offer is never allowed. Throws when the checkout
  * lacks the template or its specification, or the specification cannot be
- * read, before anything is written.
+ * read, before anything is written; so does a project whose drop-downs
+ * cannot be read.
  *
  * @param {string} checkout a bng-metric-template checkout
  * @param {string} [outDir] where to write; the library's own copy by default

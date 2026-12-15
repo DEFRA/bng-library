@@ -544,8 +544,8 @@ import {
   renderComparisonXlsx
 } from 'bng-library/metric-compare'
 
-// Each scenario: <name>-baseline.gpkg, <name>-post-intervention.gpkg (or a
-// BNG Service template <name>.gpkg) and <name>.xlsx, side by side
+// Each scenario: <name>-baseline.gpkg, <name>.gpkg (the BNG Service template
+// file holding both stages) and <name>.xlsx, side by side
 const { scenarios } = findScenarios(folder)
 const answers = await readWorkbookAnswers(
   scenarios.map((s) => s.files.workbook)
@@ -642,11 +642,12 @@ discrepancies and `findRegressions(results, known)` lists every way a later
 run differs: a new or changed discrepancy, one that has gone, or a change of
 outcome.
 
-**Input.** A folder of scenarios, each three files side by side:
-`<name>-baseline.gpkg`, `<name>-post-intervention.gpkg`, and `<name>.xlsx`,
-the metric workbook for the same site. A BNG Service template scenario has
-`<name>.gpkg`, which holds both stages, in place of the post-intervention file;
-each scenario's `format` says which template it is in (`SCENARIO_FORMAT`).
+**Input.** A folder of BNG Service template scenarios, each three files side
+by side: `<name>-baseline.gpkg`, the baseline-stage file; `<name>.gpkg`, which
+holds both stages and is uploaded as the post-intervention half; and
+`<name>.xlsx`, the metric workbook for the same site. A legacy scenario
+(`<name>-post-intervention.gpkg`) is not compared: its workbook is listed as
+unmatched.
 `findScenarios(folder)` pairs them by name, so any folder named this way will
 do, hand-built test spreadsheets included. `readWorkbookAnswers` reads each workbook's answers from the values it
 was saved with (as Excel saves them, and as `generate:scenarios` saves them
@@ -658,7 +659,7 @@ feature only where its rows' references match the GeoPackages' feature
 references; totals, net gain and trading are compared regardless.
 
 This library ships no scenarios. The committed ones are in the harness, at
-`example-files/permutations/`. The service side runs in the backend:
+`example-files/service-template/permutations/`. The service side runs in the backend:
 `npm run compare:metric` there imports every scenario through its upload
 pipeline and writes the reports.
 

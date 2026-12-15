@@ -134,13 +134,10 @@ function pricedSize(module, feature) {
   return module === 'area' ? size / SQ_METRES_PER_HECTARE : size / METRES_PER_KM
 }
 
-const NUMBERED_PREFIX = /^\d+\.\s*/
-// A lost area habitat is a creation on the lost land, as the metric has it.
 const STAGE_BY_RETENTION = {
   retained: 'retained',
   enhanced: 'enhanced',
-  created: 'created',
-  lost: 'created'
+  created: 'created'
 }
 
 function isNumber(value) {
@@ -150,7 +147,6 @@ function isNumber(value) {
 function stageOf(retentionCategory) {
   const normalised = String(retentionCategory ?? '')
     .trim()
-    .replace(NUMBERED_PREFIX, '')
     .toLowerCase()
   return STAGE_BY_RETENTION[normalised] ?? null
 }
@@ -159,8 +155,8 @@ function stageOf(retentionCategory) {
  * The baseline parent's ref a Retained part of it is compared under, or
  * null. Every Retained part of one baseline feature (H003a, Retained, of
  * H003, or a part that keeps the ref H003) is the metric's retained share of
- * that feature's own row, so they go under its ref, summed. A legacy
- * feature names no parent, so goes under its own ref.
+ * that feature's own row, so they go under its ref, summed. A feature with
+ * no parent goes under its own ref.
  */
 function retainedParentRef(feature, stage, parentRefs) {
   return stage === 'retained'

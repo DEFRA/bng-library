@@ -449,14 +449,16 @@ describe('figuresFromProject', () => {
     ])
   })
 
-  it('treats a lost area habitat as a creation, as the metric does', () => {
+  it('gives no figure for a retention category the template does not offer', () => {
     const response = projectResponse()
     response.project.postIntervention.habitats = [
-      { ref: 'H1', retentionCategory: '3. Lost', units: 4 }
+      { ref: 'H1', retentionCategory: 'Lost', units: 4 },
+      { ref: 'H2', retentionCategory: '1. Created', units: 2 }
     ]
-    expect(
-      valueOf(figuresFromProject(response), 'feature-units|area|created|H1')
-    ).toBe(4)
+    const keys = figuresFromProject(response)
+      .map((f) => f.key)
+      .filter((k) => k.startsWith('feature-units|area|'))
+    expect(keys.filter((k) => !k.includes('|baseline|'))).toEqual([])
   })
 
   it('counts vertical area habitats as area habitats, once', () => {
@@ -1330,13 +1332,13 @@ describe('findScenarios', () => {
   }
   for (const file of [
     'net-gain/met-baseline.gpkg',
-    'net-gain/met-post-intervention.gpkg',
+    'net-gain/met.gpkg',
     'net-gain/met.xlsx',
     'invalid-interventions/invalid-x-baseline.gpkg',
-    'invalid-interventions/invalid-x-post-intervention.gpkg',
+    'invalid-interventions/invalid-x.gpkg',
     'invalid-interventions/invalid-x.xlsx',
     'site-baseline.gpkg',
-    'site-post-intervention.gpkg',
+    'site.gpkg',
     'site.xlsx',
     'lonely.xlsx',
     '.recalc-1/wb0001.xlsx'
@@ -1357,7 +1359,7 @@ describe('findScenarios', () => {
       invalidData: false,
       files: {
         baseline: path.join(dir, 'net-gain/met-baseline.gpkg'),
-        postIntervention: path.join(dir, 'net-gain/met-post-intervention.gpkg'),
+        postIntervention: path.join(dir, 'net-gain/met.gpkg'),
         workbook: path.join(dir, 'net-gain/met.xlsx')
       }
     })
@@ -1374,10 +1376,6 @@ describe('findScenarios', () => {
   it('needs to be told where the scenarios are', () => {
     expect(() => findScenarios()).toThrow(/needs a folder/)
   })
-
-  it('names the template a legacy scenario is in', () => {
-    expect(scenarios[1].format).toBe(SCENARIO_FORMAT.legacy)
-  })
 })
 
 describe('findScenarios, BNG Service template scenarios', () => {
@@ -1387,10 +1385,9 @@ describe('findScenarios, BNG Service template scenarios', () => {
     'vertical/all-retention-baseline.gpkg',
     'vertical/all-retention.gpkg',
     'vertical/all-retention.xlsx',
-    'both/site-baseline.gpkg',
-    'both/site-post-intervention.gpkg',
-    'both/site.gpkg',
-    'both/site.xlsx',
+    'legacy/site-baseline.gpkg',
+    'legacy/site-post-intervention.gpkg',
+    'legacy/site.xlsx',
     'no-baseline/site.gpkg',
     'no-baseline/site.xlsx'
   ]) {
@@ -1413,17 +1410,11 @@ describe('findScenarios, BNG Service template scenarios', () => {
     })
   })
 
-  it('uses the legacy post-intervention file where a folder holds both', () => {
-    expect(byId('both/site')).toMatchObject({
-      format: SCENARIO_FORMAT.legacy,
-      files: {
-        postIntervention: path.join(dir, 'both/site-post-intervention.gpkg')
-      }
-    })
-  })
-
-  it('still needs the baseline file beside it', () => {
-    expect(unmatched).toEqual([path.join('no-baseline', 'site.xlsx')])
+  it('does not take a legacy post-intervention file for one', () => {
+    expect(unmatched).toEqual([
+      path.join('legacy', 'site.xlsx'),
+      path.join('no-baseline', 'site.xlsx')
+    ])
   })
 })
 

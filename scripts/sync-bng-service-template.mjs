@@ -16,9 +16,9 @@
  *                    (`src/bng-service/reference.mjs`)
  *   reference/       the template's CSV References, copied byte for byte
  *   allowed-values.json
- *                    each drop-down or filled-in column's every value, in
- *                    this template and the Natural England template together,
- *                    which the service checks an upload's values against
+ *                    each drop-down or filled-in column's every value in
+ *                    this template, which the service checks an upload's
+ *                    values against
  *   source.json      the template repository and the commit these came from
  *
  * The generator writes tables to the specification's schema, and checks
@@ -26,8 +26,8 @@
  * change to the template reaches the library by running this again and
  * reviewing the diff. Nothing here is edited by hand.
  *
- * Importing this module runs nothing: `readAllowedValues` is exported for
- * its tests.
+ * Importing this module runs nothing: `readAllowedValues` and `syncTemplate`
+ * are exported for its tests.
  */
 
 import { execFileSync } from 'node:child_process'
@@ -52,8 +52,6 @@ const TEMPLATE_DIR = path.join('templates', 'bng-service')
 const PROJECT_FILE = 'BNG Service Habitat Mapping.qgz'
 const REFERENCE_DIR = 'CSV References'
 const SPEC_FILE = path.join('spec', 'gpkg-spec.json')
-const LEGACY_DIR = path.join('templates', 'legacy-ne')
-const LEGACY_PROJECT_FILE = 'Net Gain Habitat Mapping.qgz'
 const DISTINCTIVENESS_COLUMNS = [
   'Baseline Distinctiveness',
   'Proposed Distinctiveness'
@@ -108,7 +106,7 @@ function referenceListPath(datasource) {
   const marker = `${REFERENCE_DIR}/`
   const at = file.indexOf(marker)
   if (at < 0) {
-    fail(`reference list outside ${REFERENCE_DIR}: ${datasource}`)
+    throw new Error(`reference list outside ${REFERENCE_DIR}: ${datasource}`)
   }
   return file.slice(at + marker.length)
 }
@@ -141,7 +139,9 @@ function referenceList(widget, layersById) {
   )
   const list = layersById.get(config.Layer)
   if (!list) {
-    fail(`drop-down names a layer the project does not hold: ${config.Layer}`)
+    throw new Error(
+      `drop-down names a layer the project does not hold: ${config.Layer}`
+    )
   }
   const filter = (config.FilterExpression ?? '').trim()
   return {
@@ -153,46 +153,27 @@ function referenceList(widget, layersById) {
 }
 
 /**
- * Layers by id and, where a drop-down's layer id is stale, by the layer name
- * the drop-down also records: the Natural England project holds such links.
- */
-function layersByIdOrName(layers, projectXml) {
-  const byId = new Map(layers.map((layer) => [layer.id, layer]))
-  const byName = new Map(
-    layers.map((layer) => [
-      decodeXml(/<layername>([^<]*)<\/layername>/.exec(layer.xml)?.[1] ?? ''),
-      layer
-    ])
-  )
-  for (const [widget] of projectXml.matchAll(
-    /<editWidget type="ValueRelation">[\s\S]*?<\/editWidget>/g
-  )) {
-    const config = Object.fromEntries(
-      options(widget).map((o) => [o.name, o.value])
-    )
-    if (!byId.has(config.Layer) && byName.has(config.LayerName)) {
-      byId.set(config.Layer, byName.get(config.LayerName))
-    }
-  }
-  return byId
-}
-
-/**
- * Whether a value relation reads one of the template's reference lists. The
- * Natural England project also has some that read another of its own
- * layers, such as a tree's, which offer no list of words.
+ * Whether a value relation reads one of the template's reference lists, not
+ * another of the project's own layers, which offers no list of words. A value
+ * relation naming a layer the project does not hold stops the sync: skipped,
+ * its column would keep only the words its other layers offer, and the
+ * service would refuse the rest.
  */
 function listsReference(widget, layersById) {
   const layer = options(widget).find((o) => o.name === 'Layer')?.value
-  return decodeURIComponent(layersById.get(layer)?.datasource ?? '').includes(
-    `${REFERENCE_DIR}/`
-  )
+  const read = layersById.get(layer)
+  if (!read) {
+    throw new Error(
+      `drop-down names a layer the project does not hold: ${layer}`
+    )
+  }
+  return decodeURIComponent(read.datasource).includes(`${REFERENCE_DIR}/`)
 }
 
 /** Every drop-down of every layer in a project, layer by layer. */
 function everyDropDown(projectXml) {
   const layers = readLayers(projectXml)
-  const layersById = layersByIdOrName(layers, projectXml)
+  const layersById = new Map(layers.map((layer) => [layer.id, layer]))
   const dropDowns = []
   for (const layer of layers) {
     const fields = /<fieldConfiguration>([\s\S]*?)<\/fieldConfiguration>/.exec(
@@ -267,11 +248,11 @@ function listCsvFiles(dir) {
 }
 
 /**
- * column → every value a drop-down or a filled-in column offers, in either
- * template: the BNG Service template, and the Natural England template that
- * legacy uploads follow. A list may differ from layer to layer, and the
- * Natural England template has several layers for one table, so a column's
- * values are those of all of them together. The service uses this to refuse
+ * column → every value a drop-down or a filled-in column offers, in the
+ * projects given: the sync gives the BNG Service template's alone, as the
+ * service takes no other. A list may differ from layer to layer, and a
+ * project may have several layers for one table, so a column's values are
+ * those of all of them together. The service uses this to refuse
  * a value that no list offers (BMD-1175): a check that the value is one of
  * the template's words at all, not that it fits the rest of its row.
  */
@@ -319,42 +300,40 @@ function templateCommit(checkout) {
   }
 }
 
-function writeJson(name, value) {
+function writeJson(outDir, name, value) {
   writeFileSync(
-    path.join(OUT_DIR, name),
+    path.join(outDir, name),
     `${JSON.stringify(value, null, JSON_INDENT)}\n`
   )
 }
 
-function main() {
-  const checkout = process.argv[2]
-  if (!checkout) {
-    fail(
-      'usage: node scripts/sync-bng-service-template.mjs <bng-metric-template checkout>'
-    )
-  }
+/**
+ * Copy the BNG Service template's specification and lists from a
+ * bng-metric-template checkout into `outDir`, replacing what it holds. Reads
+ * only the BNG Service template: the service takes no other, so a word only
+ * another template's lists offer is never allowed. Throws when the checkout
+ * lacks the template or its specification, or the specification cannot be
+ * read, before anything is written; so does a project whose drop-downs
+ * cannot be read.
+ *
+ * @param {string} checkout a bng-metric-template checkout
+ * @param {string} [outDir] where to write; the library's own copy by default
+ * @returns {{ template: string, tables: number }}
+ */
+export function syncTemplate(checkout, outDir = OUT_DIR) {
   const template = path.resolve(checkout, TEMPLATE_DIR)
   if (!existsSync(path.join(template, PROJECT_FILE))) {
-    fail(`no BNG Service template at ${template}`)
+    throw new Error(`no BNG Service template at ${template}`)
   }
   const spec = path.resolve(checkout, SPEC_FILE)
   if (!existsSync(spec)) {
-    fail(`no GeoPackage specification at ${spec}`)
+    throw new Error(`no GeoPackage specification at ${spec}`)
   }
-  const legacy = path.resolve(checkout, LEGACY_DIR)
-  if (!existsSync(path.join(legacy, LEGACY_PROJECT_FILE))) {
-    fail(`no Natural England template at ${legacy}`)
-  }
-  console.log(`Reading the BNG Service template at ${template}`)
 
   const allowedValues = readAllowedValues([
     {
       projectFile: path.join(template, PROJECT_FILE),
       referenceDir: path.join(template, REFERENCE_DIR)
-    },
-    {
-      projectFile: path.join(legacy, LEGACY_PROJECT_FILE),
-      referenceDir: path.join(legacy, REFERENCE_DIR)
     }
   ])
   const specification = JSON.parse(readFileSync(spec, 'utf8'))
@@ -365,23 +344,43 @@ function main() {
     templateVersion(specification)
     templateDropDowns(specification)
   } catch (error) {
-    fail(`the GeoPackage specification cannot be read: ${error.message}`)
+    throw new Error(
+      `the GeoPackage specification cannot be read: ${error.message}`
+    )
   }
-  const { tables } = specification
 
-  rmSync(OUT_DIR, { recursive: true, force: true })
-  mkdirSync(OUT_DIR, { recursive: true })
-  cpSync(spec, path.join(OUT_DIR, 'gpkg-spec.json'))
-  cpSync(path.join(template, REFERENCE_DIR), path.join(OUT_DIR, 'reference'), {
+  rmSync(outDir, { recursive: true, force: true })
+  mkdirSync(outDir, { recursive: true })
+  cpSync(spec, path.join(outDir, 'gpkg-spec.json'))
+  cpSync(path.join(template, REFERENCE_DIR), path.join(outDir, 'reference'), {
     recursive: true
   })
-  writeJson('allowed-values.json', allowedValues)
-  writeJson('source.json', {
+  writeJson(outDir, 'allowed-values.json', allowedValues)
+  writeJson(outDir, 'source.json', {
     repository: REPOSITORY,
     commit: templateCommit(checkout)
   })
+  return { template, tables: specification.tables.length }
+}
+
+function main() {
+  const checkout = process.argv[2]
+  if (!checkout) {
+    fail(
+      'usage: node scripts/sync-bng-service-template.mjs <bng-metric-template checkout>'
+    )
+  }
   console.log(
-    `Wrote the GeoPackage specification of ${tables.length} tables, the reference lists and the allowed values to ${OUT_DIR}`
+    `Reading the BNG Service template at ${path.resolve(checkout, TEMPLATE_DIR)}`
+  )
+  let synced
+  try {
+    synced = syncTemplate(checkout)
+  } catch (error) {
+    fail(error.message)
+  }
+  console.log(
+    `Wrote the GeoPackage specification of ${synced.tables} tables, the reference lists and the allowed values to ${OUT_DIR}`
   )
 }
 

@@ -387,12 +387,12 @@ description of the template the library holds: `TEMPLATE_SCHEMA` (each
 table's columns, fid and geometry aside), `TEMPLATE_DROP_DOWNS` and the
 format and version in `TEMPLATE_SOURCE` are read from it.
 `allowed-values.json` holds every value that each drop-down or filled-in
-column offers, in this template and the Natural England template together
-(`TEMPLATE_ALLOWED_VALUES`): the service refuses an uploaded value that none
-of them offers. `source.json` names the template commit. When the template
-changes, run `npm run sync:template -- ../bng-metric-template` and review the
-diff. With `BNG_METRIC_TEMPLATE` pointing at a checkout, the tests also
-compare the copy with the template's own GeoPackage.
+column offers in this template (`TEMPLATE_ALLOWED_VALUES`): the service
+refuses an uploaded value that the column's lists do not offer.
+`source.json` names the template commit. When the template changes, run
+`npm run sync:template -- ../bng-metric-template` and review the diff. With
+`BNG_METRIC_TEMPLATE` pointing at a checkout, the tests also compare the copy
+with the template's own GeoPackage.
 
 ### Statutory metric
 

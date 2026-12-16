@@ -169,9 +169,8 @@ export function templateDropDowns(spec) {
 export const TEMPLATE_DROP_DOWNS = Object.freeze(templateDropDowns(GPKG_SPEC))
 
 /**
- * column → every value that a drop-down or filled-in column offers, in this
- * template or the Natural England template, as each list spells it (with or
- * without a list number).
+ * column → every value that a drop-down or filled-in column offers in this
+ * template, as its lists spell it.
  */
 export const TEMPLATE_ALLOWED_VALUES = Object.freeze(
   readJson('allowed-values.json')

@@ -42,7 +42,8 @@ const METRIC_UNKNOWN = 'unknown'
 
 // Only the sheets the readers use are parsed; the metric has 43, and
 // parsing every one of them takes several times as long. SheetNames still
-// lists them all, so the version check is unchanged.
+// lists them all, so the version check is unchanged. SheetJS writes to the
+// options it is given, so each call gets a copy.
 const READ_SHEETS = Object.values(SHEETS)
 const READ_OPTIONS = { cellDates: true, cellNF: false, sheets: READ_SHEETS }
 
@@ -67,7 +68,7 @@ export function detectMetricVersion(workbook) {
  * for driving the GeoPackage generator.
  */
 export function readMetricWorkbook(filePath) {
-  const workbook = XLSX.readFile(filePath, READ_OPTIONS)
+  const workbook = XLSX.readFile(filePath, { ...READ_OPTIONS })
   return normaliseWorkbook(workbook, filePath)
 }
 

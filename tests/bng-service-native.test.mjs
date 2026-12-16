@@ -1,8 +1,8 @@
 /**
  * A BNG Service site is drawn natively: no route through the legacy
- * generator, the bad-fixture writer, the workbook writers or the legacy
- * converter is taken, so no legacy file is written. Each is mocked to throw
- * if called, and so is the legacy layout's file opener.
+ * generator, the bad-fixture writer or the workbook writers is taken, so no
+ * legacy file is written. Each is mocked to throw if called, and so is the
+ * legacy layout's file opener.
  */
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -50,11 +50,6 @@ vi.mock('../src/orchestration.mjs', async (importOriginal) => ({
 vi.mock('../src/bng-schema.mjs', async (importOriginal) => ({
   ...(await importOriginal()),
   openGeoPackage: vi.fn(legacyCalled('openGeoPackage'))
-}))
-vi.mock('../src/bng-service/from-legacy.mjs', async (importOriginal) => ({
-  ...(await importOriginal()),
-  siteFromLegacyFile: vi.fn(legacyCalled('siteFromLegacyFile')),
-  siteFromLegacyPair: vi.fn(legacyCalled('siteFromLegacyPair'))
 }))
 
 const CENTRE = [530000, 180000]

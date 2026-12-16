@@ -1,8 +1,12 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { SHEETS } from '../src/workbook/metric-workbook-helpers.mjs'
 import { readZip, writeZip } from '../src/workbook-writer/xlsx-zip.mjs'
 import {
+  readMetricWorkbook,
   readMetricWorkbookFromBuffer,
   trimToUsedRange
 } from '../src/workbook/metric-workbook.mjs'
@@ -20,8 +24,11 @@ const SIGNIFICANCE =
 // B-1 is the third sheet the test workbook appends.
 const HEDGE_SHEET_PART = 'xl/worksheets/sheet3.xml'
 
-// A metric workbook with one lost habitat and one hedgerow. B-1 starts at
-// column B, as it does in the metric. With hedgeRange, B-1 declares that
+// A sheet of the metric that no reader uses.
+const UNUSED_SHEET = 'Headline Results'
+
+// A metric workbook with one lost habitat and one hedgerow, and a sheet no
+// reader uses. B-1 starts at column B, as it does in the metric. With hedgeRange, B-1 declares that
 // range, as a workbook Excel saved does. The range is written into the saved
 // sheet's XML: SheetJS would walk every cell of it to write the file.
 function metricWorkbookBuffer({ hedgeRange } = {}) {
@@ -56,6 +63,11 @@ function metricWorkbookBuffer({ hedgeRange } = {}) {
     { origin: 'B1' }
   )
   XLSX.utils.book_append_sheet(workbook, hedges, SHEETS.hedgesBaseline)
+  XLSX.utils.book_append_sheet(
+    workbook,
+    XLSX.utils.aoa_to_sheet([['Total net unit change']]),
+    UNUSED_SHEET
+  )
   const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' })
   if (!hedgeRange) {
     return buffer
@@ -122,52 +134,95 @@ describe('trimToUsedRange', () => {
   })
 })
 
-describe('readMetricWorkbookFromBuffer — sheets saved with a wide range', () => {
-  afterEach(() => {
-    vi.restoreAllMocks()
-  })
+const tempDir = mkdtempSync(path.join(tmpdir(), 'metric-workbook-ranges-'))
 
-  it('saves the wide range in the test workbook', () => {
-    const workbook = XLSX.read(
-      metricWorkbookBuffer({ hedgeRange: EXCEL_HEDGE_RANGE }),
-      { type: 'buffer' }
-    )
-
-    expect(workbook.Sheets[SHEETS.hedgesBaseline]['!ref']).toBe(
-      EXCEL_HEDGE_RANGE
-    )
-  })
-
-  it('reads the same rows as from a sheet whose range fits its data', () => {
-    const wide = readMetricWorkbookFromBuffer(
-      metricWorkbookBuffer({ hedgeRange: EXCEL_HEDGE_RANGE })
-    )
-    const fitted = readMetricWorkbookFromBuffer(metricWorkbookBuffer())
-
-    expect(wide).toEqual(fitted)
-    expect(wide.hedgerows.baseline).toHaveLength(1)
-    expect(wide.hedgerows.baseline[0]).toMatchObject({
-      ref: '1',
-      type: 'Native hedgerow',
-      lengthKm: 0.1
-    })
-  })
-
-  it('trims the range before it reads the rows', () => {
-    // The range each sheet has when its rows are read. Recorded at the call,
-    // because the sheet object can change afterwards.
-    const rangesRead = []
-    const sheetToJson = XLSX.utils.sheet_to_json
-    vi.spyOn(XLSX.utils, 'sheet_to_json').mockImplementation((ws, opts) => {
-      rangesRead.push(ws['!ref'])
-      return sheetToJson(ws, opts)
-    })
-
-    readMetricWorkbookFromBuffer(
-      metricWorkbookBuffer({ hedgeRange: EXCEL_HEDGE_RANGE })
-    )
-
-    expect(rangesRead).toContain('B1:G3')
-    expect(rangesRead).not.toContain(EXCEL_HEDGE_RANGE)
-  })
+afterAll(() => {
+  rmSync(tempDir, { recursive: true, force: true })
 })
+
+// Both public readers, each with the SheetJS function it parses the workbook
+// with.
+const READERS = [
+  {
+    name: 'readMetricWorkbookFromBuffer',
+    parse: 'read',
+    read: (buffer) => readMetricWorkbookFromBuffer(buffer)
+  },
+  {
+    name: 'readMetricWorkbook',
+    parse: 'readFile',
+    read: (buffer) => {
+      const file = path.join(tempDir, 'metric.xlsx')
+      writeFileSync(file, buffer)
+      return readMetricWorkbook(file)
+    }
+  }
+]
+
+it('saves the wide range and the unused sheet in the test workbook', () => {
+  const workbook = XLSX.read(
+    metricWorkbookBuffer({ hedgeRange: EXCEL_HEDGE_RANGE }),
+    { type: 'buffer' }
+  )
+
+  expect(workbook.Sheets[SHEETS.hedgesBaseline]['!ref']).toBe(EXCEL_HEDGE_RANGE)
+  expect(workbook.Sheets[UNUSED_SHEET]).toBeDefined()
+})
+
+describe.each(READERS)(
+  '$name — a workbook saved by Excel',
+  ({ parse, read }) => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it('reads the same rows as from a sheet whose range fits its data', () => {
+      const wide = read(metricWorkbookBuffer({ hedgeRange: EXCEL_HEDGE_RANGE }))
+      const fitted = read(metricWorkbookBuffer())
+
+      expect(wide).toEqual(fitted)
+      expect(wide.hedgerows.baseline).toHaveLength(1)
+      expect(wide.hedgerows.baseline[0]).toMatchObject({
+        ref: '1',
+        type: 'Native hedgerow',
+        lengthKm: 0.1
+      })
+    })
+
+    it('trims the range before it reads the rows', () => {
+      // The range each sheet has when its rows are read. Recorded at the call,
+      // because the sheet object can change afterwards.
+      const rangesRead = []
+      const sheetToJson = XLSX.utils.sheet_to_json
+      vi.spyOn(XLSX.utils, 'sheet_to_json').mockImplementation((ws, opts) => {
+        rangesRead.push(ws['!ref'])
+        return sheetToJson(ws, opts)
+      })
+
+      read(metricWorkbookBuffer({ hedgeRange: EXCEL_HEDGE_RANGE }))
+
+      expect(rangesRead).toContain('B1:G3')
+      expect(rangesRead).not.toContain(EXCEL_HEDGE_RANGE)
+    })
+
+    it('parses only the sheets the readers use', () => {
+      const parsed = []
+      const parseWorkbook = XLSX[parse]
+      vi.spyOn(XLSX, parse).mockImplementation((...args) => {
+        const workbook = parseWorkbook(...args)
+        parsed.push(workbook)
+        return workbook
+      })
+
+      read(metricWorkbookBuffer())
+
+      expect(parsed).toHaveLength(1)
+      const [workbook] = parsed
+      expect(workbook.SheetNames).toContain(UNUSED_SHEET)
+      expect(workbook.Sheets[UNUSED_SHEET]).toBeUndefined()
+      expect(Object.values(SHEETS)).toEqual(
+        expect.arrayContaining(Object.keys(workbook.Sheets))
+      )
+    })
+  }
+)

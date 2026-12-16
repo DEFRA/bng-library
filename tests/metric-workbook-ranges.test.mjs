@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SHEETS } from '../src/workbook/metric-workbook-helpers.mjs'
 import { readZip, writeZip } from '../src/workbook-writer/xlsx-zip.mjs'
 import {
@@ -105,11 +105,15 @@ describe('trimToUsedRange', () => {
     expect(ws['!ref']).toBe('A1:B1')
   })
 
-  it('leaves a sheet with no cells or no range alone', () => {
+  it('shrinks a sheet with no cells to its start cell', () => {
     const empty = { '!ref': 'B1:XEZ366' }
-    trimToUsedRange(empty)
-    expect(empty['!ref']).toBe('B1')
 
+    trimToUsedRange(empty)
+
+    expect(empty['!ref']).toBe('B1')
+  })
+
+  it('leaves a sheet with no range alone', () => {
     const noRange = {}
     trimToUsedRange(noRange)
     expect(noRange).toEqual({})
@@ -119,6 +123,10 @@ describe('trimToUsedRange', () => {
 })
 
 describe('readMetricWorkbookFromBuffer — sheets saved with a wide range', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   it('saves the wide range in the test workbook', () => {
     const workbook = XLSX.read(
       metricWorkbookBuffer({ hedgeRange: EXCEL_HEDGE_RANGE }),
@@ -143,5 +151,23 @@ describe('readMetricWorkbookFromBuffer — sheets saved with a wide range', () =
       type: 'Native hedgerow',
       lengthKm: 0.1
     })
+  })
+
+  it('trims the range before it reads the rows', () => {
+    // The range each sheet has when its rows are read. Recorded at the call,
+    // because the sheet object can change afterwards.
+    const rangesRead = []
+    const sheetToJson = XLSX.utils.sheet_to_json
+    vi.spyOn(XLSX.utils, 'sheet_to_json').mockImplementation((ws, opts) => {
+      rangesRead.push(ws['!ref'])
+      return sheetToJson(ws, opts)
+    })
+
+    readMetricWorkbookFromBuffer(
+      metricWorkbookBuffer({ hedgeRange: EXCEL_HEDGE_RANGE })
+    )
+
+    expect(rangesRead).toContain('B1:G3')
+    expect(rangesRead).not.toContain(EXCEL_HEDGE_RANGE)
   })
 })

@@ -15,14 +15,12 @@ import {
   checkTemplateValues,
   generateBngServiceFromWorkbook,
   generateBngServiceSynthetic,
-  generateOne,
   generatePermutations,
   generateSyntheticGpkg,
   listFlaws,
   readVersionRecords,
   resolveFlawSelection,
-  setMode,
-  writeBngServiceFromLegacy
+  setMode
 } from '../index.mjs'
 import { wkbToGeoJSON } from '../src/gpkg-io/index.mjs'
 import { areaSquareMetres } from '../src/measure/index.mjs'
@@ -436,16 +434,10 @@ describe('AC3: every value is one the template offers', () => {
 })
 
 describe('AC4: lineage and removal', () => {
-  let legacyPath
   let out
   beforeAll(() => {
-    legacyPath = nextPath('legacy')
-    generateOne(legacyPath, CENTRE, { numParcels: 30, seed: 13 })
-    out = nextPath()
-    writeBngServiceFromLegacy({ legacyPath }, out, { seed: 13 })
+    out = synthetic({ numParcels: 30, seed: 13 }, { templateFeatures: false })
   })
-
-  const legacy = (table) => rows(legacyPath, table)
 
   it('names each kept feature’s baseline parent by Parent Ref, parent_uuid and parent_geom', () => {
     for (const type of HABITAT_TYPES) {
@@ -487,27 +479,61 @@ describe('AC4: lineage and removal', () => {
     }
   })
 
-  it('leaves a removed hedgerow, watercourse or tree out of the post-intervention table', () => {
-    for (const [legacyTable, type, refColumn] of [
-      ['Hedgerows', 'Hedgerows', 'Parcel Ref'],
-      ['Rivers', 'Watercourses', 'Parcel Ref'],
-      ['Urban Trees', 'Individual Trees', 'Tree Ref']
-    ]) {
-      const lost = legacy(legacyTable)
-        .filter((r) => r['Retention Category'] === 'Lost')
-        .map((r) => r[refColumn])
-      const kept = new Set(rows(out, PI(type)).map((r) => r['Habitat Ref']))
-      const baseline = new Set(
-        rows(out, BASELINE(type)).map((r) => r['Habitat Ref'])
+  describe('with each layer’s first row Lost and its second Retained', () => {
+    const pin = (...retentions) =>
+      retentions.map((retention) => ({ retention }))
+    let pinned
+    beforeAll(() => {
+      pinned = synthetic(
+        {
+          numParcels: 4,
+          numTrees: 2,
+          seed: 13,
+          attributeOverrides: {
+            habitats: pin('Lost', 'Retained'),
+            hedgerows: pin('Lost', 'Retained'),
+            rivers: pin('Lost', 'Retained'),
+            trees: pin('Lost', 'Retained')
+          }
+        },
+        { templateFeatures: false }
       )
-      for (const ref of lost) {
-        expect(kept.has(ref), `${type} ${ref}`).toBe(false)
-        expect(baseline.has(ref), `${type} ${ref}`).toBe(true)
+    })
+
+    const refs = (table) => rows(pinned, table).map((r) => r['Habitat Ref'])
+
+    it.each([
+      ['Hedgerows', 'HG001', 'HG002'],
+      ['Watercourses', 'R001', 'R002'],
+      ['Individual Trees', 'T001', 'T002']
+    ])(
+      'keeps a removed %s feature on the baseline table only',
+      (type, lost, retained) => {
+        expect(refs(BASELINE(type))).toEqual(
+          expect.arrayContaining([lost, retained])
+        )
+        expect(refs(PI(type))).not.toContain(lost)
+        expect(
+          rows(pinned, PI(type)).find((r) => r['Habitat Ref'] === retained)
+        ).toMatchObject({
+          'Retention Category': 'Retained',
+          'Parent Ref': retained
+        })
       }
-    }
-    expect(
-      legacy('Hedgerows').some((r) => r['Retention Category'] === 'Lost')
-    ).toBe(true)
+    )
+
+    it('makes a Lost area habitat a creation in its own place, linked to it', () => {
+      const [parent] = rows(pinned, BASELINE('Area Habitats'))
+      expect(parent['Habitat Ref']).toBe('H001')
+      const created = rows(pinned, PI('Area Habitats')).find(
+        (r) => r['Habitat Ref'] === 'H001'
+      )
+      expect(created).toMatchObject({
+        'Retention Category': 'Created',
+        'Parent Ref': 'H001',
+        parent_uuid: parent.feature_uuid
+      })
+    })
   })
 
   it('writes a created hedgerow, watercourse or tree with no parent and no baseline row', () => {
@@ -523,22 +549,6 @@ describe('AC4: lineage and removal', () => {
         Category: 'Newly Planted',
         'Baseline Strategic Significance': null,
         'Irreplaceable Habitat': 'No'
-      })
-    }
-  })
-
-  it('makes a legacy area "Lost" a creation in the parcel’s place', () => {
-    const lost = legacy('Habitats').filter(
-      (r) => r['Retention Category'] === 'Lost'
-    )
-    expect(lost.length).toBeGreaterThan(0)
-    const pi = new Map(
-      rows(out, PI('Area Habitats')).map((r) => [r['Habitat Ref'], r])
-    )
-    for (const row of lost) {
-      expect(pi.get(row['Parcel Ref'])).toMatchObject({
-        'Retention Category': 'Created',
-        'Parent Ref': row['Parcel Ref']
       })
     }
   })
@@ -559,7 +569,11 @@ describe('AC4: lineage and removal', () => {
       0
     )
     expect(piHa).toBeCloseTo(redlineHa, 9)
-    for (const row of rows(out, PI('Hedgerows'))) {
+    const linked = rows(out, PI('Hedgerows')).filter(
+      (r) => r.parent_uuid !== null
+    )
+    expect(linked.length).toBeGreaterThan(0)
+    for (const row of linked) {
       expect(row.Length).toBeGreaterThan(1)
       expect(row['Baseline Length']).toBeGreaterThanOrEqual(row.Length - 1e-9)
     }

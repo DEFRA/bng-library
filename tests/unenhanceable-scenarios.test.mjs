@@ -5,8 +5,8 @@
  * condition that can still improve, enhance no such baseline, so the service
  * nulls them rather than refusing the file.
  *
- * Checked against the generated GeoPackages, in every format a scenario is
- * drawn in, rather than against the catalogue's overrides: a generator that
+ * Checked against the generated BNG Service GeoPackages, rather than
+ * against the catalogue's overrides: a generator that
  * drops or rewrites a subject (as the BNG Service one writes an Enhanced tree
  * in Good condition as Retained) fails here, where a snapshot update would let
  * it through.
@@ -32,7 +32,8 @@ import { workbookRowsFromGeoPackage } from '../src/workbook-writer/gpkg-rows.mjs
 const PURPOSE = 'invalid-interventions'
 // The committed corpus's seed.
 const SEED = 1
-const FORMATS = ['legacy', 'bng-service']
+// A metric workbook is derived only from a BNG Service template file.
+const FORMAT = 'bng-service'
 const GENERATE_TIMEOUT_MS = 60_000
 
 /** Each workbook module's sheets, and the enhancement rules it is held to. */
@@ -51,16 +52,15 @@ const MODULES = Object.freeze({
   }
 })
 
-/** The scenarios the service refuses, and the rule each subject breaks. */
+/**
+ * The scenarios the service refuses, and the rule each subject breaks.
+ * invalid-tree-good-enhanced is not here: the BNG Service format cannot draw
+ * it (see below), and the legacy golden snapshot pins its subject.
+ */
 const REFUSED = [
   [
     'invalid-area-medium-good-enhanced',
     'H001',
-    UNENHANCEABLE_BASELINE.MEDIUM_AREA_GOOD
-  ],
-  [
-    'invalid-tree-good-enhanced',
-    'T001',
     UNENHANCEABLE_BASELINE.MEDIUM_AREA_GOOD
   ],
   [
@@ -92,25 +92,21 @@ const NULLED = [
 ]
 
 let dir
-/** @type {Record<string, Record<string, object>>} rows by format, then scenario */
-const rowsByFormat = {}
+/** @type {Record<string, object>} workbook rows by scenario */
+const rowsById = {}
 
 beforeAll(() => {
   setMode('silent')
   dir = mkdtempSync(path.join(tmpdir(), 'bng-unenhanceable-'))
-  for (const format of FORMATS) {
-    rowsByFormat[format] = {}
-    const { scenarios } = generatePermutations({
-      seed: SEED,
-      only: PURPOSE,
-      format
-    })
-    for (const s of scenarios) {
-      const file = path.join(dir, `${format}-${s.id}.gpkg`)
-      const { buffer } = s.geoPackage ?? s.postIntervention
-      writeFileSync(file, buffer)
-      rowsByFormat[format][s.id] = workbookRowsFromGeoPackage(file).rows
-    }
+  const { scenarios } = generatePermutations({
+    seed: SEED,
+    only: PURPOSE,
+    format: FORMAT
+  })
+  for (const s of scenarios) {
+    const file = path.join(dir, `${s.id}.gpkg`)
+    writeFileSync(file, s.geoPackage.buffer)
+    rowsById[s.id] = workbookRowsFromGeoPackage(file).rows
   }
 }, GENERATE_TIMEOUT_MS)
 
@@ -153,15 +149,6 @@ function scenario(id) {
   return SCENARIOS.find((s) => s.id === id)
 }
 
-/** [format, id, ...rest] for each format a scenario is drawn in. */
-function inEachFormat(cases) {
-  return FORMATS.flatMap((format) =>
-    cases
-      .filter(([id]) => scenarioInFormat(scenario(id), format))
-      .map((c) => [format, ...c])
-  )
-}
-
 describe('the BMD-1182 scenarios', () => {
   it('are all in the catalogue', () => {
     for (const [id] of REFUSED) {
@@ -169,40 +156,35 @@ describe('the BMD-1182 scenarios', () => {
     }
   })
 
-  it.each(inEachFormat(REFUSED))(
-    '%s %s: only %s is enhanced from a baseline the service cannot enhance (%s)',
-    (format, id, ref, rule) => {
-      const refused = enhancements(rowsByFormat[format][id]).filter(
-        (e) => e.rule
-      )
+  it.each(REFUSED)(
+    '%s: only %s is enhanced from a baseline the service cannot enhance (%s)',
+    (id, ref, rule) => {
+      const refused = enhancements(rowsById[id]).filter((e) => e.rule)
       expect(refused.map((e) => [e.ref, e.rule])).toEqual([[ref, rule]])
       expect(scenario(id).subject.ref).toBe(ref)
     }
   )
 
-  it.each(FORMATS)(
-    '%s invalid-area-medium-good-enhanced: H002 beside it is a valid enhancement',
-    (format) => {
-      const h002 = enhancements(
-        rowsByFormat[format]['invalid-area-medium-good-enhanced']
-      ).find((e) => e.ref === 'H002')
-      expect(h002.rule).toBeNull()
-      expect(
-        checkEnhancement(h002.kind, h002.baseline, h002.proposed).valid
-      ).toBe(true)
-    }
-  )
+  it('invalid-area-medium-good-enhanced: H002 beside it is a valid enhancement', () => {
+    const h002 = enhancements(
+      rowsById['invalid-area-medium-good-enhanced']
+    ).find((e) => e.ref === 'H002')
+    expect(h002.rule).toBeNull()
+    expect(
+      checkEnhancement(h002.kind, h002.baseline, h002.proposed).valid
+    ).toBe(true)
+  })
 
   it('leave the tree out of the BNG Service format, which cannot draw it', () => {
     expect(
-      scenarioInFormat(scenario('invalid-tree-good-enhanced'), 'bng-service')
+      scenarioInFormat(scenario('invalid-tree-good-enhanced'), FORMAT)
     ).toBe(false)
   })
 
-  it.each(inEachFormat(NULLED.map((id) => [id])))(
-    '%s %s: enhances no baseline the service cannot enhance, only invalidly',
-    (format, id) => {
-      const found = enhancements(rowsByFormat[format][id])
+  it.each(NULLED)(
+    '%s: enhances no baseline the service cannot enhance, only invalidly',
+    (id) => {
+      const found = enhancements(rowsById[id])
       const subject = found.find((e) => e.ref === scenario(id).subject.ref)
       expect(found.filter((e) => e.rule)).toEqual([])
       expect(

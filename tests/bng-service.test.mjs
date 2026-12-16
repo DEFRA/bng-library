@@ -479,14 +479,61 @@ describe('AC4: lineage and removal', () => {
     }
   })
 
-  it('leaves a removed hedgerow out of the post-intervention table', () => {
-    const parents = new Set(
-      rows(out, PI('Hedgerows')).map((r) => r['Parent Ref'])
+  describe('with each layer’s first row Lost and its second Retained', () => {
+    const pin = (...retentions) =>
+      retentions.map((retention) => ({ retention }))
+    let pinned
+    beforeAll(() => {
+      pinned = synthetic(
+        {
+          numParcels: 4,
+          numTrees: 2,
+          seed: 13,
+          attributeOverrides: {
+            habitats: pin('Lost', 'Retained'),
+            hedgerows: pin('Lost', 'Retained'),
+            rivers: pin('Lost', 'Retained'),
+            trees: pin('Lost', 'Retained')
+          }
+        },
+        { templateFeatures: false }
+      )
+    })
+
+    const refs = (table) => rows(pinned, table).map((r) => r['Habitat Ref'])
+
+    it.each([
+      ['Hedgerows', 'HG001', 'HG002'],
+      ['Watercourses', 'R001', 'R002'],
+      ['Individual Trees', 'T001', 'T002']
+    ])(
+      'keeps a removed %s feature on the baseline table only',
+      (type, lost, retained) => {
+        expect(refs(BASELINE(type))).toEqual(
+          expect.arrayContaining([lost, retained])
+        )
+        expect(refs(PI(type))).not.toContain(lost)
+        expect(
+          rows(pinned, PI(type)).find((r) => r['Habitat Ref'] === retained)
+        ).toMatchObject({
+          'Retention Category': 'Retained',
+          'Parent Ref': retained
+        })
+      }
     )
-    const removed = rows(out, BASELINE('Hedgerows')).filter(
-      (r) => !parents.has(r['Habitat Ref'])
-    )
-    expect(removed.length).toBeGreaterThan(0)
+
+    it('makes a Lost area habitat a creation in its own place, linked to it', () => {
+      const [parent] = rows(pinned, BASELINE('Area Habitats'))
+      expect(parent['Habitat Ref']).toBe('H001')
+      const created = rows(pinned, PI('Area Habitats')).find(
+        (r) => r['Habitat Ref'] === 'H001'
+      )
+      expect(created).toMatchObject({
+        'Retention Category': 'Created',
+        'Parent Ref': 'H001',
+        parent_uuid: parent.feature_uuid
+      })
+    })
   })
 
   it('writes a created hedgerow, watercourse or tree with no parent and no baseline row', () => {

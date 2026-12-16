@@ -137,8 +137,38 @@ function reportSite(site, outPath, stage) {
 
 /**
  * Give a site what only the new template records, apply the format's own
- * flaws, and write it as one BNG Service template file. Options as for
- * `generateBngServiceSynthetic`, all resolved.
+ * flaws, and write it as one BNG Service template file. The callers resolve
+ * every option first.
+ *
+ * @param {object} site  the drawn site
+ * @param {string} outPath
+ * @param {object} chooser  the seeded source of choices (`createChooser`)
+ * @param {object} options
+ * @param {string} options.stage  'baseline' leaves the post-intervention
+ *   tables empty; 'post-intervention' writes both stages
+ * @param {string} options.templateVersion  the version the record names
+ * @param {object} [options.overrides]  the checked row overrides
+ *   (`normaliseOverrides`); the template-only fields (`irreplaceable`,
+ *   `comment`, `postInterventionComment`) are applied here
+ * @param {boolean} [options.comments]  add surveyor comments
+ * @param {{ count: number, rows?: object[] }} [options.verticalHabitats]
+ * @param {boolean} [options.worseHabitats]  record habitats that get worse
+ *   (see `addWorseHabitats`)
+ * @param {Record<string, number>} [options.worseHabitatCounts]  how many of
+ *   each kind of habitat that gets worse to draw, by kind (WORSE_KINDS)
+ * @param {boolean} [options.siteChanges]  add the template features' site
+ *   changes (see `addSiteChanges`)
+ * @param {object} [options.scenarioChanges]  only the changes a scenario
+ *   names (see `addScenarioChanges`)
+ * @param {Set<string>} [options.emptyLayers]  layers an empty-layer flaw
+ *   leaves with no rows, which gain no habitat that gets worse
+ * @param {string[]} [options.lineageFlaws]
+ * @param {string[]} [options.degradeFlaws]  each breaks one habitat that
+ *   gets worse, so the site needs `worseHabitats`
+ * @param {string[]} [options.versionFlaws]
+ * @param {string[]} [options.changeFlaws]
+ * @param {string[]} [options.replaceableLayers]  layers whose features are
+ *   marked not irreplaceable
  */
 function finishSite(site, outPath, chooser, options) {
   const {

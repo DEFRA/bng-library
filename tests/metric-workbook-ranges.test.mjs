@@ -1,0 +1,147 @@
+import { createRequire } from 'node:module'
+import { describe, expect, it } from 'vitest'
+import { SHEETS } from '../src/workbook/metric-workbook-helpers.mjs'
+import { readZip, writeZip } from '../src/workbook-writer/xlsx-zip.mjs'
+import {
+  readMetricWorkbookFromBuffer,
+  trimToUsedRange
+} from '../src/workbook/metric-workbook.mjs'
+
+const require = createRequire(import.meta.url)
+const XLSX = require('xlsx')
+
+// The range Excel saves for B-1 in the Statutory Metric 1.1.1: 366 rows, out
+// to column XEZ (16,380 columns).
+const EXCEL_HEDGE_RANGE = 'B1:XEZ366'
+
+const SIGNIFICANCE =
+  'Area/compensation not in local strategy/ no local strategy'
+
+// B-1 is the third sheet the test workbook appends.
+const HEDGE_SHEET_PART = 'xl/worksheets/sheet3.xml'
+
+// A metric workbook with one lost habitat and one hedgerow. B-1 starts at
+// column B, as it does in the metric. With hedgeRange, B-1 declares that
+// range, as a workbook Excel saved does. The range is written into the saved
+// sheet's XML: SheetJS would walk every cell of it to write the file.
+function metricWorkbookBuffer({ hedgeRange } = {}) {
+  const workbook = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(
+    workbook,
+    XLSX.utils.aoa_to_sheet([
+      ['Ref', 'Broad Habitat', 'Habitat Type', 'Area (hectares)'],
+      [],
+      ['1', 'Urban', 'Artificial unvegetated, unsealed surface', 1]
+    ]),
+    SHEETS.habitatsBaseline
+  )
+  XLSX.utils.book_append_sheet(
+    workbook,
+    XLSX.utils.aoa_to_sheet([['Ref', 'Broad Habitat', 'Area (hectares)']]),
+    SHEETS.habitatsCreation
+  )
+  const hedges = XLSX.utils.aoa_to_sheet(
+    [
+      [
+        'Ref',
+        'Habitat type',
+        'Length (km)',
+        'Distinctiveness',
+        'Condition',
+        'Strategic significance'
+      ],
+      [],
+      ['1', 'Native hedgerow', 0.1, 'Low', 'Moderate', SIGNIFICANCE]
+    ],
+    { origin: 'B1' }
+  )
+  XLSX.utils.book_append_sheet(workbook, hedges, SHEETS.hedgesBaseline)
+  const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' })
+  if (!hedgeRange) {
+    return buffer
+  }
+  const zip = readZip(buffer)
+  const xml = zip.read(HEDGE_SHEET_PART).toString('utf8')
+  const widened = xml.replace(
+    /<dimension ref="[^"]*"\/>/,
+    `<dimension ref="${hedgeRange}"/>`
+  )
+  return writeZip(zip, new Map([[HEDGE_SHEET_PART, widened]]))
+}
+
+describe('trimToUsedRange', () => {
+  it('ends the range at the last row and column that hold a cell', () => {
+    const ws = XLSX.utils.aoa_to_sheet(
+      [
+        ['a', null, 'b'],
+        [null, 'c']
+      ],
+      {
+        origin: 'B2'
+      }
+    )
+    ws['!ref'] = 'B2:XEZ366'
+
+    trimToUsedRange(ws)
+
+    expect(ws['!ref']).toBe('B2:D3')
+  })
+
+  it('keeps the start, so row and column positions do not move', () => {
+    const ws = XLSX.utils.aoa_to_sheet([[null, null, 'x']], { origin: 'C3' })
+    ws['!ref'] = 'A1:XFD1048576'
+
+    trimToUsedRange(ws)
+
+    expect(ws['!ref']).toBe('A1:E3')
+  })
+
+  it('never makes a range larger', () => {
+    const ws = XLSX.utils.aoa_to_sheet([['a', 'b', 'c']])
+    ws['!ref'] = 'A1:B1'
+
+    trimToUsedRange(ws)
+
+    expect(ws['!ref']).toBe('A1:B1')
+  })
+
+  it('leaves a sheet with no cells or no range alone', () => {
+    const empty = { '!ref': 'B1:XEZ366' }
+    trimToUsedRange(empty)
+    expect(empty['!ref']).toBe('B1')
+
+    const noRange = {}
+    trimToUsedRange(noRange)
+    expect(noRange).toEqual({})
+
+    expect(() => trimToUsedRange(undefined)).not.toThrow()
+  })
+})
+
+describe('readMetricWorkbookFromBuffer — sheets saved with a wide range', () => {
+  it('saves the wide range in the test workbook', () => {
+    const workbook = XLSX.read(
+      metricWorkbookBuffer({ hedgeRange: EXCEL_HEDGE_RANGE }),
+      { type: 'buffer' }
+    )
+
+    expect(workbook.Sheets[SHEETS.hedgesBaseline]['!ref']).toBe(
+      EXCEL_HEDGE_RANGE
+    )
+  })
+
+  it('reads the same rows as from a sheet whose range fits its data', () => {
+    const wide = readMetricWorkbookFromBuffer(
+      metricWorkbookBuffer({ hedgeRange: EXCEL_HEDGE_RANGE })
+    )
+    const fitted = readMetricWorkbookFromBuffer(metricWorkbookBuffer())
+
+    expect(wide).toEqual(fitted)
+    expect(wide.hedgerows.baseline).toHaveLength(1)
+    expect(wide.hedgerows.baseline[0]).toMatchObject({
+      ref: '1',
+      type: 'Native hedgerow',
+      lengthKm: 0.1
+    })
+  })
+})

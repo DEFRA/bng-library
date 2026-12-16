@@ -40,6 +40,12 @@ import {
 const METRIC_V4 = '4.0'
 const METRIC_UNKNOWN = 'unknown'
 
+// Only the sheets the readers use are parsed; the metric has 43, and
+// parsing every one of them takes several times as long. SheetNames still
+// lists them all, so the version check is unchanged.
+const READ_SHEETS = Object.values(SHEETS)
+const READ_OPTIONS = { cellDates: true, cellNF: false, sheets: READ_SHEETS }
+
 /**
  * Detect which version of the metric template the workbook uses. Currently
  * we recognise v4 by the presence of the v4 sheet names; anything else is
@@ -61,7 +67,7 @@ export function detectMetricVersion(workbook) {
  * for driving the GeoPackage generator.
  */
 export function readMetricWorkbook(filePath) {
-  const workbook = XLSX.readFile(filePath, { cellDates: true, cellNF: false })
+  const workbook = XLSX.readFile(filePath, READ_OPTIONS)
   return normaliseWorkbook(workbook, filePath)
 }
 
@@ -70,12 +76,39 @@ export function readMetricWorkbook(filePath) {
  * web form path so the workbook never has to touch disk.
  */
 export function readMetricWorkbookFromBuffer(buffer, sourceLabel = '<buffer>') {
-  const workbook = XLSX.read(buffer, {
-    type: 'buffer',
-    cellDates: true,
-    cellNF: false
-  })
+  const workbook = XLSX.read(buffer, { ...READ_OPTIONS, type: 'buffer' })
   return normaliseWorkbook(workbook, sourceLabel)
+}
+
+/**
+ * Shrink a sheet's declared range to the cells it holds, keeping its start.
+ *
+ * A workbook saved by Excel can declare a range far wider than its data: in
+ * the Statutory Metric 1.1.1, B-1, B-3, C-1 and C-3 reach column XEZ or
+ * beyond, about 16,000 columns. `sheet_to_json` with `defval` makes a cell
+ * for every column of that range, which took up to 4 seconds a sheet and made
+ * a 1.1.1 workbook take over 20 seconds to read. The start stays where it
+ * was, so the readers' row and column positions do not move.
+ */
+export function trimToUsedRange(ws) {
+  if (!ws?.['!ref']) {
+    return
+  }
+  const range = XLSX.utils.decode_range(ws['!ref'])
+  let lastRow = range.s.r
+  let lastCol = range.s.c
+  for (const key of Object.keys(ws)) {
+    if (!key.startsWith('!')) {
+      const { r, c } = XLSX.utils.decode_cell(key)
+      lastRow = Math.max(lastRow, r)
+      lastCol = Math.max(lastCol, c)
+    }
+  }
+  range.e = {
+    r: Math.min(range.e.r, lastRow),
+    c: Math.min(range.e.c, lastCol)
+  }
+  ws['!ref'] = XLSX.utils.encode_range(range)
 }
 
 function normaliseWorkbook(workbook, sourceLabel) {
@@ -86,6 +119,10 @@ function normaliseWorkbook(workbook, sourceLabel) {
         "Expected sheets like 'A-1 On-Site Habitat Baseline'. " +
         'v3.x and other older layouts are not supported.'
     )
+  }
+
+  for (const name of READ_SHEETS) {
+    trimToUsedRange(workbook.Sheets[name])
   }
 
   const summary = { warnings: [], skipped: [] }

@@ -25,6 +25,7 @@ import {
 } from '../src/bng-service/site-changes.mjs'
 import { createChooser } from '../src/bng-service/random.mjs'
 import { workbookRowsFromBngService } from '../src/workbook-writer/index.mjs'
+import { templateRows } from './template-rows.mjs'
 
 const SQ_M_PER_HECTARE = 10_000
 const POST_INTERVENTION_TABLES = [
@@ -67,7 +68,7 @@ function site(name, options) {
 function rows(file, table) {
   const db = new Database(file, { readonly: true })
   try {
-    return db.prepare(`SELECT * FROM "${table}"`).all()
+    return templateRows(db, table)
   } finally {
     db.close()
   }

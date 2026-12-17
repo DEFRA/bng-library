@@ -55,7 +55,7 @@ describe('generateFromWorkbookBuffer in the BNG Service format', () => {
     expect(checkTemplateValues(out)).toEqual([])
     const db = new Database(out, { readonly: true })
     expect(readVersionRecords(db)).toEqual([
-      { format: 'bng-service', version: '1.0' }
+      { format: 'bng-service', version: '1.1' }
     ])
     expect(
       db

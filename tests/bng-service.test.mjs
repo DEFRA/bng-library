@@ -37,11 +37,12 @@ import {
 } from '../src/bng-service/template-features.mjs'
 import { listIndex } from '../src/bng-service/reference.mjs'
 import { createChooser, uuidV5 } from '../src/bng-service/random.mjs'
+import { templateRows } from './template-rows.mjs'
 
 const CENTRE = [530000, 180000]
 const SQ_M_PER_HECTARE = 10_000
 const RECORD_URI = 'tag:defra.gov.uk,2026:bng-metric/gpkg-format'
-const RECORD_1_0 = '{"format": "bng-service", "version": "1.0"}'
+const RECORD_1_1 = '{"format": "bng-service", "version": "1.1"}'
 const HABITAT_TYPES = [
   'Area Habitats',
   'Vertical Area Habitats',
@@ -91,10 +92,7 @@ function withDb(file, fn) {
   }
 }
 
-const rows = (file, table) =>
-  withDb(file, (db) =>
-    db.prepare(`SELECT * FROM "${table}" ORDER BY fid`).all()
-  )
+const rows = (file, table) => withDb(file, (db) => templateRows(db, table))
 
 function userTables(db) {
   return db
@@ -276,7 +274,7 @@ describe('AC1: a synthetic site in the new format', () => {
           md_scope: 'dataset',
           md_standard_uri: RECORD_URI,
           mime_type: 'application/json',
-          metadata: RECORD_1_0
+          metadata: RECORD_1_1
         }
       ])
       expect(
@@ -301,7 +299,7 @@ describe('AC1: a synthetic site in the new format', () => {
         }
       ])
       expect(readVersionRecords(db)).toEqual([
-        { format: 'bng-service', version: '1.0' }
+        { format: 'bng-service', version: '1.1' }
       ])
     })
   })
@@ -546,10 +544,11 @@ describe('AC4: lineage and removal', () => {
         'Parent Ref': null,
         parent_uuid: null,
         parent_geom: null,
-        Category: 'Newly Planted',
-        'Baseline Strategic Significance': null,
-        'Irreplaceable Habitat': 'No'
+        Category: 'Newly Planted'
       })
+      // Its row holds no baseline columns (BMD-1255).
+      expect(row).not.toHaveProperty('Baseline Strategic Significance')
+      expect(row).not.toHaveProperty('Irreplaceable Habitat')
     }
   })
 
@@ -1404,8 +1403,8 @@ describe('AC6: flaws in the new format', () => {
     [
       'version-record-duplicated',
       [
-        { format: 'bng-service', version: '1.0' },
-        { format: 'bng-service', version: '1.0' }
+        { format: 'bng-service', version: '1.1' },
+        { format: 'bng-service', version: '1.1' }
       ],
       'TEMPLATE_VERSION_DUPLICATED'
     ],

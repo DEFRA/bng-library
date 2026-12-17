@@ -3,3 +3,5 @@ node_modules
 coverage
 # Copied from the bng-metric-template repo by `npm run sync:template`; never edited by hand
 src/bng-service/template
+# Earlier template versions' specifications, frozen as that repo published them
+src/bng-service/template-versions

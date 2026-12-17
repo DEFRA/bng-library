@@ -26,6 +26,7 @@ import {
 } from '../src/workbook-writer/index.mjs'
 import { WORSE_HABITAT_COMMENT } from '../src/bng-service/template-features.mjs'
 import Database from 'better-sqlite3'
+import { templateRows } from './template-rows.mjs'
 
 let dir
 let file
@@ -48,7 +49,7 @@ afterAll(() => {
 function rows(table, where = '1') {
   const db = new Database(file, { readonly: true })
   try {
-    return db.prepare(`SELECT * FROM "${table}" WHERE ${where}`).all()
+    return templateRows(db, table, where)
   } finally {
     db.close()
   }
@@ -240,10 +241,11 @@ describe('the edge cases a user’s file can hold', () => {
   })
 
   it('counts the rest of a shorter Retained watercourse as lost', () => {
+    // Baseline Length is the parent's, not a column of the row (BMD-1255).
     const [short] = rows(
       WATERCOURSES,
-      `"Retention Category" = 'Retained' AND Length < "Baseline Length"`
-    )
+      `"Retention Category" = 'Retained'`
+    ).filter((r) => r.Length < r['Baseline Length'])
     const { rows: sheets } = workbookRowsFromBngService(file)
     const baseline = sheets.watercourseBaseline.find(
       (r) => r.reference === short['Parent Ref']
@@ -253,10 +255,11 @@ describe('the edge cases a user’s file can hold', () => {
   })
 
   it('retains a watercourse drawn with no line by its baseline length, and notes it', () => {
+    // Baseline Length is the parent's, not a column of the row (BMD-1255).
     const [short] = rows(
       WATERCOURSES,
-      `"Retention Category" = 'Retained' AND Length < "Baseline Length"`
-    )
+      `"Retention Category" = 'Retained'`
+    ).filter((r) => r.Length < r['Baseline Length'])
     const unmapped = edited(
       'no-retained-watercourse-line',
       `UPDATE "${WATERCOURSES}" SET geom = NULL

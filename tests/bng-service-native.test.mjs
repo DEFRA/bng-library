@@ -23,6 +23,7 @@ import {
   setMode
 } from '../index.mjs'
 import { normaliseOverrides } from '../src/bng-service/native/overrides.mjs'
+import { templateRows } from './template-rows.mjs'
 
 const { legacyCalled } = vi.hoisted(() => ({
   legacyCalled: (name) => () => {
@@ -305,10 +306,12 @@ describe("a tree planted in a felled one's place", () => {
       'Parent Ref': 'T001',
       parent_uuid: felled.feature_uuid,
       'Retention Category': 'Created',
-      Category: 'Newly Planted',
-      'Baseline Tree Size': 'N/A',
-      'Baseline Condition': 'N/A'
+      Category: 'Newly Planted'
     })
+    // A post-intervention row holds no baseline values (BMD-1255), and a
+    // Newly Planted tree takes none from the felled tree it replaces.
+    expect(planted).not.toHaveProperty('Baseline Tree Size')
+    expect(planted).not.toHaveProperty('Irreplaceable Habitat')
     expect(planted.geom.equals(felled.geom)).toBe(true)
     expect(
       post.find((row) => row['Habitat Ref'] === 'T003')['Parent Ref']
@@ -394,11 +397,11 @@ describe('a tree recorded as lost and created again in a lower condition', () =>
     let created
     try {
       lost = db.prepare('SELECT * FROM "Individual Trees Baseline"').get()
-      created = db
-        .prepare(
-          `SELECT * FROM "Individual Trees Post-Intervention" WHERE "Habitat Ref" = 'T001'`
-        )
-        .get()
+      ;[created] = templateRows(
+        db,
+        'Individual Trees Post-Intervention',
+        `"Habitat Ref" = 'T001'`
+      )
     } finally {
       db.close()
     }
@@ -456,11 +459,11 @@ describe('a tree recorded as lost and created again in a lower condition', () =>
     let created
     try {
       lost = db.prepare('SELECT * FROM "Individual Trees Baseline"').get()
-      created = db
-        .prepare(
-          `SELECT * FROM "Individual Trees Post-Intervention" WHERE "Habitat Ref" = 'T001'`
-        )
-        .get()
+      ;[created] = templateRows(
+        db,
+        'Individual Trees Post-Intervention',
+        `"Habitat Ref" = 'T001'`
+      )
     } finally {
       db.close()
     }

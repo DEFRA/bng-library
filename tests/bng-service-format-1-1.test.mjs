@@ -17,7 +17,8 @@ import {
 } from '../src/bng-service/parent-baseline.mjs'
 import {
   TEMPLATE_VERSIONS,
-  templateSchema
+  templateSchema,
+  TEMPLATE_ALLOWED_VALUES
 } from '../src/bng-service/reference.mjs'
 import { LAYERS } from '../src/bng-service/schema.mjs'
 
@@ -225,5 +226,16 @@ describe('withParentBaseline', () => {
       'Irreplaceable Habitat': 'No',
       'Baseline Length': 42.5
     })
+  })
+})
+
+describe('the values a column may hold, in either version', () => {
+  it('keeps a value only a version 1.0 file holds, such as a new hedge typed "To be created"', () => {
+    expect(TEMPLATE_ALLOWED_VALUES['Baseline Hedge Type']).toContain(
+      'To be created'
+    )
+    expect(TEMPLATE_ALLOWED_VALUES['Baseline River Type']).toContain(
+      'To be created'
+    )
   })
 })

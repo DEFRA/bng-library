@@ -247,12 +247,31 @@ export function templateDropDownsOf(version = TEMPLATE_SOURCE.version) {
 }
 
 /**
- * column → every value that a drop-down or filled-in column offers in this
- * template, as its lists spell it.
+ * column → every value that a drop-down or filled-in column offers in any
+ * template version the library reads, as its lists spell it. A file of an
+ * earlier version can hold a value the current template no longer offers,
+ * such as "To be created" in the Baseline Hedge Type of a version 1.0
+ * post-intervention row, so the lists of every version are joined. Each
+ * version's own drop-downs (templateDropDownsOf) hold its finer rules.
  */
 export const TEMPLATE_ALLOWED_VALUES = Object.freeze(
-  readJson('allowed-values.json')
+  joinAllowedValues([
+    ...EARLIER_VERSIONS.map((version) =>
+      readJson('allowed-values.json', new URL(`${version}/`, VERSIONS_DIR))
+    ),
+    readJson('allowed-values.json')
+  ])
 )
+
+function joinAllowedValues(lists) {
+  const joined = {}
+  for (const list of lists) {
+    for (const [column, values] of Object.entries(list)) {
+      joined[column] = [...new Set([...(joined[column] ?? []), ...values])]
+    }
+  }
+  return joined
+}
 
 const BOM = '﻿'
 

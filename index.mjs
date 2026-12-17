@@ -128,12 +128,24 @@ export {
 } from './src/bng-service/schema.mjs'
 export {
   GPKG_SPEC,
+  GPKG_SPECS,
   TEMPLATE_ALLOWED_VALUES,
   TEMPLATE_DROP_DOWNS,
   TEMPLATE_SCHEMA,
-  TEMPLATE_SOURCE
+  TEMPLATE_SCHEMAS,
+  TEMPLATE_SOURCE,
+  TEMPLATE_VERSIONS,
+  templateDropDownsOf,
+  templateSchema
 } from './src/bng-service/reference.mjs'
 export { checkTemplateValues } from './src/bng-service/check-values.mjs'
+// From template version 1.1 a post-intervention row takes its baseline
+// values from its parent (BMD-1255).
+export {
+  inheritedFromParent,
+  isInheritedColumn,
+  withParentBaseline
+} from './src/bng-service/parent-baseline.mjs'
 // `checkLineage` checks how each post-intervention feature names its parent,
 // reporting each problem by the lineage flaw that writes it.
 export {

@@ -146,7 +146,8 @@ function reportSite(site, outPath, stage) {
  * @param {object} options
  * @param {string} options.stage  'baseline' leaves the post-intervention
  *   tables empty; 'post-intervention' writes both stages
- * @param {string} options.templateVersion  the version the record names
+ * @param {string} options.templateVersion  the version the record names,
+ *   and whose tables are written when the library holds it
  * @param {object} [options.overrides]  the checked row overrides
  *   (`normaliseOverrides`); the template-only fields (`irreplaceable`,
  *   `comment`, `postInterventionComment`) are applied here
@@ -211,6 +212,7 @@ function finishSite(site, outPath, chooser, options) {
   withSeededClock(chooser.seeded, () =>
     writeSite(outPath, site, {
       stage,
+      templateVersion,
       versionRecords: versionRecordsFor(versionFlaws, templateVersion)
     })
   )
@@ -322,6 +324,7 @@ export function writeBngServiceSite(outPath, site, options) {
   withSeededClock(seeded, () =>
     writeSite(outPath, site, {
       stage,
+      templateVersion,
       versionRecords: versionRecordsFor([], templateVersion)
     })
   )

@@ -16,16 +16,31 @@
  * A port of the template repository's
  * `scale-test-nsip/generator/dropdown_check.py`, reading the copy of the
  * template's drop-downs and lists in `template/`.
+ *
+ * Each file is checked against the drop-downs of the template version it
+ * records (the current one when it records none the library holds). From
+ * version 1.1 a post-intervention row has no baseline columns
+ * (BMD-1255): its drop-downs still depend on the baseline values, which the
+ * row takes from its parent, so the check reads them there. A baseline value
+ * is checked on the baseline row only.
  */
 
 import Database from 'better-sqlite3'
 import { blankToNull, parseFilter } from './filter.mjs'
+import { isInheritedColumn, withParentBaseline } from './parent-baseline.mjs'
 import {
-  TEMPLATE_DROP_DOWNS,
-  TEMPLATE_SCHEMA,
+  TEMPLATE_VERSIONS,
   listIndex,
-  referenceList
+  referenceList,
+  templateDropDownsOf,
+  templateSchema
 } from './reference.mjs'
+import {
+  BASELINE,
+  CURRENT_TEMPLATE_VERSION,
+  POST_INTERVENTION,
+  readVersionRecords
+} from './schema.mjs'
 
 const EXAMPLES_PER_FIELD = 3
 const LOW = 'Low'
@@ -255,25 +270,99 @@ function dropDownCheck(dropDown, columnNames) {
   return allowedBy(referenceList(dropDown.list), dropDown.key, filter)
 }
 
-let cachedChecks = null
+const cachedChecks = new Map()
 
-/** table → [[field, allowed(row)]], for every column the check reads. */
-function buildChecks() {
-  if (cachedChecks) {
-    return cachedChecks
+/**
+ * The columns a filter can read on a row of the table: its own, and on a
+ * post-intervention table the baseline values it takes from its parent.
+ */
+function readableColumns(table) {
+  const names = new Set(table.columns.map((c) => c.name))
+  if (table.name.endsWith(POST_INTERVENTION)) {
+    const stem = table.name.slice(0, -POST_INTERVENTION.length)
+    const baseline = templateSchema(CURRENT_TEMPLATE_VERSION).tables.find(
+      (t) => t.name === `${stem}${BASELINE}`
+    )
+    for (const { name } of baseline?.columns ?? []) {
+      if (isInheritedColumn(name)) {
+        names.add(name)
+      }
+    }
   }
+  return names
+}
+
+/**
+ * table → [[field, allowed(row)]], for every column the check reads in one
+ * template version.
+ */
+function buildChecks(version) {
+  if (cachedChecks.has(version)) {
+    return cachedChecks.get(version)
+  }
+  const dropDowns = templateDropDownsOf(version)
   const checks = {}
-  for (const table of TEMPLATE_SCHEMA.tables) {
-    const names = new Set(table.columns.map((c) => c.name))
-    checks[table.name] = Object.entries(TEMPLATE_DROP_DOWNS[table.name] ?? {})
+  for (const table of templateSchema(version).tables) {
+    const names = readableColumns(table)
+    checks[table.name] = Object.entries(dropDowns[table.name] ?? {})
       .filter(([field]) => !RULE_FIELDS.has(field))
       .map(([field, dropDown]) => [field, dropDownCheck(dropDown, names)])
   }
   for (const [table, fields] of Object.entries(ruleChecks())) {
     checks[table] = [...(checks[table] ?? []), ...fields]
   }
-  cachedChecks = checks
+  cachedChecks.set(version, checks)
   return checks
+}
+
+/** The template version a file records, or the current one. */
+function versionOf(db) {
+  const records = readVersionRecords(db)
+  const version = records.length === 1 ? records[0].version : null
+  return TEMPLATE_VERSIONS.includes(version)
+    ? version
+    : CURRENT_TEMPLATE_VERSION
+}
+
+function columnsOf(db, table) {
+  return new Set(
+    db
+      .prepare(`SELECT name FROM pragma_table_info(?)`)
+      .all(table)
+      .map(({ name }) => name)
+  )
+}
+
+/**
+ * Each table's rows as the check reads them: a post-intervention row with
+ * the baseline values its table lacks taken from its parent.
+ */
+function tableRows(db, table) {
+  const rows = db.prepare(`SELECT * FROM "${table}"`).all()
+  if (!table.endsWith(POST_INTERVENTION)) {
+    return rows
+  }
+  const baseline = `${table.slice(0, -POST_INTERVENTION.length)}${BASELINE}`
+  if (!tableExists(db, baseline)) {
+    return rows
+  }
+  return withParentBaseline(
+    db.prepare(`SELECT * FROM "${baseline}"`).all(),
+    rows
+  )
+}
+
+/**
+ * The fields to check in a table: a value the table does not hold is the
+ * parent's, and is checked on the baseline row.
+ */
+function fieldsHeld(fields, table, columns) {
+  if (!table.endsWith(POST_INTERVENTION)) {
+    return fields
+  }
+  return fields.filter(
+    ([field]) => columns.has(field) || !isInheritedColumn(field)
+  )
 }
 
 function tableExists(db, table) {
@@ -299,11 +388,14 @@ export function checkTemplateValues(source) {
       : source
   try {
     const invalid = new Map()
-    for (const [table, fields] of Object.entries(buildChecks())) {
+    for (const [table, allFields] of Object.entries(
+      buildChecks(versionOf(db))
+    )) {
       if (!tableExists(db, table)) {
         continue
       }
-      for (const row of db.prepare(`SELECT * FROM "${table}"`).iterate()) {
+      const fields = fieldsHeld(allFields, table, columnsOf(db, table))
+      for (const row of tableRows(db, table)) {
         for (const [field, allowed] of fields) {
           const value = blankToNull(row[field])
           if (value === null && !RULE_FIELDS.has(field)) {

@@ -1,6 +1,6 @@
 {
   "format": "bng-service",
-  "templateVersion": "1.0",
+  "templateVersion": "1.1",
   "versionRecord": {
     "metadataTable": "gpkg_metadata",
     "mdScope": "dataset",
@@ -8,7 +8,7 @@
     "mimeType": "application/json",
     "metadata": {
       "format": "bng-service",
-      "version": "1.0"
+      "version": "1.1"
     },
     "reference": {
       "table": "gpkg_metadata_reference",
@@ -620,207 +620,6 @@
           "rule": null,
           "dropDown": null,
           "lineage": true
-        },
-        {
-          "name": "Baseline Broad Habitat Type",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": false,
-          "widget": "fixed list",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": null,
-          "rule": null,
-          "dropDown": {
-            "kind": "fixed list",
-            "blankOffered": true,
-            "values": [
-              {
-                "stored": "Coastal lagoons",
-                "shown": "Coastal lagoons"
-              },
-              {
-                "stored": "Coastal saltmarsh",
-                "shown": "Coastal saltmarsh"
-              },
-              {
-                "stored": "Cropland",
-                "shown": "Cropland"
-              },
-              {
-                "stored": "Grassland",
-                "shown": "Grassland"
-              },
-              {
-                "stored": "Heathland and shrub",
-                "shown": "Heathland and shrub"
-              },
-              {
-                "stored": "Intertidal sediment",
-                "shown": "Intertidal sediment"
-              },
-              {
-                "stored": "Lakes",
-                "shown": "Lakes"
-              },
-              {
-                "stored": "Rocky shore",
-                "shown": "Rocky shore"
-              },
-              {
-                "stored": "Sparsely vegetated land",
-                "shown": "Sparsely vegetated land"
-              },
-              {
-                "stored": "Urban",
-                "shown": "Urban"
-              },
-              {
-                "stored": "Watercourse footprint",
-                "shown": "Watercourse footprint"
-              },
-              {
-                "stored": "Wetland",
-                "shown": "Wetland"
-              },
-              {
-                "stored": "Woodland and forest",
-                "shown": "Woodland and forest"
-              }
-            ]
-          },
-          "lineage": false
-        },
-        {
-          "name": "Baseline Habitat Type",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": false,
-          "widget": "list",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": null,
-          "rule": null,
-          "dropDown": {
-            "kind": "list",
-            "list": "CSV References/Habitats/Habitat Options- pre.csv",
-            "storedColumn": "UKHAB",
-            "shownColumn": "UKHAB",
-            "filter": "\"ID\"=current_value('Baseline Broad Habitat Type')",
-            "dependsOn": [
-              "Baseline Broad Habitat Type"
-            ],
-            "blankOffered": true
-          },
-          "lineage": false
-        },
-        {
-          "name": "Baseline Distinctiveness",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": false,
-          "widget": "text",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": {
-            "expression": "if(\"Baseline Habitat Type\" IS NULL, NULL, with_variable('d', array_distinct(aggregate(layer:='Habitat_Distinctiveness__pre_665fc1e4_16f4_450d_ba55_50d267c6f34a', aggregate:='array_agg', expression:=\"Baseline Distinctivness\", filter:=\"Habitat\" = attribute(@parent, 'Baseline Habitat Type'))), if(array_length(@d) = 1, @d[0], NULL)))",
-            "value": null,
-            "appliedOnUpdate": true
-          },
-          "rule": null,
-          "dropDown": null,
-          "lineage": false
-        },
-        {
-          "name": "Baseline Condition",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": false,
-          "widget": "list",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": null,
-          "rule": null,
-          "dropDown": {
-            "kind": "list",
-            "list": "CSV References/Habitats/Habitat Condition.csv",
-            "storedColumn": "Label",
-            "shownColumn": "Condition",
-            "filter": "\"UKHAB\"=current_value('Baseline Habitat Type')",
-            "dependsOn": [
-              "Baseline Habitat Type"
-            ],
-            "blankOffered": true
-          },
-          "lineage": false
-        },
-        {
-          "name": "Baseline Strategic Significance",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": false,
-          "widget": "text",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": {
-            "expression": "if(\"Baseline Habitat Type\" IS NULL OR \"Baseline Habitat Type\" IN ('To be created', 'N/A'), NULL, 'Low')",
-            "value": null,
-            "appliedOnUpdate": true
-          },
-          "rule": null,
-          "dropDown": null,
-          "lineage": false
-        },
-        {
-          "name": "Irreplaceable Habitat",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": true,
-          "widget": "list",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": {
-            "expression": "with_variable('only', array_distinct(aggregate(layer:='Habitat_Irreplaceable_c125af9a_ec29_47a5_ad88_052f3e30f9b9', aggregate:='array_agg', expression:=\"Irreplaceable\", filter:=(\"UKHAB\"=attribute(@parent, 'Baseline Habitat Type')))), if(array_length(@only) = 1, @only[0], if(\"Irreplaceable Habitat\" IS NULL, NULL, if(coalesce(aggregate(layer:='Habitat_Irreplaceable_c125af9a_ec29_47a5_ad88_052f3e30f9b9', aggregate:='count', expression:=\"Irreplaceable\", filter:=(\"UKHAB\"=attribute(@parent, 'Baseline Habitat Type')) AND \"Irreplaceable\" = attribute(@parent, 'Irreplaceable Habitat')), 0) > 0, \"Irreplaceable Habitat\", NULL))))",
-            "value": null,
-            "appliedOnUpdate": true
-          },
-          "rule": null,
-          "dropDown": {
-            "kind": "list",
-            "list": "CSV References/Habitats/Habitat Irreplaceable.csv",
-            "storedColumn": "Irreplaceable",
-            "shownColumn": "Irreplaceable",
-            "filter": "\"UKHAB\"=current_value('Baseline Habitat Type')",
-            "dependsOn": [
-              "Baseline Habitat Type"
-            ],
-            "blankOffered": true
-          },
-          "lineage": false
         },
         {
           "name": "Retention Category",
@@ -1810,163 +1609,6 @@
           "lineage": true
         },
         {
-          "name": "Baseline Broad Habitat Type",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": false,
-          "widget": "fixed list",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": null,
-          "rule": null,
-          "dropDown": {
-            "kind": "fixed list",
-            "blankOffered": true,
-            "values": [
-              {
-                "stored": "Intertidal hard structures",
-                "shown": "Intertidal hard structures"
-              },
-              {
-                "stored": "Urban",
-                "shown": "Urban"
-              }
-            ]
-          },
-          "lineage": false
-        },
-        {
-          "name": "Baseline Habitat Type",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": false,
-          "widget": "list",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": null,
-          "rule": null,
-          "dropDown": {
-            "kind": "list",
-            "list": "CSV References/Vertical Area Habitats/Vertical Area Habitat Options- pre.csv",
-            "storedColumn": "UKHAB",
-            "shownColumn": "UKHAB",
-            "filter": "\"ID\"=current_value('Baseline Broad Habitat Type')",
-            "dependsOn": [
-              "Baseline Broad Habitat Type"
-            ],
-            "blankOffered": true
-          },
-          "lineage": false
-        },
-        {
-          "name": "Baseline Distinctiveness",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": false,
-          "widget": "text",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": {
-            "expression": "if(\"Baseline Habitat Type\" IS NULL, NULL, with_variable('d', array_distinct(aggregate(layer:='Vertical_Area_Habitat_Distinctiveness__pre_12790e04_5cf4_4d69_b6ed_02cd7144831b', aggregate:='array_agg', expression:=\"Baseline Distinctivness\", filter:=\"Habitat\" = attribute(@parent, 'Baseline Habitat Type'))), if(array_length(@d) = 1, @d[0], NULL)))",
-            "value": null,
-            "appliedOnUpdate": true
-          },
-          "rule": null,
-          "dropDown": null,
-          "lineage": false
-        },
-        {
-          "name": "Baseline Condition",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": false,
-          "widget": "list",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": null,
-          "rule": null,
-          "dropDown": {
-            "kind": "list",
-            "list": "CSV References/Vertical Area Habitats/Vertical Area Habitat Condition.csv",
-            "storedColumn": "Label",
-            "shownColumn": "Condition",
-            "filter": "\"UKHAB\"=current_value('Baseline Habitat Type')",
-            "dependsOn": [
-              "Baseline Habitat Type"
-            ],
-            "blankOffered": true
-          },
-          "lineage": false
-        },
-        {
-          "name": "Baseline Strategic Significance",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": false,
-          "widget": "text",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": {
-            "expression": "if(\"Baseline Habitat Type\" IS NULL OR \"Baseline Habitat Type\" IN ('To be created', 'N/A'), NULL, 'Low')",
-            "value": null,
-            "appliedOnUpdate": true
-          },
-          "rule": null,
-          "dropDown": null,
-          "lineage": false
-        },
-        {
-          "name": "Irreplaceable Habitat",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": true,
-          "widget": "list",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": {
-            "expression": "with_variable('only', array_distinct(aggregate(layer:='Habitat_Irreplaceable_c125af9a_ec29_47a5_ad88_052f3e30f9b9', aggregate:='array_agg', expression:=\"Irreplaceable\", filter:=(\"UKHAB\"=attribute(@parent, 'Baseline Habitat Type')))), if(array_length(@only) = 1, @only[0], if(\"Irreplaceable Habitat\" IS NULL, NULL, if(coalesce(aggregate(layer:='Habitat_Irreplaceable_c125af9a_ec29_47a5_ad88_052f3e30f9b9', aggregate:='count', expression:=\"Irreplaceable\", filter:=(\"UKHAB\"=attribute(@parent, 'Baseline Habitat Type')) AND \"Irreplaceable\" = attribute(@parent, 'Irreplaceable Habitat')), 0) > 0, \"Irreplaceable Habitat\", NULL))))",
-            "value": null,
-            "appliedOnUpdate": true
-          },
-          "rule": null,
-          "dropDown": {
-            "kind": "list",
-            "list": "CSV References/Habitats/Habitat Irreplaceable.csv",
-            "storedColumn": "Irreplaceable",
-            "shownColumn": "Irreplaceable",
-            "filter": "\"UKHAB\"=current_value('Baseline Habitat Type')",
-            "dependsOn": [
-              "Baseline Habitat Type"
-            ],
-            "blankOffered": true
-          },
-          "lineage": false
-        },
-        {
           "name": "Retention Category",
           "type": "TEXT(99)",
           "width": 99,
@@ -2940,174 +2582,6 @@
           "lineage": true
         },
         {
-          "name": "Baseline Hedge Type",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": false,
-          "widget": "fixed list",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": null,
-          "rule": null,
-          "dropDown": {
-            "kind": "fixed list",
-            "blankOffered": true,
-            "values": [
-              {
-                "stored": "Non-native and ornamental hedgerow",
-                "shown": "Non-native and ornamental hedgerow"
-              },
-              {
-                "stored": "Line of trees",
-                "shown": "Line of trees"
-              },
-              {
-                "stored": "Line of trees - associated with bank or ditch",
-                "shown": "Line of trees - associated with bank or ditch"
-              },
-              {
-                "stored": "Ecologically valuable line of trees",
-                "shown": "Ecologically valuable line of trees"
-              },
-              {
-                "stored": "Ecologically valuable line of trees - associated with bank or ditch",
-                "shown": "Ecologically valuable line of trees - associated with bank or ditch"
-              },
-              {
-                "stored": "Native hedgerow",
-                "shown": "Native hedgerow"
-              },
-              {
-                "stored": "Native hedgerow - associated with bank or ditch",
-                "shown": "Native hedgerow - associated with bank or ditch"
-              },
-              {
-                "stored": "Native hedgerow with trees",
-                "shown": "Native hedgerow with trees"
-              },
-              {
-                "stored": "Native hedgerow with trees - associated with bank or ditch",
-                "shown": "Native hedgerow with trees - associated with bank or ditch"
-              },
-              {
-                "stored": "Species-rich native hedgerow",
-                "shown": "Species-rich native hedgerow"
-              },
-              {
-                "stored": "Species-rich native hedgerow - associated with bank or ditch",
-                "shown": "Species-rich native hedgerow - associated with bank or ditch"
-              },
-              {
-                "stored": "Species-rich native hedgerow with trees",
-                "shown": "Species-rich native hedgerow with trees"
-              },
-              {
-                "stored": "Species-rich native hedgerow with trees - associated with bank or ditch",
-                "shown": "Species-rich native hedgerow with trees - associated with bank or ditch"
-              },
-              {
-                "stored": "To be created",
-                "shown": "To be created"
-              }
-            ]
-          },
-          "lineage": false
-        },
-        {
-          "name": "Baseline Distinctiveness",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": false,
-          "widget": "text",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": {
-            "expression": "if(\"Baseline Hedge Type\" IS NULL, NULL, with_variable('d', array_distinct(aggregate(layer:='Hedgerow_Distinctiveness__pre_e8ff7544_f01c_464b_8d6b_e12c8d9b4f0a', aggregate:='array_agg', expression:=\"Distinctiveness\", filter:=\"Value\" = attribute(@parent, 'Baseline Hedge Type'))), if(array_length(@d) = 1, @d[0], NULL)))",
-            "value": null,
-            "appliedOnUpdate": true
-          },
-          "rule": null,
-          "dropDown": null,
-          "lineage": false
-        },
-        {
-          "name": "Baseline Condition",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": false,
-          "widget": "list",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": null,
-          "rule": null,
-          "dropDown": {
-            "kind": "list",
-            "list": "CSV References/Hedgerows/Hedgerow Condition.csv",
-            "storedColumn": "Condition",
-            "shownColumn": "Condition",
-            "filter": "\"Habitat\"=current_value('Baseline Hedge Type')",
-            "dependsOn": [
-              "Baseline Hedge Type"
-            ],
-            "blankOffered": true
-          },
-          "lineage": false
-        },
-        {
-          "name": "Baseline Strategic Significance",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": false,
-          "widget": "text",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": {
-            "expression": "if(\"Baseline Hedge Type\" IS NULL OR \"Baseline Hedge Type\" IN ('To be created', 'N/A'), NULL, 'Low')",
-            "value": null,
-            "appliedOnUpdate": true
-          },
-          "rule": null,
-          "dropDown": null,
-          "lineage": false
-        },
-        {
-          "name": "Baseline Length",
-          "type": "REAL",
-          "width": null,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": "Baseline Length (m)",
-          "editable": false,
-          "widget": "text",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": {
-            "expression": "if($geometry IS NOT NULL AND \"parent_uuid\" IS NULL AND array_length(overlay_equals(layer:='Hedgerows_Baseline_b7b605a6_04e7_48f6_b830_bb0fdf4737c5', expression:=\"feature_uuid\", cache:=false)) = 1, round(length($geometry), 3), NULL)",
-            "value": null,
-            "appliedOnUpdate": false
-          },
-          "rule": null,
-          "dropDown": null,
-          "lineage": false
-        },
-        {
           "name": "Retention Category",
           "type": "TEXT(99)",
           "width": 99,
@@ -4070,196 +3544,6 @@
           "rule": null,
           "dropDown": null,
           "lineage": true
-        },
-        {
-          "name": "Baseline River Type",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": false,
-          "widget": "fixed list",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": null,
-          "rule": null,
-          "dropDown": {
-            "kind": "fixed list",
-            "blankOffered": true,
-            "values": [
-              {
-                "stored": "Priority habitat",
-                "shown": "Priority habitat"
-              },
-              {
-                "stored": "Other rivers and streams",
-                "shown": "Other rivers and streams"
-              },
-              {
-                "stored": "Ditches",
-                "shown": "Ditches"
-              },
-              {
-                "stored": "Canals",
-                "shown": "Canals"
-              },
-              {
-                "stored": "Culvert",
-                "shown": "Culvert"
-              },
-              {
-                "stored": "To be created",
-                "shown": "To be created"
-              }
-            ]
-          },
-          "lineage": false
-        },
-        {
-          "name": "Baseline Distinctiveness",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": false,
-          "widget": "text",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": {
-            "expression": "if(\"Baseline River Type\" IS NULL, NULL, with_variable('d', array_distinct(aggregate(layer:='Watercourse_Distinctiveness__pre_28749871_188f_4af4_8d16_f14fb4c6fc29', aggregate:='array_agg', expression:=\"Distinctiveness\", filter:=\"Value\" = attribute(@parent, 'Baseline River Type'))), if(array_length(@d) = 1, @d[0], NULL)))",
-            "value": null,
-            "appliedOnUpdate": true
-          },
-          "rule": null,
-          "dropDown": null,
-          "lineage": false
-        },
-        {
-          "name": "Baseline Condition",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": false,
-          "widget": "list",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": null,
-          "rule": null,
-          "dropDown": {
-            "kind": "list",
-            "list": "CSV References/Watercourses/Watercourse Condition.csv",
-            "storedColumn": "Label",
-            "shownColumn": "Condition",
-            "filter": "\"Habitat\"=current_value('Baseline River Type')",
-            "dependsOn": [
-              "Baseline River Type"
-            ],
-            "blankOffered": true
-          },
-          "lineage": false
-        },
-        {
-          "name": "Baseline Strategic Significance",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": false,
-          "widget": "text",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": {
-            "expression": "if(\"Baseline River Type\" IS NULL OR \"Baseline River Type\" IN ('To be created', 'N/A'), NULL, 'Low')",
-            "value": null,
-            "appliedOnUpdate": true
-          },
-          "rule": null,
-          "dropDown": null,
-          "lineage": false
-        },
-        {
-          "name": "Baseline Encroachment into Watercourse",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": false,
-          "widget": "list",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": null,
-          "rule": null,
-          "dropDown": {
-            "kind": "list",
-            "list": "CSV References/Watercourses/Watercourse Encroachment.csv",
-            "storedColumn": "Description",
-            "shownColumn": "Description",
-            "filter": "\"Value\"=current_value('Baseline River Type')",
-            "dependsOn": [
-              "Baseline River Type"
-            ],
-            "blankOffered": true
-          },
-          "lineage": false
-        },
-        {
-          "name": "Baseline Encroachment into riparian zone",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": false,
-          "widget": "list",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": null,
-          "rule": null,
-          "dropDown": {
-            "kind": "list",
-            "list": "CSV References/Watercourses/Riparian Encroachment.csv",
-            "storedColumn": "Label",
-            "shownColumn": "Description",
-            "filter": "\"Value\"=current_value('Baseline River Type')",
-            "dependsOn": [
-              "Baseline River Type"
-            ],
-            "blankOffered": true
-          },
-          "lineage": false
-        },
-        {
-          "name": "Baseline Length",
-          "type": "REAL",
-          "width": null,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": "Baseline Length (m)",
-          "editable": false,
-          "widget": "text",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": {
-            "expression": "if($geometry IS NOT NULL AND \"parent_uuid\" IS NULL AND array_length(overlay_equals(layer:='Watercourses_Baseline_0e797c3b_6a7b_4f2c_8505_064ee7704375', expression:=\"feature_uuid\", cache:=false)) = 1, round(length($geometry), 3), NULL)",
-            "value": null,
-            "appliedOnUpdate": false
-          },
-          "rule": null,
-          "dropDown": null,
-          "lineage": false
         },
         {
           "name": "Retention Category",
@@ -5264,169 +4548,6 @@
           "lineage": true
         },
         {
-          "name": "Baseline Tree Size",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": false,
-          "widget": "list",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": null,
-          "rule": null,
-          "dropDown": {
-            "kind": "list",
-            "list": "CSV References/Individual trees/Individual tree Size - pre.csv",
-            "storedColumn": "Retention",
-            "shownColumn": "Retention",
-            "filter": "\"Category\"=current_value('Category')",
-            "dependsOn": [
-              "Category"
-            ],
-            "blankOffered": true
-          },
-          "lineage": false
-        },
-        {
-          "name": "Baseline Tree Type",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": false,
-          "widget": "list",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": null,
-          "rule": null,
-          "dropDown": {
-            "kind": "list",
-            "list": "CSV References/Individual trees/Individual tree Type - pre.csv",
-            "storedColumn": "Type",
-            "shownColumn": "Type",
-            "filter": "\"Category\"=current_value('Category')",
-            "dependsOn": [
-              "Category"
-            ],
-            "blankOffered": true
-          },
-          "lineage": false
-        },
-        {
-          "name": "Baseline Rural or Urban Tree",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": false,
-          "widget": "list",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": null,
-          "rule": null,
-          "dropDown": {
-            "kind": "list",
-            "list": "CSV References/Individual trees/Individual tree Rural or Urban - pre.csv",
-            "storedColumn": "Retention",
-            "shownColumn": "Retention",
-            "filter": "\"Category\"=current_value('Category')",
-            "dependsOn": [
-              "Category"
-            ],
-            "blankOffered": true
-          },
-          "lineage": false
-        },
-        {
-          "name": "Baseline Condition",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": false,
-          "widget": "list",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": null,
-          "rule": null,
-          "dropDown": {
-            "kind": "list",
-            "list": "CSV References/Individual trees/Individual tree Condition - pre.csv",
-            "storedColumn": "Label",
-            "shownColumn": "Condition",
-            "filter": "\"Category\"=current_value('Category')",
-            "dependsOn": [
-              "Category"
-            ],
-            "blankOffered": true
-          },
-          "lineage": false
-        },
-        {
-          "name": "Baseline Strategic Significance",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": false,
-          "widget": "text",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": {
-            "expression": "if(\"Baseline Tree Type\" IS NULL OR \"Baseline Tree Type\" IN ('To be created', 'N/A'), NULL, 'Low')",
-            "value": null,
-            "appliedOnUpdate": true
-          },
-          "rule": null,
-          "dropDown": null,
-          "lineage": false
-        },
-        {
-          "name": "Irreplaceable Habitat",
-          "type": "TEXT(99)",
-          "width": 99,
-          "notNull": false,
-          "fileDefault": null,
-          "primaryKey": false,
-          "alias": null,
-          "editable": true,
-          "widget": "fixed list",
-          "notNullInTemplate": null,
-          "mayBeBlank": true,
-          "default": {
-            "expression": "if(coalesce(\"Category\", if($geometry IS NOT NULL AND array_length(overlay_equals(layer:='Trees_Baseline_4c441b28_3270_4b83_b1b0_6b01b46fecda', expression:=\"feature_uuid\", cache:=false)) = 1, 'Existing', 'Newly Planted')) = 'Newly Planted', 'No', \"Irreplaceable Habitat\")",
-            "value": null,
-            "appliedOnUpdate": true
-          },
-          "rule": null,
-          "dropDown": {
-            "kind": "fixed list",
-            "blankOffered": true,
-            "values": [
-              {
-                "stored": "Yes",
-                "shown": "Yes"
-              },
-              {
-                "stored": "No",
-                "shown": "No"
-              }
-            ]
-          },
-          "lineage": false
-        },
-        {
           "name": "Retention Category",
           "type": "TEXT(99)",
           "width": 99,
@@ -6088,7 +5209,6 @@
       ],
       "usedBy": [
         "Area Habitats Baseline / Baseline Condition",
-        "Area Habitats Post-Intervention / Baseline Condition",
         "Area Habitats Post-Intervention / Proposed Condition"
       ],
       "rows": [
@@ -8735,9 +7855,7 @@
       ],
       "usedBy": [
         "Area Habitats Baseline / Irreplaceable Habitat",
-        "Area Habitats Post-Intervention / Irreplaceable Habitat",
-        "Vertical Area Habitats Baseline / Irreplaceable Habitat",
-        "Vertical Area Habitats Post-Intervention / Irreplaceable Habitat"
+        "Vertical Area Habitats Baseline / Irreplaceable Habitat"
       ],
       "rows": [
         [
@@ -9879,8 +8997,7 @@
         "UKHAB"
       ],
       "usedBy": [
-        "Area Habitats Baseline / Baseline Habitat Type",
-        "Area Habitats Post-Intervention / Baseline Habitat Type"
+        "Area Habitats Baseline / Baseline Habitat Type"
       ],
       "rows": [
         [
@@ -12036,7 +11153,6 @@
       ],
       "usedBy": [
         "Hedgerows Baseline / Baseline Condition",
-        "Hedgerows Post-Intervention / Baseline Condition",
         "Hedgerows Post-Intervention / Proposed Condition"
       ],
       "rows": [
@@ -13038,8 +12154,7 @@
         "Label"
       ],
       "usedBy": [
-        "Individual Trees Baseline / Baseline Condition",
-        "Individual Trees Post-Intervention / Baseline Condition"
+        "Individual Trees Baseline / Baseline Condition"
       ],
       "rows": [
         [
@@ -13162,8 +12277,7 @@
         "Retention"
       ],
       "usedBy": [
-        "Individual Trees Baseline / Baseline Rural or Urban Tree",
-        "Individual Trees Post-Intervention / Baseline Rural or Urban Tree"
+        "Individual Trees Baseline / Baseline Rural or Urban Tree"
       ],
       "rows": [
         [
@@ -13269,8 +12383,7 @@
         "Retention"
       ],
       "usedBy": [
-        "Individual Trees Baseline / Baseline Tree Size",
-        "Individual Trees Post-Intervention / Baseline Tree Size"
+        "Individual Trees Baseline / Baseline Tree Size"
       ],
       "rows": [
         [
@@ -13410,8 +12523,7 @@
         "Type"
       ],
       "usedBy": [
-        "Individual Trees Baseline / Baseline Tree Type",
-        "Individual Trees Post-Intervention / Baseline Tree Type"
+        "Individual Trees Baseline / Baseline Tree Type"
       ],
       "rows": [
         [
@@ -13440,7 +12552,6 @@
       ],
       "usedBy": [
         "Vertical Area Habitats Baseline / Baseline Condition",
-        "Vertical Area Habitats Post-Intervention / Baseline Condition",
         "Vertical Area Habitats Post-Intervention / Proposed Condition"
       ],
       "rows": [
@@ -13616,8 +12727,7 @@
         "UKHAB"
       ],
       "usedBy": [
-        "Vertical Area Habitats Baseline / Baseline Habitat Type",
-        "Vertical Area Habitats Post-Intervention / Baseline Habitat Type"
+        "Vertical Area Habitats Baseline / Baseline Habitat Type"
       ],
       "rows": [
         [
@@ -13654,7 +12764,6 @@
       ],
       "usedBy": [
         "Watercourses Baseline / Baseline Encroachment into riparian zone",
-        "Watercourses Post-Intervention / Baseline Encroachment into riparian zone",
         "Watercourses Post-Intervention / Proposed Encroachment into riparian zone"
       ],
       "rows": [
@@ -13887,7 +12996,6 @@
       ],
       "usedBy": [
         "Watercourses Baseline / Baseline Condition",
-        "Watercourses Post-Intervention / Baseline Condition",
         "Watercourses Post-Intervention / Proposed Condition"
       ],
       "rows": [
@@ -14019,7 +13127,6 @@
       ],
       "usedBy": [
         "Watercourses Baseline / Baseline Encroachment into Watercourse",
-        "Watercourses Post-Intervention / Baseline Encroachment into Watercourse",
         "Watercourses Post-Intervention / Proposed Encroachment into Watercourse"
       ],
       "rows": [

@@ -388,6 +388,26 @@ refuses an uploaded value that the column's lists do not offer.
 `BNG_METRIC_TEMPLATE` pointing at a checkout, the tests also compare the copy
 with the template's own GeoPackage.
 
+**Earlier template versions** the service still reads keep their
+specification in `src/bng-service/template-versions/<version>/`, frozen as
+the template published it; the sync does not touch them. `TEMPLATE_VERSIONS`
+lists every version the library holds, `GPKG_SPECS`, `TEMPLATE_SCHEMAS`,
+`templateSchema(version)` and `templateDropDownsOf(version)` give each one,
+and a generator's `templateVersion` option writes that version's tables. The
+current version is written by default.
+
+**From version 1.1 a post-intervention row holds no baseline values**
+(BMD-1255): no `Baseline …` column, no `Baseline Length` and no `Irreplaceable
+Habitat`. It takes them from its parent, the baseline row its `parent_uuid`
+names. `withParentBaseline(baselineRows, postRows)` fills each row's missing
+baseline values in from its parent, as a version 1.0 row held them, and
+leaves a value the row holds alone, so a reader reads either version the same
+way. A row with no parent, or a Newly Planted tree, takes nothing: a blank is
+no baseline habitat, as the "To be created" and "N/A" of a version 1.0 row
+are. `checkTemplateValues` reads each file in the version it records, and
+checks a post-intervention row's drop-downs against its parent's baseline
+values.
+
 ### Statutory metric
 
 ```js

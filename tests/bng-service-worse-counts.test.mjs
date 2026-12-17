@@ -30,6 +30,7 @@ import { pointInRing } from '../src/geometry.mjs'
 import { wkbToGeoJSON } from '../src/gpkg-io/index.mjs'
 import { areaSquareMetres } from '../src/measure/index.mjs'
 import { AREA, enhancementPairs } from '../src/synthetic/valid-draws.mjs'
+import { templateRows } from './template-rows.mjs'
 
 const CENTRE = [530000, 180000]
 const SEED = 6
@@ -76,7 +77,7 @@ function synthetic(options = {}, plan = {}) {
 function rows(file, table) {
   const db = new Database(file, { readonly: true })
   try {
-    return db.prepare(`SELECT * FROM "${table}" ORDER BY fid`).all()
+    return templateRows(db, table)
   } finally {
     db.close()
   }

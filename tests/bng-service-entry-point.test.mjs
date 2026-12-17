@@ -32,6 +32,7 @@ const PUBLIC_EXPORTS = [
   'FORMAT_LEGACY',
   'GEOMETRY_COLUMN',
   'GPKG_SPEC',
+  'GPKG_SPECS',
   'HABITAT_REF',
   'LAYERS',
   'PARENT_GEOM',
@@ -44,16 +45,23 @@ const PUBLIC_EXPORTS = [
   'TEMPLATE_ALLOWED_VALUES',
   'TEMPLATE_DROP_DOWNS',
   'TEMPLATE_SCHEMA',
+  'TEMPLATE_SCHEMAS',
   'TEMPLATE_SOURCE',
+  'TEMPLATE_VERSIONS',
   'UNREADABLE_GEOMETRY',
   'VALID_FORMATS',
   'VALID_STAGES',
   'checkLineage',
   'checkTemplateValues',
+  'inheritedFromParent',
+  'isInheritedColumn',
   'readVersionRecords',
   'tableName',
+  'templateDropDownsOf',
+  'templateSchema',
   'templateTable',
-  'versionRecordText'
+  'versionRecordText',
+  'withParentBaseline'
 ]
 
 /** The root entry point's name for an export, where it differs. */
@@ -70,6 +78,7 @@ const READER_MODULES = [
   'src/bng-service/check-values.mjs',
   'src/bng-service/filter.mjs',
   'src/bng-service/index.mjs',
+  'src/bng-service/parent-baseline.mjs',
   'src/bng-service/reference.mjs',
   'src/bng-service/schema.mjs'
 ]

@@ -34,10 +34,20 @@ export {
 } from './schema.mjs'
 export {
   GPKG_SPEC,
+  GPKG_SPECS,
   TEMPLATE_ALLOWED_VALUES,
   TEMPLATE_DROP_DOWNS,
   TEMPLATE_SCHEMA,
-  TEMPLATE_SOURCE
+  TEMPLATE_SCHEMAS,
+  TEMPLATE_SOURCE,
+  TEMPLATE_VERSIONS,
+  templateDropDownsOf,
+  templateSchema
 } from './reference.mjs'
 export { checkTemplateValues } from './check-values.mjs'
+export {
+  inheritedFromParent,
+  isInheritedColumn,
+  withParentBaseline
+} from './parent-baseline.mjs'
 export { UNREADABLE_GEOMETRY, checkLineage } from './check-lineage.mjs'

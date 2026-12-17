@@ -161,6 +161,20 @@ describe('BNG Service output is pinned', () => {
     expect(bufferHash(`bng-${seed}.gpkg`, buffer)).toMatchSnapshot()
   })
 
+  // Template version 1.0 is still written on request (BMD-1255), byte for
+  // byte as it was before version 1.1: this is the hash seed 3 had then.
+  it('a default site in template version 1.0, seed 3, as before version 1.1', () => {
+    const { buffer } = generateSyntheticGpkg({
+      format: 'bng-service',
+      numParcels: 20,
+      seed: 3,
+      templateVersion: '1.0'
+    })
+    expect(bufferHash('bng-3-v1.0.gpkg', buffer)).toBe(
+      '7ca78b28433d8fbfa63ce0ed3a8b5869b3919d5dd0a4c021a4454078ee163b16'
+    )
+  })
+
   it('a baseline-stage site', () => {
     const { buffer } = generateSyntheticGpkg({
       format: 'bng-service',

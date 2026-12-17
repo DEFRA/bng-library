@@ -16,9 +16,10 @@
  *
  * `geometry` is GeoJSON in British National Grid metres; `values` holds the
  * template's columns by name. A post-intervention feature names its baseline
- * feature as `parent` (null for one created from nothing). The writer copies
- * the parent's baseline values onto the row, locked, as the template's copy
- * action does, and stamps the lineage: Parent Ref, parent_uuid, and the
+ * feature as `parent` (null for one created from nothing). In a version 1.0
+ * file the writer copies the parent's baseline values onto the row, locked,
+ * as that template's copy action does; from version 1.1 the row has no
+ * baseline columns, so they are left out (BMD-1255). It stamps the lineage: Parent Ref, parent_uuid, and the
  * parent's shape as WKT rounded to the millimetre in parent_geom. `lineage`
  * replaces that stamp, which is how the lineage flaws write a wrong one.
  */
@@ -34,6 +35,7 @@ import { SRS_ID } from '../bng-schema.mjs'
 import {
   BASELINE,
   COMMENT,
+  CURRENT_TEMPLATE_VERSION,
   FEATURE_UUID,
   HABITAT_REF,
   LAYERS,
@@ -43,6 +45,7 @@ import {
   POST_INTERVENTION,
   RED_LINE_BOUNDARY,
   STAGE_BASELINE,
+  TEMPLATE_VERSIONS,
   createTemplateTables,
   openTemplateGeoPackage,
   tableName,
@@ -155,8 +158,8 @@ export function rowValues(feature, stage) {
   }
 }
 
-function insertRows(db, name, features, stage) {
-  const table = templateTable(name)
+function insertRows(db, name, features, { stage, version }) {
+  const table = templateTable(name, version)
   const columns = table.columns.map((c) => c.name)
   const statement = db.prepare(
     `INSERT INTO "${name}" ("${table.geometryColumn}", ${columns
@@ -186,29 +189,38 @@ function insertRows(db, name, features, stage) {
  * @param {string} [options.stage]  'baseline' leaves the post-intervention
  *   tables empty: the file an ecologist has before mapping post-intervention
  * @param {string[]} options.versionRecords  the gpkg_metadata texts to write
+ * @param {string} [options.templateVersion]  the template version whose
+ *   tables are written: the current one by default, and for a version the
+ *   library does not hold (a record written only to be refused)
  */
-export function writeSite(outPath, site, { stage, versionRecords }) {
+export function writeSite(
+  outPath,
+  site,
+  { stage, versionRecords, templateVersion = CURRENT_TEMPLATE_VERSION }
+) {
+  const version = TEMPLATE_VERSIONS.includes(templateVersion)
+    ? templateVersion
+    : CURRENT_TEMPLATE_VERSION
   const db = openTemplateGeoPackage(outPath)
+  const baselineRows = { stage: BASELINE, version }
+  const piRows = { stage: POST_INTERVENTION, version }
   try {
-    createTemplateTables(db)
+    createTemplateTables(db, new Map(), version)
     const envelopes = new Map()
     envelopes.set(
       RED_LINE_BOUNDARY,
-      insertRows(db, RED_LINE_BOUNDARY, [site.redline], BASELINE)
+      insertRows(db, RED_LINE_BOUNDARY, [site.redline], baselineRows)
     )
     for (const key of Object.keys(LAYERS)) {
       const layer = site.layers[key] ?? { baseline: [], postIntervention: [] }
       const baselineTable = tableName(key, BASELINE)
       envelopes.set(
         baselineTable,
-        insertRows(db, baselineTable, layer.baseline, BASELINE)
+        insertRows(db, baselineTable, layer.baseline, baselineRows)
       )
       const piTable = tableName(key, POST_INTERVENTION)
       const piFeatures = stage === STAGE_BASELINE ? [] : layer.postIntervention
-      envelopes.set(
-        piTable,
-        insertRows(db, piTable, piFeatures, POST_INTERVENTION)
-      )
+      envelopes.set(piTable, insertRows(db, piTable, piFeatures, piRows))
     }
     const updateEnvelope = db.prepare(
       'UPDATE gpkg_contents SET min_x = ?, min_y = ?, max_x = ?, max_y = ? WHERE table_name = ?'

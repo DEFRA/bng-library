@@ -11,7 +11,11 @@ import {
 } from '../gpkg-io/index.mjs'
 import { currentTimestamp } from '../gpkg-io/src/clock.mjs'
 import { BNG_SRS, SRS_ID } from '../bng-schema.mjs'
-import { TEMPLATE_SCHEMA, TEMPLATE_SOURCE } from './reference.mjs'
+import {
+  TEMPLATE_SOURCE,
+  TEMPLATE_VERSIONS,
+  templateSchema
+} from './reference.mjs'
 
 export const FORMAT_LEGACY = 'legacy'
 export const FORMAT_BNG_SERVICE = TEMPLATE_SOURCE.format
@@ -19,6 +23,9 @@ export const VALID_FORMATS = new Set([FORMAT_LEGACY, FORMAT_BNG_SERVICE])
 
 /** The template version this copy of the template records. */
 export const CURRENT_TEMPLATE_VERSION = TEMPLATE_SOURCE.version
+
+/** Every template version the library reads and writes, oldest first. */
+export { TEMPLATE_VERSIONS }
 
 export const STAGE_BASELINE = 'baseline'
 export const STAGE_POST_INTERVENTION = 'post-intervention'
@@ -50,11 +57,24 @@ export const PARENT_UUID = 'parent_uuid'
 export const PARENT_GEOM = 'parent_geom'
 export const COMMENT = 'Comment'
 
-const TABLES = new Map(TEMPLATE_SCHEMA.tables.map((t) => [t.name, t]))
+const tablesByVersion = new Map()
 
-/** A template table's description: geometry column and type, and columns. */
-export function templateTable(name) {
-  const table = TABLES.get(name)
+function tablesOf(version) {
+  if (!tablesByVersion.has(version)) {
+    tablesByVersion.set(
+      version,
+      new Map(templateSchema(version).tables.map((t) => [t.name, t]))
+    )
+  }
+  return tablesByVersion.get(version)
+}
+
+/**
+ * A template table's description: geometry column and type, and columns, in
+ * the given template version (the current one by default).
+ */
+export function templateTable(name, version = CURRENT_TEMPLATE_VERSION) {
+  const table = tablesOf(version).get(name)
   if (!table) {
     throw new Error(`The BNG Service template has no table "${name}"`)
   }
@@ -79,10 +99,15 @@ export { initGeoPackage }
  * Create every table the template's GeoPackage holds, with its columns in
  * the template's order and of the template's types, and register each as a
  * feature layer. `envelopes` maps a table to its extent; a table with none is
- * registered with a null extent, as an empty layer is.
+ * registered with a null extent, as an empty layer is. `version` names the
+ * template version whose tables are written: the current one by default.
  */
-export function createTemplateTables(db, envelopes = new Map()) {
-  for (const table of TEMPLATE_SCHEMA.tables) {
+export function createTemplateTables(
+  db,
+  envelopes = new Map(),
+  version = CURRENT_TEMPLATE_VERSION
+) {
+  for (const table of templateSchema(version).tables) {
     const columns = table.columns.map((c) => `"${c.name}" ${c.type}`)
     db.exec(
       `CREATE TABLE "${table.name}" (` +

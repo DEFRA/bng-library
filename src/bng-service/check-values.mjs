@@ -47,6 +47,13 @@ const LOW = 'Low'
 const HIGH = 'High'
 const NOT_APPLICABLE = 'N/A'
 const RETAINED = 'Retained'
+const CREATED = 'Created'
+const RETENTION = 'Retention Category'
+const FEATURE_UUID = 'feature_uuid'
+const PARENT_UUID = 'parent_uuid'
+// Marks a post-intervention row whose baseline values its parent should give
+// but cannot: see tableRows.
+const PARENT_NOT_FOUND = Symbol('parent not found')
 const NO_HABITAT_TYPES = new Set(['To be created', NOT_APPLICABLE])
 const BLANK = new Set([null])
 const ANYTHING = { has: () => true }
@@ -256,10 +263,14 @@ function allowedBy(rows, key, filter) {
   }
 }
 
-function dropDownCheck(dropDown, columnNames) {
+/**
+ * The check of one drop-down: [allowed(row), whether its filter reads a
+ * baseline value a post-intervention row takes from its parent].
+ */
+function dropDownCheck(dropDown, columnNames, heldNames) {
   if (dropDown.kind === 'list') {
     const allowed = new Set(dropDown.values)
-    return () => allowed
+    return [() => allowed, false]
   }
   let filter = dropDown.filter ? parseFilter(dropDown.filter) : null
   // QGIS ignores a filter that reads a column the layer lacks, and offers
@@ -267,7 +278,13 @@ function dropDownCheck(dropDown, columnNames) {
   if (filter && ![...filter.fields].every((f) => columnNames.has(f))) {
     filter = null
   }
-  return allowedBy(referenceList(dropDown.list), dropDown.key, filter)
+  const readsParent = Boolean(
+    filter && [...filter.fields].some((f) => !heldNames.has(f))
+  )
+  return [
+    allowedBy(referenceList(dropDown.list), dropDown.key, filter),
+    readsParent
+  ]
 }
 
 const cachedChecks = new Map()
@@ -304,9 +321,13 @@ function buildChecks(version) {
   const checks = {}
   for (const table of templateSchema(version).tables) {
     const names = readableColumns(table)
+    const held = new Set(table.columns.map((c) => c.name))
     checks[table.name] = Object.entries(dropDowns[table.name] ?? {})
       .filter(([field]) => !RULE_FIELDS.has(field))
-      .map(([field, dropDown]) => [field, dropDownCheck(dropDown, names)])
+      .map(([field, dropDown]) => [
+        field,
+        ...dropDownCheck(dropDown, names, held)
+      ])
   }
   for (const [table, fields] of Object.entries(ruleChecks())) {
     checks[table] = [...(checks[table] ?? []), ...fields]
@@ -336,8 +357,15 @@ function columnsOf(db, table) {
 /**
  * Each table's rows as the check reads them: a post-intervention row with
  * the baseline values its table lacks taken from its parent.
+ *
+ * A row that is not Created, in a table that holds no baseline values, and
+ * whose parent_uuid is blank or names no baseline feature, has no baseline
+ * values to read: the lineage check refuses it. It is marked, and the
+ * drop-downs that read its parent's values are not checked on it, as there
+ * is nothing to check them against. A Created row with no parent is
+ * checked, as a habitat created where there was none.
  */
-function tableRows(db, table) {
+function tableRows(db, table, columns) {
   const rows = db.prepare(`SELECT * FROM "${table}"`).all()
   if (!table.endsWith(POST_INTERVENTION)) {
     return rows
@@ -346,10 +374,16 @@ function tableRows(db, table) {
   if (!tableExists(db, baseline)) {
     return rows
   }
-  return withParentBaseline(
-    db.prepare(`SELECT * FROM "${baseline}"`).all(),
-    rows
-  )
+  const parents = db.prepare(`SELECT * FROM "${baseline}"`).all()
+  const known = new Set(parents.map((row) => row[FEATURE_UUID]))
+  const holdsBaseline = [...columns].some(isInheritedColumn)
+  return withParentBaseline(parents, rows).map((row) => {
+    const orphan =
+      !holdsBaseline &&
+      row[RETENTION] !== CREATED &&
+      (row[PARENT_UUID] == null || !known.has(row[PARENT_UUID]))
+    return orphan ? { ...row, [PARENT_NOT_FOUND]: true } : row
+  })
 }
 
 /**
@@ -394,9 +428,13 @@ export function checkTemplateValues(source) {
       if (!tableExists(db, table)) {
         continue
       }
-      const fields = fieldsHeld(allFields, table, columnsOf(db, table))
-      for (const row of tableRows(db, table)) {
-        for (const [field, allowed] of fields) {
+      const columns = columnsOf(db, table)
+      const fields = fieldsHeld(allFields, table, columns)
+      for (const row of tableRows(db, table, columns)) {
+        for (const [field, allowed, readsParent] of fields) {
+          if (readsParent && row[PARENT_NOT_FOUND]) {
+            continue
+          }
           const value = blankToNull(row[field])
           if (value === null && !RULE_FIELDS.has(field)) {
             continue

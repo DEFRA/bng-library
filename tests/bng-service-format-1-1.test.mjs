@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import Database from 'better-sqlite3'
@@ -236,6 +236,56 @@ describe('the values a column may hold, in either version', () => {
     )
     expect(TEMPLATE_ALLOWED_VALUES['Baseline River Type']).toContain(
       'To be created'
+    )
+  })
+})
+
+describe('the value check of a version 1.1 row whose parent cannot be found', () => {
+  const AREA_POST = 'Area Habitats Post-Intervention'
+
+  /** A copy of the 1.1 site, its first row of `retention` unlinked. */
+  function unlinked(retention, name) {
+    const file = path.join(dir, name)
+    copyFileSync(files['1.1'], file)
+    const db = new Database(file)
+    try {
+      const { fid } = db
+        .prepare(
+          `SELECT fid FROM "${AREA_POST}" WHERE "Retention Category" = ? ORDER BY fid LIMIT 1`
+        )
+        .get(retention)
+      db.prepare(
+        `UPDATE "${AREA_POST}" SET parent_uuid = NULL WHERE fid = ?`
+      ).run(fid)
+    } finally {
+      db.close()
+    }
+    return file
+  }
+
+  it('leaves a Retained row to the lineage check, which reports it', () => {
+    const file = unlinked('Retained', 'retained-unlinked.gpkg')
+    expect(checkTemplateValues(file)).toEqual([])
+    expect(checkLineage(file)).not.toEqual([])
+  })
+
+  it('still checks a Created row, as a habitat created where there was none', () => {
+    const file = unlinked('Created', 'created-unlinked.gpkg')
+    const db = new Database(file)
+    try {
+      db.prepare(
+        `UPDATE "${AREA_POST}" SET "Proposed Broad Habitat Type" = 'Not a broad habitat' WHERE parent_uuid IS NULL AND "Retention Category" = 'Created'`
+      ).run()
+    } finally {
+      db.close()
+    }
+    expect(checkTemplateValues(file)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          table: AREA_POST,
+          field: 'Proposed Broad Habitat Type'
+        })
+      ])
     )
   })
 })

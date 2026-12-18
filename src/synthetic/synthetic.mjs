@@ -426,6 +426,12 @@ function writeLayers(db, site) {
  *                                      baseline stays "N/A"); count — the
  *                                      "Count" column, the number of trees
  *                                      the point stands for (default 1)
+ *                          trees       proposedRuralOrUrban — on an
+ *                                      Enhanced tree, its own setting where
+ *                                      it switches from its baseline one;
+ *                                      BNG Service format only: the legacy
+ *                                      writer ignores it and writes the
+ *                                      baseline setting
  *                          trees       replants — on a Created tree, an
  *                                      earlier Lost tree, by its row's
  *                                      position ("T001" is the first),

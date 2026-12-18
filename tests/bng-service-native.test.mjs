@@ -256,6 +256,40 @@ describe('the row overrides a native site takes', () => {
       )
     }
   )
+
+  it.each(['Urban', 'Rural'])(
+    'accepts a proposed setting of %s on a tree pinned Enhanced',
+    (proposedRuralOrUrban) => {
+      const trees = [{ retention: 'Enhanced', proposedRuralOrUrban }]
+      expect(normaliseOverrides({ trees })).toEqual({ trees })
+    }
+  )
+
+  it.each(['Retained', 'Created', 'Lost', undefined])(
+    'refuses a proposed setting on a tree pinned %s, whose draw would drop it',
+    (retention) => {
+      expect(() =>
+        normaliseOverrides({
+          trees: [{ retention, proposedRuralOrUrban: 'Rural' }]
+        })
+      ).toThrow(
+        /trees row 0: only a tree pinned Enhanced may switch between Urban and Rural/
+      )
+    }
+  )
+
+  it.each(['Rural tree', '', null])(
+    'refuses a proposed setting of %j, which is not Urban or Rural',
+    (proposedRuralOrUrban) => {
+      expect(() =>
+        normaliseOverrides({
+          trees: [{ retention: 'Enhanced', proposedRuralOrUrban }]
+        })
+      ).toThrow(
+        /trees row 0: proposedRuralOrUrban .* is not "Urban" or "Rural"/
+      )
+    }
+  )
 })
 
 describe("a tree planted in a felled one's place", () => {

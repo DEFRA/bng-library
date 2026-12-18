@@ -14,6 +14,9 @@
  *   is linked to it as its parent, and is Category Existing.
  * - A tree's `count` is refused: the template has no Count column, and the
  *   service reads each tree point as one tree, so a count cannot be written.
+ * - A tree's `proposedRuralOrUrban`, `Urban` or `Rural`, is its own setting
+ *   where it switches from its baseline one, which only an Enhanced tree may
+ *   do, so it is refused on any tree not pinned Enhanced.
  * - `$comment` keys document a row and are ignored.
  */
 
@@ -73,11 +76,39 @@ const KEYS = {
 const DOC_KEY = '$comment'
 const TREE_COUNT = 'count'
 
+const PROPOSED_TREE_SETTING = 'proposedRuralOrUrban'
+const TREE_SETTINGS = new Set(['Urban', 'Rural'])
+
+/**
+ * A pinned proposed setting must be Urban or Rural, on a tree pinned
+ * Enhanced: the tree draw writes any other tree in its baseline setting, so
+ * the pin would otherwise be dropped unseen.
+ */
+function checkProposedTreeSetting(row, index) {
+  if (!(PROPOSED_TREE_SETTING in row)) {
+    return
+  }
+  const value = row[PROPOSED_TREE_SETTING]
+  if (!TREE_SETTINGS.has(value)) {
+    throw new Error(
+      `trees row ${index}: ${PROPOSED_TREE_SETTING} ${JSON.stringify(value)} is not "Urban" or "Rural"`
+    )
+  }
+  if (row.retention !== 'Enhanced') {
+    throw new Error(
+      `trees row ${index}: only a tree pinned Enhanced may switch between Urban and Rural, so ${PROPOSED_TREE_SETTING} needs retention "Enhanced"`
+    )
+  }
+}
+
 function checkRow(layer, row, index) {
   if (layer === 'trees' && TREE_COUNT in row) {
     throw new Error(
       `trees row ${index}: a tree's count cannot be written in the BNG Service format: it has no Count column, so each tree point is one tree`
     )
+  }
+  if (layer === 'trees') {
+    checkProposedTreeSetting(row, index)
   }
   for (const key of Object.keys(row)) {
     if (key !== DOC_KEY && !KEYS[layer].has(key)) {

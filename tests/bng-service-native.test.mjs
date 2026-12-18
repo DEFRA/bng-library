@@ -256,6 +256,40 @@ describe('the row overrides a native site takes', () => {
       )
     }
   )
+
+  it.each(['Urban', 'Rural'])(
+    'accepts a proposed setting of %s on a tree pinned Enhanced',
+    (proposedRuralOrUrban) => {
+      const trees = [{ retention: 'Enhanced', proposedRuralOrUrban }]
+      expect(normaliseOverrides({ trees })).toEqual({ trees })
+    }
+  )
+
+  it.each(['Retained', 'Created', 'Lost', undefined])(
+    'refuses a proposed setting on a tree pinned %s, whose draw would drop it',
+    (retention) => {
+      expect(() =>
+        normaliseOverrides({
+          trees: [{ retention, proposedRuralOrUrban: 'Rural' }]
+        })
+      ).toThrow(
+        /trees row 0: only a tree pinned Enhanced may switch between Urban and Rural/
+      )
+    }
+  )
+
+  it.each(['Rural tree', '', null])(
+    'refuses a proposed setting of %j, which is not Urban or Rural',
+    (proposedRuralOrUrban) => {
+      expect(() =>
+        normaliseOverrides({
+          trees: [{ retention: 'Enhanced', proposedRuralOrUrban }]
+        })
+      ).toThrow(
+        /trees row 0: proposedRuralOrUrban .* is not "Urban" or "Rural"/
+      )
+    }
+  )
 })
 
 describe("a tree planted in a felled one's place", () => {
@@ -423,6 +457,19 @@ describe('an Enhanced tree switched to the other setting (BMD-1243)', () => {
       plain.post.map(withoutSetting)
     )
     expect(plain.post[0]['Proposed Rural or Urban Tree']).toBe('Urban tree')
+  })
+
+  it('goes back to its baseline setting when, with no better condition, it is written as Retained', () => {
+    const notBetter = generated('switched-not-better', [
+      { ...TREE, proposedCondition: 'Poor', proposedRuralOrUrban: 'Rural' },
+      { retention: 'Retained' }
+    ])
+
+    expect(notBetter.post[0]).toMatchObject({
+      'Retention Category': 'Retained',
+      'Proposed Condition': 'Poor',
+      'Proposed Rural or Urban Tree': 'Urban tree'
+    })
   })
 })
 

@@ -31,7 +31,6 @@ import {
   LOW,
   NO,
   NOT_APPLICABLE,
-  TO_BE_CREATED,
   distinctiveness,
   irreplaceableAnswers,
   riparianEncroachment,
@@ -356,6 +355,10 @@ function keepTreeEnhancementBetter(values, parent) {
   values['Retention Category'] = RETAINED
   values['Proposed Condition'] = baseline
   values['Proposed Strategic Significance'] = LOW
+  // Only an Enhanced tree may switch setting (BMD-1243): a Retained one is
+  // its baseline tree as it was.
+  values['Proposed Rural or Urban Tree'] =
+    parent.values['Baseline Rural or Urban Tree']
 }
 
 /** The post-intervention feature for a source, linked to `parent` if any. */

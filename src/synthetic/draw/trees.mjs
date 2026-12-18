@@ -16,6 +16,7 @@ import { AREA } from '../valid-draws.mjs'
 import {
   drawConditions,
   overrideOr,
+  RETENTION_ENHANCED,
   resolveAdvanceDelay,
   resolveProposed,
   syntheticRef
@@ -68,10 +69,14 @@ function drawTree(point, i, override) {
   const type = overrideOr(override, 'treeType', pick(TREE_TYPES))
   const retention = override?.retention ?? pickTreeRetention(i)
   // An Enhanced tree may be switched to the other setting (BMD-1243); every
-  // other tree keeps its own. It takes no draw, and urban and rural trees
-  // share their conditions, so the conditions are drawn in the baseline
-  // setting whatever it is: pinning it changes nothing else the site draws.
-  const proposedRuralOrUrban = override?.proposedRuralOrUrban ?? ruralOrUrban
+  // other tree keeps its own, whatever it is pinned. It takes no draw, and
+  // urban and rural trees share their conditions, so the conditions are drawn
+  // in the baseline setting whatever it is: pinning it changes nothing else
+  // the site draws.
+  const proposedRuralOrUrban =
+    retention === RETENTION_ENHANCED
+      ? overrideOr(override, 'proposedRuralOrUrban', ruralOrUrban)
+      : ruralOrUrban
   const treeHabitat = `Individual trees - ${ruralOrUrban} tree`
   const conditions = drawConditions(
     AREA,

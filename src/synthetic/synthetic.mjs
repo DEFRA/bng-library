@@ -296,7 +296,7 @@ function treeRow(tree) {
     BASE_MAP,
     tree.count,
     baselineLinearAttribute(retention, legacyTreeSetting(tree.ruralOrUrban)),
-    legacyTreeSetting(tree.ruralOrUrban)
+    legacyTreeSetting(tree.proposedRuralOrUrban)
   ]
 }
 
@@ -426,6 +426,10 @@ function writeLayers(db, site) {
  *                                      baseline stays "N/A"); count — the
  *                                      "Count" column, the number of trees
  *                                      the point stands for (default 1)
+ *                          trees       proposedRuralOrUrban — on an
+ *                                      Enhanced tree only, the setting it
+ *                                      is switched to (BMD-1243); defaults
+ *                                      to ruralOrUrban
  *                          trees       replants — on a Created tree, an
  *                                      earlier Lost tree, by its row's
  *                                      position ("T001" is the first),

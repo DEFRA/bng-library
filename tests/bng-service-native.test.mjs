@@ -256,6 +256,40 @@ describe('the row overrides a native site takes', () => {
       )
     }
   )
+
+  it.each(['Urban', 'Rural'])(
+    'accepts a proposed setting of %s on a tree pinned Enhanced',
+    (proposedRuralOrUrban) => {
+      const trees = [{ retention: 'Enhanced', proposedRuralOrUrban }]
+      expect(normaliseOverrides({ trees })).toEqual({ trees })
+    }
+  )
+
+  it.each(['Retained', 'Created', 'Lost', undefined])(
+    'refuses a proposed setting on a tree pinned %s, whose draw would drop it',
+    (retention) => {
+      expect(() =>
+        normaliseOverrides({
+          trees: [{ retention, proposedRuralOrUrban: 'Rural' }]
+        })
+      ).toThrow(
+        /trees row 0: only a tree pinned Enhanced may switch between Urban and Rural/
+      )
+    }
+  )
+
+  it.each(['Rural tree', '', null])(
+    'refuses a proposed setting of %j, which is not Urban or Rural',
+    (proposedRuralOrUrban) => {
+      expect(() =>
+        normaliseOverrides({
+          trees: [{ retention: 'Enhanced', proposedRuralOrUrban }]
+        })
+      ).toThrow(
+        /trees row 0: proposedRuralOrUrban .* is not "Urban" or "Rural"/
+      )
+    }
+  )
 })
 
 describe("a tree planted in a felled one's place", () => {
@@ -359,6 +393,83 @@ describe("a tree planted in a felled one's place", () => {
     expect(point(pinned.post, 'T002').equals(point(plain.post, 'T002'))).toBe(
       false
     )
+  })
+})
+
+describe('an Enhanced tree switched to the other setting (BMD-1243)', () => {
+  const TREE = {
+    retention: 'Enhanced',
+    treeSize: 'Small',
+    treeType: 'Native',
+    ruralOrUrban: 'Urban',
+    baselineCondition: 'Poor',
+    proposedCondition: 'Moderate'
+  }
+
+  function generated(name, trees) {
+    const file = path.join(dir, `${name}.gpkg`)
+    generateBngServiceSynthetic(
+      file,
+      CENTRE,
+      {
+        numParcels: 1,
+        numTrees: trees.length,
+        seed: 3,
+        attributeOverrides: { trees }
+      },
+      { templateFeatures: false }
+    )
+    const db = new Database(file, { readonly: true })
+    try {
+      return {
+        baseline: db.prepare('SELECT * FROM "Individual Trees Baseline"').all(),
+        post: db
+          .prepare('SELECT * FROM "Individual Trees Post-Intervention"')
+          .all()
+      }
+    } finally {
+      db.close()
+    }
+  }
+
+  it('is written in its baseline setting at baseline and the one it is switched to after, the rest of the site as drawn without it', () => {
+    const switched = generated('switched', [
+      { ...TREE, proposedRuralOrUrban: 'Rural' },
+      { retention: 'Retained' }
+    ])
+    const plain = generated('unswitched', [TREE, { retention: 'Retained' }])
+
+    expect(switched.baseline[0]['Baseline Rural or Urban Tree']).toBe(
+      'Urban tree'
+    )
+    expect(switched.post[0]).toMatchObject({
+      'Retention Category': 'Enhanced',
+      'Proposed Rural or Urban Tree': 'Rural tree',
+      'Proposed Tree Size': 'Small',
+      'Proposed Condition': 'Moderate'
+    })
+    const withoutSetting = ({ geom, ...row }) => {
+      delete row['Proposed Rural or Urban Tree']
+      return { ...row, geom: Buffer.from(geom).toString('hex') }
+    }
+    expect(switched.baseline).toEqual(plain.baseline)
+    expect(switched.post.map(withoutSetting)).toEqual(
+      plain.post.map(withoutSetting)
+    )
+    expect(plain.post[0]['Proposed Rural or Urban Tree']).toBe('Urban tree')
+  })
+
+  it('goes back to its baseline setting when, with no better condition, it is written as Retained', () => {
+    const notBetter = generated('switched-not-better', [
+      { ...TREE, proposedCondition: 'Poor', proposedRuralOrUrban: 'Rural' },
+      { retention: 'Retained' }
+    ])
+
+    expect(notBetter.post[0]).toMatchObject({
+      'Retention Category': 'Retained',
+      'Proposed Condition': 'Poor',
+      'Proposed Rural or Urban Tree': 'Urban tree'
+    })
   })
 })
 

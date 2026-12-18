@@ -86,7 +86,7 @@ const SOURCES = {
     proposed: {
       size: tree.proposedSize,
       type: tree.proposedType,
-      setting: tree.ruralOrUrban,
+      setting: tree.proposedRuralOrUrban,
       ...proposedSide(tree)
     }
   })

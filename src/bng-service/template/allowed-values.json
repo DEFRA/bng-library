@@ -199,16 +199,14 @@
     "Species-rich native hedgerow",
     "Species-rich native hedgerow - associated with bank or ditch",
     "Species-rich native hedgerow with trees",
-    "Species-rich native hedgerow with trees - associated with bank or ditch",
-    "To be created"
+    "Species-rich native hedgerow with trees - associated with bank or ditch"
   ],
   "Baseline River Type": [
     "Canals",
     "Culvert",
     "Ditches",
     "Other rivers and streams",
-    "Priority habitat",
-    "To be created"
+    "Priority habitat"
   ],
   "Baseline Rural or Urban Tree": [
     "N/A",

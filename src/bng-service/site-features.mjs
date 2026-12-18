@@ -31,7 +31,6 @@ import {
   LOW,
   NO,
   NOT_APPLICABLE,
-  TO_BE_CREATED,
   distinctiveness,
   irreplaceableAnswers,
   riparianEncroachment,
@@ -293,25 +292,27 @@ const PROPOSED_VALUES = {
 }
 
 /**
- * The baseline columns of a post-intervention row created from nothing,
- * which the template fills with "To be created" and "N/A", and leaves the
- * baseline significance blank.
+ * The baseline columns of a post-intervention row created from nothing. The
+ * template leaves a new hedgerow's or watercourse's baseline type blank, as
+ * it no longer offers "To be created" (bng-metric-template BMD-1219), and
+ * with it the columns that depend on the type: distinctiveness, condition
+ * and a watercourse's encroachment. A new tree keeps "N/A".
  */
 const PARENTLESS_BASELINE = {
   hedgerows: () => ({
-    'Baseline Hedge Type': TO_BE_CREATED,
-    'Baseline Distinctiveness': NOT_APPLICABLE,
-    'Baseline Condition': NOT_APPLICABLE,
+    'Baseline Hedge Type': null,
+    'Baseline Distinctiveness': null,
+    'Baseline Condition': null,
     'Baseline Strategic Significance': null,
     'Baseline Length': null
   }),
   rivers: () => ({
-    'Baseline River Type': TO_BE_CREATED,
-    'Baseline Distinctiveness': NOT_APPLICABLE,
-    'Baseline Condition': NOT_APPLICABLE,
+    'Baseline River Type': null,
+    'Baseline Distinctiveness': null,
+    'Baseline Condition': null,
     'Baseline Strategic Significance': null,
-    'Baseline Encroachment into Watercourse': NOT_APPLICABLE,
-    'Baseline Encroachment into riparian zone': NOT_APPLICABLE,
+    'Baseline Encroachment into Watercourse': null,
+    'Baseline Encroachment into riparian zone': null,
     'Baseline Length': null
   }),
   trees: (source, choose) => ({
@@ -354,6 +355,10 @@ function keepTreeEnhancementBetter(values, parent) {
   values['Retention Category'] = RETAINED
   values['Proposed Condition'] = baseline
   values['Proposed Strategic Significance'] = LOW
+  // Only an Enhanced tree may switch setting (BMD-1243): a Retained one is
+  // its baseline tree as it was.
+  values['Proposed Rural or Urban Tree'] =
+    parent.values['Baseline Rural or Urban Tree']
 }
 
 /** The post-intervention feature for a source, linked to `parent` if any. */

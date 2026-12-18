@@ -81,6 +81,7 @@ const OVERRIDE_FIELDS = {
     'treeSize',
     'treeType',
     'ruralOrUrban',
+    'proposedRuralOrUrban',
     'count',
     'replants',
     'worsens'
@@ -233,6 +234,26 @@ function checkReplants(layer, rows, row, index, where) {
   return problems
 }
 
+// The Metric lets an Enhanced tree switch between Urban tree and Rural tree
+// (user guide, "Individual trees"); a tree kept any other way keeps its
+// setting, so only an Enhanced row may give a proposed one.
+const PROPOSED_TREE_SETTING = 'proposedRuralOrUrban'
+const TREE_SETTINGS = ['Urban', 'Rural']
+
+function checkProposedTreeSetting(layer, row, where) {
+  if (
+    layer !== 'trees' ||
+    !isObject(row) ||
+    !(PROPOSED_TREE_SETTING in row) ||
+    row.retention === 'Enhanced'
+  ) {
+    return []
+  }
+  return [
+    `${where}.${PROPOSED_TREE_SETTING}: only an Enhanced tree may switch between Urban and Rural`
+  ]
+}
+
 // The strategic significance a scenario may pin, per Defra's LNRS guidance:
 // Low at baseline, and Low or High for a proposed feature.
 const ALLOWED_STRATEGIC_SIGNIFICANCE = {
@@ -254,6 +275,9 @@ function checkOverrideValue(field, value, where) {
     return typeof value === 'number' && value > 0
       ? []
       : [`${where}: must be a number of hectares above 0`]
+  }
+  if (field === PROPOSED_TREE_SETTING) {
+    return checkOneOf(value, TREE_SETTINGS, where)
   }
   if (field === 'count') {
     return isPositiveInteger(value)
@@ -292,7 +316,8 @@ function checkOverrides(overrides, where) {
           ? rows.flatMap((row, i) => [
               ...checkOverrideRow(layer, row, `${where}.${layer}[${i}]`),
               ...checkSameLineAs(layer, row, i, `${where}.${layer}[${i}]`),
-              ...checkReplants(layer, rows, row, i, `${where}.${layer}[${i}]`)
+              ...checkReplants(layer, rows, row, i, `${where}.${layer}[${i}]`),
+              ...checkProposedTreeSetting(layer, row, `${where}.${layer}[${i}]`)
             ])
           : [`${where}.${layer}: must be a list of rows`]
       )
@@ -522,6 +547,24 @@ function checkTreeCountFormats(scenario, where) {
 }
 
 /**
+ * The legacy generator writes a tree's proposed setting as its baseline one,
+ * as the legacy template is no longer extended, so a scenario that switches
+ * an Enhanced tree's setting is generated in the BNG Service format only, and
+ * must say so.
+ */
+function checkProposedTreeSettingFormats(scenario, where) {
+  const trees = isObject(scenario.overrides) ? scenario.overrides.trees : null
+  const switches =
+    Array.isArray(trees) &&
+    trees.some((row) => isObject(row) && PROPOSED_TREE_SETTING in row)
+  return switches && !isBngServiceOnly(scenario)
+    ? [
+        `${where}.formats: a scenario giving a tree a ${PROPOSED_TREE_SETTING} must list ["${FORMAT_BNG_SERVICE}"] only, as the legacy generator writes a tree's proposed setting as its baseline one`
+      ]
+    : []
+}
+
+/**
  * Habitats that get worse and watercourse changes are recorded only as the
  * BNG Service template records them, linked to the baseline feature, so a
  * scenario that asks for them is generated in that format only, and must
@@ -740,6 +783,7 @@ function checkScenario(scenario, where) {
     ...checkInvalidNaming(scenario, where),
     ...checkVerticalFormats(scenario, where),
     ...checkTreeCountFormats(scenario, where),
+    ...checkProposedTreeSettingFormats(scenario, where),
     ...checkChangeFormats(scenario, where),
     ...checkChangeLayers(scenario, where),
     ...checkWorsenedTrees(scenario, where),

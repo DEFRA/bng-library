@@ -16,6 +16,7 @@ import { AREA } from '../valid-draws.mjs'
 import {
   drawConditions,
   overrideOr,
+  RETENTION_ENHANCED,
   resolveAdvanceDelay,
   resolveProposed,
   syntheticRef
@@ -68,6 +69,13 @@ function drawTree(point, i, override) {
   const type = overrideOr(override, 'treeType', pick(TREE_TYPES))
   const retention = override?.retention ?? pickTreeRetention(i)
   const treeHabitat = `Individual trees - ${ruralOrUrban} tree`
+  // The Metric lets an Enhanced tree switch between Urban tree and Rural
+  // tree; every other tree keeps its setting. Only a pin switches one, so
+  // the draws are made as they would be without it.
+  const proposedRuralOrUrban =
+    retention === RETENTION_ENHANCED
+      ? overrideOr(override, 'proposedRuralOrUrban', ruralOrUrban)
+      : ruralOrUrban
   const conditions = drawConditions(
     AREA,
     treeHabitat,
@@ -93,6 +101,7 @@ function drawTree(point, i, override) {
     ref: syntheticRef('T', i),
     size,
     ruralOrUrban,
+    proposedRuralOrUrban,
     type,
     retention,
     baselineCondition: overrideOr(
@@ -191,7 +200,8 @@ function linkedTree(tree, { link, replaced }) {
     proposedSize: replaced.size,
     type: replaced.type,
     proposedType: replaced.type,
-    ruralOrUrban: replaced.ruralOrUrban
+    ruralOrUrban: replaced.ruralOrUrban,
+    proposedRuralOrUrban: replaced.ruralOrUrban
   }
 }
 

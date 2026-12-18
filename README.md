@@ -724,13 +724,13 @@ exported from the package, says whether it does.
 
 Override rows take the fields of `generateOne`'s `attributeOverrides`:
 
-| Layer       | Fields                                                                                                                                                                                                                                                            |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| all         | `retention`, `baselineCondition`, `proposedCondition`, `baselineStrategicSignificance`, `proposedStrategicSignificance`, `advanceYears`, `delayYears`, `incomplete` (true blanks the proposed-side condition, strategic significance and encroachment)            |
-| `habitats`  | `habitatFullName`, `proposedHabitatFullName`, `parcelRef`                                                                                                                                                                                                         |
-| `hedgerows` | `hedgeType`, `proposedHedgeType`, `lengthRange`, `sameLineAs`                                                                                                                                                                                                     |
-| `rivers`    | `riverType`, `proposedRiverType`, `baselineWaterEncroachment`, `proposedWaterEncroachment`, `baselineRiparianEncroachment`, `proposedRiparianEncroachment`, `lengthRange`, `sameLineAs`                                                                           |
-| `trees`     | `treeSize`, `treeType`, `ruralOrUrban`, each pinning both sides of the tree (a created tree's baseline stays "N/A"); `count`, the number of trees the point stands for (the legacy `Count` column; 1 unless pinned; legacy-only scenarios); `replants`; `worsens` |
+| Layer       | Fields                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| all         | `retention`, `baselineCondition`, `proposedCondition`, `baselineStrategicSignificance`, `proposedStrategicSignificance`, `advanceYears`, `delayYears`, `incomplete` (true blanks the proposed-side condition, strategic significance and encroachment)                                                                                                                   |
+| `habitats`  | `habitatFullName`, `proposedHabitatFullName`, `parcelRef`                                                                                                                                                                                                                                                                                                                |
+| `hedgerows` | `hedgeType`, `proposedHedgeType`, `lengthRange`, `sameLineAs`                                                                                                                                                                                                                                                                                                            |
+| `rivers`    | `riverType`, `proposedRiverType`, `baselineWaterEncroachment`, `proposedWaterEncroachment`, `baselineRiparianEncroachment`, `proposedRiparianEncroachment`, `lengthRange`, `sameLineAs`                                                                                                                                                                                  |
+| `trees`     | `treeSize`, `treeType`, `ruralOrUrban`, each pinning both sides of the tree (a created tree's baseline stays "N/A"); `proposedRuralOrUrban`, an Enhanced tree's own setting where it switches (BNG Service-only scenarios); `count`, the number of trees the point stands for (the legacy `Count` column; 1 unless pinned; legacy-only scenarios); `replants`; `worsens` |
 
 `verticalHabitats` rows pin the BNG Service template's vertical area
 habitats (green walls and intertidal hard structures), drawn as a line with
@@ -749,6 +749,12 @@ Values are the GeoPackage template's own spellings, such as
 the row takes that feature's line, so the two are the same length. It is how
 a scenario records a feature lost and recreated in place. A row with it cannot
 also pin `lengthRange`.
+`proposedRuralOrUrban`, on an Enhanced tree, is its post-intervention
+setting, `"Urban"` or `"Rural"`, where it differs from the baseline tree's
+`ruralOrUrban`: the Metric lets an Enhanced tree switch between Urban tree
+and Rural tree, at its baseline size. The catalogue refuses it on any other
+tree, and in a scenario that does not list `"formats": ["bng-service"]` only,
+as the legacy generator writes a tree's proposed setting as its baseline one.
 `replants`, on a Created tree, names an earlier Lost tree by its row's
 position (`"T001"` is the first trees row): the new tree stands on the felled
 one's point, and in the BNG Service format

@@ -4600,6 +4600,64 @@
       }
     },
     {
+      "id": "trees-enhanced-switched-setting",
+      "purpose": "trees",
+      "$comment": "BNG Service only: the legacy generator writes a tree's proposed setting as its baseline one.",
+      "formats": ["bng-service"],
+      "title": "Individual trees — Enhanced, and switched between urban and rural",
+      "description": "The Metric lets an Enhanced tree switch between Urban tree and Rural tree, keeping its baseline size. T001, a Small urban tree in Poor condition, is enhanced to Good as a Rural tree; T002, a Medium rural tree in Moderate condition, is enhanced to Good as an Urban tree. Each is priced as an enhancement at its baseline tree's size, and an urban and a rural tree of one size and condition have the same units, so its units are the same as if it had kept its setting. What the switch moves is the trading summary: T001's gain belongs on the rural tree line and T002's on the urban one. The two gains differ, so a service that keeps each tree in its baseline setting, or refuses the switch, differs from the metric there.",
+      "size": 1,
+      "treeCount": 2,
+      "emptyLayers": ["hedgerows", "rivers"],
+      "overrides": {
+        "habitats": [
+          {
+            "habitatFullName": "Grassland - Modified grassland",
+            "retention": "Retained",
+            "baselineCondition": "Moderate",
+            "proposedCondition": "Moderate",
+            "baselineStrategicSignificance": "Area/compensation not in local strategy/ no local strategy",
+            "proposedStrategicSignificance": "Area/compensation not in local strategy/ no local strategy"
+          }
+        ],
+        "trees": [
+          {
+            "$comment": "A Small urban tree enhanced from Poor to Good, as a Rural tree.",
+            "retention": "Enhanced",
+            "treeSize": "Small",
+            "treeType": "Native",
+            "ruralOrUrban": "Urban",
+            "proposedRuralOrUrban": "Rural",
+            "baselineCondition": "Poor",
+            "proposedCondition": "Good",
+            "baselineStrategicSignificance": "Area/compensation not in local strategy/ no local strategy",
+            "proposedStrategicSignificance": "Area/compensation not in local strategy/ no local strategy",
+            "advanceYears": "0",
+            "delayYears": "0"
+          },
+          {
+            "$comment": "A Medium rural tree enhanced from Moderate to Good, as an Urban tree.",
+            "retention": "Enhanced",
+            "treeSize": "Medium",
+            "treeType": "Native",
+            "ruralOrUrban": "Rural",
+            "proposedRuralOrUrban": "Urban",
+            "baselineCondition": "Moderate",
+            "proposedCondition": "Good",
+            "baselineStrategicSignificance": "Area/compensation not in local strategy/ no local strategy",
+            "proposedStrategicSignificance": "Area/compensation not in local strategy/ no local strategy",
+            "advanceYears": "0",
+            "delayYears": "0"
+          }
+        ]
+      },
+      "subject": {
+        "layer": "Urban Trees",
+        "ref": "T001",
+        "note": "Urban at baseline, Enhanced as a Rural tree; T002 is Rural at baseline, Enhanced as an Urban tree"
+      }
+    },
+    {
       "id": "data-complete",
       "purpose": "data-completeness",
       "title": "Complete post-intervention data",

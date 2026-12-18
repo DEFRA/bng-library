@@ -503,6 +503,90 @@ describe('parseScenarioCatalogue', () => {
     }
   )
 
+  describe('an Enhanced tree switched between Urban and Rural (BMD-1243)', () => {
+    const switched = (row = {}, fields = {}) =>
+      scenario({
+        formats: ['bng-service'],
+        overrides: {
+          trees: [
+            {
+              retention: 'Enhanced',
+              ruralOrUrban: 'Urban',
+              proposedRuralOrUrban: 'Rural',
+              ...row
+            }
+          ]
+        },
+        ...fields
+      })
+
+    it('accepts a proposed setting on an Enhanced tree in a BNG Service only scenario', () => {
+      expect(problems(catalogue(switched()))).toEqual([])
+      expect(
+        problems(catalogue(switched({ proposedRuralOrUrban: 'Urban' })))
+      ).toEqual([])
+    })
+
+    it('refuses a proposed setting that is not Urban or Rural', () => {
+      expect(
+        problems(catalogue(switched({ proposedRuralOrUrban: 'Rural tree' })))
+      ).toEqual([
+        expect.stringMatching(
+          /trees\[0\]\.proposedRuralOrUrban: "Rural tree" is not one of "Urban", "Rural"/
+        )
+      ])
+    })
+
+    it.each(['Retained', 'Created', 'Lost'])(
+      'refuses a proposed setting on a %s tree, which keeps its setting',
+      (retention) => {
+        expect(problems(catalogue(switched({ retention })))).toEqual([
+          expect.stringMatching(
+            /trees\[0\]\.proposedRuralOrUrban: only an Enhanced tree may switch between Urban and Rural/
+          )
+        ])
+      }
+    )
+
+    it.each([
+      ['in every format', undefined],
+      ['in the legacy format', ['legacy']],
+      ['in both formats', ['legacy', 'bng-service']]
+    ])(
+      'refuses a proposed setting in a scenario generated %s',
+      (_, formats) => {
+        const doc = switched()
+        if (formats) {
+          doc.formats = formats
+        } else {
+          delete doc.formats
+        }
+        expect(problems(catalogue(doc))).toEqual([
+          expect.stringMatching(
+            /formats: a scenario giving a tree a proposedRuralOrUrban must list \["bng-service"\] only/
+          )
+        ])
+      }
+    )
+
+    it('takes a proposed setting on trees only', () => {
+      expect(
+        problems(
+          catalogue(
+            scenario({
+              formats: ['bng-service'],
+              overrides: { habitats: [{ proposedRuralOrUrban: 'Rural' }] }
+            })
+          )
+        )
+      ).toEqual([
+        expect.stringMatching(
+          /habitats\[0\]: unknown field "proposedRuralOrUrban"/
+        )
+      ])
+    })
+  })
+
   it('checks override values', () => {
     const doc = catalogue(
       scenario({
@@ -977,6 +1061,75 @@ describe('the trees-size-and-setting scenario', () => {
         `${trees[first].treeSize} ${trees[first].retention}/${trees[second].retention}`
       ).toBeGreaterThan(0)
     }
+  })
+})
+
+describe('the trees-enhanced-switched-setting scenario (BMD-1243)', () => {
+  const found = SCENARIOS.find(
+    (s) => s.id === 'trees-enhanced-switched-setting'
+  )
+  const trees = found.overrides.trees
+  const NOT_IN_STRATEGY =
+    'Area/compensation not in local strategy/ no local strategy'
+
+  /** An Enhanced tree's gain in units, priced by the metric in `setting`. */
+  function gain(tree, setting) {
+    const size = getIndividualTreeAreaHectares(tree.treeSize)
+    const baselineHabitat = `Individual trees - ${tree.ruralOrUrban} tree`
+    const baseline = calculateAreaHabitatBaseline(
+      size,
+      baselineHabitat,
+      tree.baselineCondition
+    ).units
+    return (
+      calculateEnhancedAreaHabitatPostIntervention(
+        size,
+        baselineHabitat,
+        `Individual trees - ${setting} tree`,
+        tree.baselineCondition,
+        tree.proposedCondition,
+        Number(tree.advanceYears),
+        Number(tree.delayYears),
+        tree.proposedStrategicSignificance ?? NOT_IN_STRATEGY
+      ).units - baseline
+    )
+  }
+
+  it('is generated in the BNG Service format only', () => {
+    expect(found.formats).toEqual(['bng-service'])
+  })
+
+  it('switches every tree, both ways: one urban to rural, one rural to urban', () => {
+    expect(trees.every((tree) => tree.retention === 'Enhanced')).toBe(true)
+    expect(
+      trees.map((tree) => [tree.ruralOrUrban, tree.proposedRuralOrUrban])
+    ).toEqual([
+      ['Urban', 'Rural'],
+      ['Rural', 'Urban']
+    ])
+  })
+
+  // The switch moves no units, so the comparison sees it only on the urban
+  // and rural tree lines. The two trees' gains must differ, or a service that
+  // kept each in its baseline setting would put the same total on each line.
+  it('prices each switched tree as unswitched, and moves units between the tree lines', () => {
+    const lines = (settingOf) => {
+      const total = { Urban: 0, Rural: 0 }
+      for (const tree of trees) {
+        total[settingOf(tree)] += gain(tree, settingOf(tree))
+      }
+      return total
+    }
+    for (const tree of trees) {
+      expect(gain(tree, tree.proposedRuralOrUrban)).toBeCloseTo(
+        gain(tree, tree.ruralOrUrban),
+        10
+      )
+      expect(gain(tree, tree.proposedRuralOrUrban)).toBeGreaterThan(0)
+    }
+    const switchedLines = lines((tree) => tree.proposedRuralOrUrban)
+    const keptLines = lines((tree) => tree.ruralOrUrban)
+    expect(Math.abs(switchedLines.Urban - keptLines.Urban)).toBeGreaterThan(0)
   })
 })
 

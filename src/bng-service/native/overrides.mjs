@@ -55,6 +55,7 @@ const KEYS = {
     'treeSize',
     'treeType',
     'ruralOrUrban',
+    'proposedRuralOrUrban',
     'replants',
     'worsens'
   ]),

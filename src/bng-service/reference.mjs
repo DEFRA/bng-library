@@ -169,38 +169,11 @@ export function templateDropDowns(spec) {
 export const TEMPLATE_DROP_DOWNS = Object.freeze(templateDropDowns(GPKG_SPEC))
 
 /**
- * Words an earlier copy of the 1.0 template wrote that this one no longer
- * offers, still allowed until the files that hold them are rebuilt. Until
- * bng-metric-template#20 (BMD-1219), Baseline Hedge Type and Baseline River
- * Type offered "To be created" for a new hedgerow or watercourse; the
- * template now leaves them blank. The harness corpus, and the backend's and
- * journey tests' copies of it, still hold it, and the harness's required
- * Metric comparison checks this library against that corpus, so it goes in
- * a later change, once the corpus is rebuilt.
- */
-const EARLIER_1_0_VALUES = Object.freeze({
-  'Baseline Hedge Type': ['To be created'],
-  'Baseline River Type': ['To be created']
-})
-
-/** Each column's values with the earlier words joined on, in sorted order. */
-function withEarlierValues(allowed, earlier) {
-  const joined = { ...allowed }
-  for (const [column, words] of Object.entries(earlier)) {
-    joined[column] = [...new Set([...(allowed[column] ?? []), ...words])].sort(
-      (a, b) => a.localeCompare(b)
-    )
-  }
-  return joined
-}
-
-/**
  * column → every value that a drop-down or filled-in column offers in this
- * template, as its lists spell it, and the words an earlier 1.0 copy of it
- * wrote (EARLIER_1_0_VALUES).
+ * template, as its lists spell it.
  */
 export const TEMPLATE_ALLOWED_VALUES = Object.freeze(
-  withEarlierValues(readJson('allowed-values.json'), EARLIER_1_0_VALUES)
+  readJson('allowed-values.json')
 )
 
 const BOM = '﻿'

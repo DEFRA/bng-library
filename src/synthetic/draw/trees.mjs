@@ -67,6 +67,11 @@ function drawTree(point, i, override) {
   )
   const type = overrideOr(override, 'treeType', pick(TREE_TYPES))
   const retention = override?.retention ?? pickTreeRetention(i)
+  // An Enhanced tree may be switched to the other setting (BMD-1243); every
+  // other tree keeps its own. It takes no draw, and urban and rural trees
+  // share their conditions, so the conditions are drawn in the baseline
+  // setting whatever it is: pinning it changes nothing else the site draws.
+  const proposedRuralOrUrban = override?.proposedRuralOrUrban ?? ruralOrUrban
   const treeHabitat = `Individual trees - ${ruralOrUrban} tree`
   const conditions = drawConditions(
     AREA,
@@ -93,6 +98,7 @@ function drawTree(point, i, override) {
     ref: syntheticRef('T', i),
     size,
     ruralOrUrban,
+    proposedRuralOrUrban,
     type,
     retention,
     baselineCondition: overrideOr(
@@ -191,7 +197,8 @@ function linkedTree(tree, { link, replaced }) {
     proposedSize: replaced.size,
     type: replaced.type,
     proposedType: replaced.type,
-    ruralOrUrban: replaced.ruralOrUrban
+    ruralOrUrban: replaced.ruralOrUrban,
+    proposedRuralOrUrban: replaced.ruralOrUrban
   }
 }
 

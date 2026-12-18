@@ -81,6 +81,7 @@ const OVERRIDE_FIELDS = {
     'treeSize',
     'treeType',
     'ruralOrUrban',
+    'proposedRuralOrUrban',
     'count',
     'replants',
     'worsens'
@@ -720,6 +721,33 @@ function checkWorsenedTrees(scenario, where) {
   })
 }
 
+const PROPOSED_SETTING = 'proposedRuralOrUrban'
+const TREE_SETTINGS = ['Urban', 'Rural']
+
+/**
+ * Only an Enhanced tree may be switched to the other Urban or Rural setting
+ * (BMD-1243): a Retained tree is its baseline tree, and a Created or Lost
+ * tree pins its own setting with `ruralOrUrban`.
+ */
+function checkProposedSettings(scenario, where) {
+  const rows = isObject(scenario.overrides) ? scenario.overrides.trees : null
+  if (!Array.isArray(rows)) {
+    return []
+  }
+  return rows.flatMap((row, i) => {
+    if (!isObject(row) || !(PROPOSED_SETTING in row)) {
+      return []
+    }
+    const at = `${where}.overrides.trees[${i}].${PROPOSED_SETTING}`
+    return [
+      ...checkOneOf(row[PROPOSED_SETTING], TREE_SETTINGS, at),
+      ...(row.retention === 'Enhanced'
+        ? []
+        : [`${at}: only an Enhanced tree is switched to another setting`])
+    ]
+  })
+}
+
 function checkScenario(scenario, where) {
   if (!isObject(scenario)) {
     return [`${where}: must be an object`]
@@ -743,6 +771,7 @@ function checkScenario(scenario, where) {
     ...checkChangeFormats(scenario, where),
     ...checkChangeLayers(scenario, where),
     ...checkWorsenedTrees(scenario, where),
+    ...checkProposedSettings(scenario, where),
     ...Object.entries(OPTIONAL_FIELDS)
       .filter(([field]) => field in scenario)
       .flatMap(([field, check]) => check(scenario[field], `${where}.${field}`))

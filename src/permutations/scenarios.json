@@ -4600,6 +4600,58 @@
       }
     },
     {
+      "id": "trees-enhanced-switch-setting",
+      "purpose": "trees",
+      "title": "Individual trees — an Enhanced tree switched between urban and rural",
+      "description": "The Metric lets an enhanced tree switch between Urban tree and Rural tree (BMD-1243). T001, a Small urban tree, is enhanced from Poor to Moderate as a rural tree; T002, a Medium rural tree, is enhanced from Moderate to Good as an urban tree. Each keeps its baseline tree's size. An urban and a rural tree of one size and condition have the same units, so a service that kept either tree in its baseline setting would differ from the metric on the trading summary, whose urban and rural tree lines it would move that tree's gain between. The two trees differ in size and condition, so swapping their settings is seen too.",
+      "size": 1,
+      "treeCount": 2,
+      "emptyLayers": ["hedgerows", "rivers"],
+      "overrides": {
+        "habitats": [
+          {
+            "habitatFullName": "Grassland - Modified grassland",
+            "retention": "Retained",
+            "baselineCondition": "Moderate",
+            "proposedCondition": "Moderate",
+            "baselineStrategicSignificance": "Area/compensation not in local strategy/ no local strategy",
+            "proposedStrategicSignificance": "Area/compensation not in local strategy/ no local strategy"
+          }
+        ],
+        "trees": [
+          {
+            "$comment": "Enhanced: 0.0041 ha, urban at baseline, switched to rural.",
+            "retention": "Enhanced",
+            "treeSize": "Small",
+            "treeType": "Native",
+            "ruralOrUrban": "Urban",
+            "proposedRuralOrUrban": "Rural",
+            "baselineCondition": "Poor",
+            "proposedCondition": "Moderate",
+            "baselineStrategicSignificance": "Area/compensation not in local strategy/ no local strategy",
+            "proposedStrategicSignificance": "Area/compensation not in local strategy/ no local strategy"
+          },
+          {
+            "$comment": "Enhanced: 0.0163 ha, rural at baseline, switched to urban.",
+            "retention": "Enhanced",
+            "treeSize": "Medium",
+            "treeType": "Native",
+            "ruralOrUrban": "Rural",
+            "proposedRuralOrUrban": "Urban",
+            "baselineCondition": "Moderate",
+            "proposedCondition": "Good",
+            "baselineStrategicSignificance": "Area/compensation not in local strategy/ no local strategy",
+            "proposedStrategicSignificance": "Area/compensation not in local strategy/ no local strategy"
+          }
+        ]
+      },
+      "subject": {
+        "layer": "Urban Trees",
+        "ref": "T001",
+        "note": "T001 switched from urban to rural, T002 from rural to urban, each Enhanced at its baseline size"
+      }
+    },
+    {
       "id": "data-complete",
       "purpose": "data-completeness",
       "title": "Complete post-intervention data",

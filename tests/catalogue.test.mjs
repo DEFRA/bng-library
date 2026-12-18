@@ -338,6 +338,48 @@ describe('parseScenarioCatalogue', () => {
     ])
   })
 
+  it('accepts proposedRuralOrUrban on an Enhanced tree (BMD-1243)', () => {
+    const doc = catalogue(
+      scenario({
+        overrides: {
+          trees: [
+            {
+              retention: 'Enhanced',
+              ruralOrUrban: 'Urban',
+              proposedRuralOrUrban: 'Rural'
+            }
+          ]
+        }
+      })
+    )
+    expect(problems(doc)).toEqual([])
+  })
+
+  it('rejects proposedRuralOrUrban on a tree that is not Enhanced, or naming no setting', () => {
+    const doc = catalogue(
+      scenario({
+        overrides: {
+          trees: [
+            { retention: 'Retained', proposedRuralOrUrban: 'Rural' },
+            { retention: 'Created', proposedRuralOrUrban: 'Urban' },
+            { retention: 'Enhanced', proposedRuralOrUrban: 'Urban tree' }
+          ]
+        }
+      })
+    )
+    expect(problems(doc)).toEqual([
+      expect.stringMatching(
+        /trees\[0\]\.proposedRuralOrUrban: only an Enhanced tree is switched to another setting/
+      ),
+      expect.stringMatching(
+        /trees\[1\]\.proposedRuralOrUrban: only an Enhanced tree is switched to another setting/
+      ),
+      expect.stringMatching(
+        /trees\[2\]\.proposedRuralOrUrban: "Urban tree" is not one of/
+      )
+    ])
+  })
+
   const WORSENED = {
     treeSize: 'Medium',
     treeType: 'Native',
@@ -975,6 +1017,72 @@ describe('the trees-size-and-setting scenario', () => {
       expect(
         Math.abs(after.Urban - asDrawn.Urban),
         `${trees[first].treeSize} ${trees[first].retention}/${trees[second].retention}`
+      ).toBeGreaterThan(0)
+    }
+  })
+})
+
+describe('the trees-enhanced-switch-setting scenario (BMD-1243)', () => {
+  const trees = SCENARIOS.find((s) => s.id === 'trees-enhanced-switch-setting')
+    .overrides.trees
+
+  it('enhances one tree from urban to rural and one from rural to urban', () => {
+    expect(
+      trees.map((tree) => [
+        tree.retention,
+        tree.ruralOrUrban,
+        tree.proposedRuralOrUrban
+      ])
+    ).toEqual([
+      ['Enhanced', 'Urban', 'Rural'],
+      ['Enhanced', 'Rural', 'Urban']
+    ])
+  })
+
+  /** An Enhanced tree's gain in units, as the metric prices it. */
+  function gain(tree, setting) {
+    const size = getIndividualTreeAreaHectares(tree.treeSize)
+    const baselineHabitat = `Individual trees - ${tree.ruralOrUrban} tree`
+    const baseline = calculateAreaHabitatBaseline(
+      size,
+      baselineHabitat,
+      tree.baselineCondition
+    ).units
+    return (
+      calculateEnhancedAreaHabitatPostIntervention(
+        size,
+        baselineHabitat,
+        `Individual trees - ${setting} tree`,
+        tree.baselineCondition,
+        tree.proposedCondition,
+        0,
+        0,
+        tree.proposedStrategicSignificance
+      ).units - baseline
+    )
+  }
+
+  /** The trading summary's urban and rural tree lines. */
+  function lines(settings) {
+    const total = { Urban: 0, Rural: 0 }
+    trees.forEach((tree, i) => {
+      total[settings[i]] += gain(tree, settings[i])
+    })
+    return total
+  }
+
+  // A service that kept a tree in its baseline setting, or swapped the two,
+  // must differ from the metric on the urban and rural tree lines.
+  it('moves units between the urban and rural tree lines unless both are switched', () => {
+    const switched = lines(trees.map((tree) => tree.proposedRuralOrUrban))
+    for (const settings of [
+      trees.map((tree) => tree.ruralOrUrban),
+      [trees[0].ruralOrUrban, trees[1].proposedRuralOrUrban],
+      [trees[0].proposedRuralOrUrban, trees[1].ruralOrUrban]
+    ]) {
+      expect(
+        Math.abs(lines(settings).Urban - switched.Urban),
+        settings.join('/')
       ).toBeGreaterThan(0)
     }
   })

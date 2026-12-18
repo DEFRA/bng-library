@@ -167,6 +167,30 @@ describe('the values each drop-down or filled-in column allows', () => {
     ])
   })
 
+  // An earlier 1.0 copy of the template offered "To be created" as a new
+  // hedgerow's or watercourse's baseline type (before
+  // bng-metric-template#20); it is still allowed, until the corpus that holds
+  // it is rebuilt, but the template's own lists no longer offer it.
+  it('still allows "To be created" as a baseline hedge or river type, which the template no longer offers', () => {
+    for (const column of ['Baseline Hedge Type', 'Baseline River Type']) {
+      expect(TEMPLATE_ALLOWED_VALUES[column]).toContain('To be created')
+      expect(TEMPLATE_ALLOWED_VALUES[column]).toEqual(
+        [...TEMPLATE_ALLOWED_VALUES[column]].sort((a, b) => a.localeCompare(b))
+      )
+    }
+    const synced = JSON.parse(
+      readFileSync(
+        new URL(
+          '../src/bng-service/template/allowed-values.json',
+          import.meta.url
+        ),
+        'utf8'
+      )
+    )
+    expect(synced['Baseline Hedge Type']).not.toContain('To be created')
+    expect(synced['Baseline River Type']).not.toContain('To be created')
+  })
+
   // The service takes only the BNG Service template, so a word only the
   // Natural England template's lists offer is not one of the template's.
   it('holds none of the Natural England template words', () => {

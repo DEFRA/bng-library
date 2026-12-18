@@ -4,9 +4,9 @@ exports[`BNG Service output is pinned > a baseline-stage site 1`] = `"c790978006
 
 exports[`BNG Service output is pinned > a default site, seed 3 1`] = `"7ca78b28433d8fbfa63ce0ed3a8b5869b3919d5dd0a4c021a4454078ee163b16"`;
 
-exports[`BNG Service output is pinned > a default site, seed 7 1`] = `"a31fc28e82760ee159e1f28405620f01947df8b6235dcf7b23d936e8f4bd8fec"`;
+exports[`BNG Service output is pinned > a default site, seed 7 1`] = `"63d38f98a43a964a2a57ccaba62d5aa598bbfda6b58a216181c18fcb72d729cd"`;
 
-exports[`BNG Service output is pinned > a default site, seed 21 1`] = `"f7ee5ba292f2ff37f50729e683c350aafc64cdd56d8dd111a506f7ac6d58a13f"`;
+exports[`BNG Service output is pinned > a default site, seed 21 1`] = `"4db9ef6d61bd2c2d733b01678192b2cef484ed2273c4b2e5dbda920bd676b913"`;
 
 exports[`BNG Service output is pinned > flaw advance-delay-both-set 1`] = `"41c2549215d53a0fa2e268e4882f5daccb88f3e9d6483742eeb5306db575b940"`;
 
@@ -96,38 +96,38 @@ exports[`BNG Service output is pinned > flaw watercourse-outside 1`] = `"f613b1c
 
 exports[`BNG Service output is pinned > the scenario catalogue 1`] = `
 {
-  "advance-delay-created-advance": "7dabd973f878c275ffd46d7c9ba2991dde9640ff960709859135b749d8baf4b8",
+  "advance-delay-created-advance": "182fde78a673932a7e2ef5341ffdff0f1fc76db16332f8217768cc922551e90c",
   "advance-delay-created-advance-difficulty": "a0a814f2c93719255bdb49fceed35e31acf57b06e66de6af9a5b5c32af04dbd8",
-  "advance-delay-created-delay": "59373041ea1d241936ab73a0d1d3ca88c7d157a28051111e092e9148830c6236",
+  "advance-delay-created-delay": "88bddc7eda0900c1b0b4465166960b9d4b3b1313134574c92b237020bfb91c6b",
   "advance-delay-created-trees": "69d71f106026903698af21c6e7577cb7086adbf60124ac038808d28fad998723",
-  "advance-delay-thirty-plus": "4fa28cd53e496977422d70ca7a1a8e6b1f9028f08d4dd3b0ab8d5b1a93ed2b15",
+  "advance-delay-thirty-plus": "2d3ef31744e6e51775ea5fea5eaab609ec97b6d5b3428a18c752839c578adcab",
   "area-coastal-saltmarsh": "67ce541fb13c5e1a0de8b9a3bdc03d587fd7c532d3d732b43c70c7872f630217",
   "area-enhanced-intertidal": "7c95563ed0333df15f52b7e0849d83be77d03a95f0bc31e0239030b881146761",
   "area-enhanced-low-condition-na": "ad85914df5fb6b0f6e4b80dde2f8f923c2fdfcd62c8aac0d6096a87d8cf520de",
   "area-enhanced-medium-condition-na": "eccc1f93ba9258679f628cfaca9ced42056e410cc95a1aeece42abddb6b4f2c6",
   "area-enhanced-very-low": "989900e6dafc49d79db76a0c6d89f7d32c24d289f64eb231d653189252c22430",
-  "conditions-area-spread": "ed2dec9fcb809ffb3ea9724c4eb79f9e4a3213590a4c3d2d12dd54cd1966bcd8",
-  "data-complete": "e3d463aa2e38efaa417748b8ded5a3b699f60ea64cc0b92d274f232378d3417a",
+  "conditions-area-spread": "df845ebaffd54718288837cbec2258df61d4fa6e26eb8bb55eaedfa9486a267d",
+  "data-complete": "2aefeba037e547a117a0f31b0f43d8078dead2c0376324cfc4f61d46688a475c",
   "intervention-area-created": "b49988cf3b0284b5ddcf59b43393f1c8232c13d9d77c6156fe3502d9f1198a8b",
   "intervention-area-degraded": "4bb08bb11ec3a8dbdda974bc5f0f12412f34bcdb14913be8f3851e7480a5b076",
-  "intervention-area-enhanced": "97b2af8e9da332037fc81261eab9d92635efb0229711700414b72e67c48fc5b3",
-  "intervention-area-retained": "c5b206cdf693c2add42b36c99d14975da8f7db99e80b836c4ff29bab06f650df",
-  "intervention-hedgerow-condition-lowered": "195ebabe5c283c30ae586c0c3c9fb5ca6b992ed61243993a972a77c69cfb22fe",
-  "intervention-hedgerow-created": "f0914423b26bfcd84881043c076ce1335456ce5260ebb5f4eddf4e6b4a7e6e93",
+  "intervention-area-enhanced": "195f16f07f9a551ac0d9adda659095122a081935dd6a3eac646fea27d1f7f6b1",
+  "intervention-area-retained": "b7808871d978840d22bb79127b3df1343228e197e11283c93bf26f289d7524ce",
+  "intervention-hedgerow-condition-lowered": "6bb031314b6275c5daea88d3684541a8c30eaed28b4aa64d757413950cedd85b",
+  "intervention-hedgerow-created": "b875bcef69ea3fe5b371f378e1fc1d26f2ea2992f0f11459c590f7c019b65d49",
   "intervention-hedgerow-degraded": "f59492ad63b8666aa3337bd270a9d7063ba9617fc32847e712419bad8c0746f7",
   "intervention-hedgerow-enhanced": "dd05044acea63d31babfb2ffc4f021cc8f66caae964a53001912e2bd3cddca4f",
-  "intervention-hedgerow-retained": "bf51bdbc5f25169c45144958edfe4aa93677453536c7e0fc45652761b29c40a6",
+  "intervention-hedgerow-retained": "a08f97273423e52d38981d5ef2e751faad1e4b9c8d621340fa9d1eb1d2a69eca",
   "intervention-tree-condition-lowered": "fa86e3427b30e710d8c76976fb3a6713e7cefb23cc7f1f5c5dcf7a32bcffaee9",
   "intervention-tree-replanted": "c8f14c810b5a63092d7750ea46b437b1660ed5d9151af1e380a3ce26940508b1",
-  "intervention-watercourse-created": "582c553e05ede086fd72b9f9aa928b694c08fb9a84ae537eb971c722386dfc05",
+  "intervention-watercourse-created": "50188401a4c52bc9185c5b68cbdafc9abffbf5629b469c83cdf1989d44aa745c",
   "intervention-watercourse-degraded": "1f9e7dc83bdd1393443fc12d675e1bc7a2dbc96fa494c14f7b9d6ace51457069",
-  "intervention-watercourse-enhanced": "23cadb143683f620e7a11fcc13819890f7e9a3783bb04081f25979f6eb629a28",
+  "intervention-watercourse-enhanced": "dc47ab232efdc42aefcd23d095b7b4ebda086d805768e4e693529d2d9613a84e",
   "intervention-watercourse-enhanced-shorter": "276d44338fd21ae4a35492221ade74e06f92d4321acd00d1ec007688c619efb9",
   "intervention-watercourse-realigned-and-shorter": "5a9f2a95c725680dcb3b87b9ef605de8f4e7cfd943dde83d1fd89871df719bf0",
   "intervention-watercourse-remeandered": "47a47173c49691987a63a35d608cd08d242ebccf82aecf4e708c1b342776e7f9",
   "intervention-watercourse-remeandered-split": "68d273c52e045c8b8a733d9a20059c33461da25d6b19ce552ceca555b55255fa",
   "intervention-watercourse-remeandered-standard": "c8484ef618067329d2af7e28daea13f991e105804ba2db3367a0ef9a6b4080e9",
-  "intervention-watercourse-retained": "de922edbec26ef9baafc773124a7b62ba32ee354e177bcfaa50a021fdebf47a6",
+  "intervention-watercourse-retained": "96ca11e51d9b9cb12aba92a4af7e0592d2c67cce2225314eb7075617743cfb87",
   "invalid-area-advance-and-delay": "fa92549d4928bdb69abf12f0851515af38d562c96f52528b3d2ed0113e9255fd",
   "invalid-area-condition-reduced": "56e8d63406f0769c5ec38171f1a7b7220826fa0ba260fc2fc6a89f0de1cfd4c9",
   "invalid-area-intertidal-no-enhancement": "936ae804d70b4bb4cfc6413cb338c315e0f2d629acbc069719c5b68eaf9328e1",
@@ -139,15 +139,15 @@ exports[`BNG Service output is pinned > the scenario catalogue 1`] = `
   "invalid-area-no-enhancement": "1a334b5de6c8bafd0fd6c0354d503ef9b53609094952aac273226358ba7bd841",
   "invalid-area-trading-down": "fa297479efbf53cf3dea38936e9bdba2f6d8846c1441590a81d8ff1c93db9370",
   "invalid-area-very-low-not-possible": "159d6ff108534d22e82a00777255ab9c1e360698a101b483897d170e5debddee",
-  "invalid-data-incomplete": "7399bc531488be25749dee8112110afadd07db6b7036ae40782dd2a6a8960358",
-  "invalid-hedgerow-bank-or-ditch-dropped": "b5e1ac397fd0b81c0898231bbd460294705502c0bf80db380ea507da4ff32ef6",
+  "invalid-data-incomplete": "065f023c29016f103543b1cbfa2a36d603bf99f66e7c559baff030b4f8907cf8",
+  "invalid-hedgerow-bank-or-ditch-dropped": "a6f501004412997a5c90a0ab0f128a58dc6f76a203892ebd8439ba10365acc52",
   "invalid-hedgerow-condition-reduced": "70629436969d7fa9a33e8ff47f60344fd3f2ee37eab0cd665cb31dd57a2c5624",
   "invalid-hedgerow-low-good-no-medium-target": "dfdb4967fb23c73e98fd1a3ea34fe743b49675928ca8c1d08f1f8c45dbd8d212",
-  "invalid-hedgerow-low-not-possible": "55a5471492453d4dc920870231a617c360751fbaf17ad0a0ead0a04fec0a1647",
+  "invalid-hedgerow-low-not-possible": "30ade1b58f46c89a385393b361a4bdd9f48efcf6f360380daafd1638dc7dc770",
   "invalid-hedgerow-medium-good-enhanced": "f1178818cd4e517c109367593de08531a109841c5173197873ae345d4fafe5e5",
   "invalid-hedgerow-medium-trading-down": "54b7b37a189bcc1d60168fab2a5c9504364f521588843a69b22f6a1652c781d8",
   "invalid-hedgerow-medium-type-change": "684d33a50c519cb3827ad47d0d7bb76b8683138ffe9fbb76ea48e2bad15da1e7",
-  "invalid-hedgerow-very-low-enhanced": "b566735d859aced95be5da05135fbd58a531b688e6d341413622aaa0fe7e4792",
+  "invalid-hedgerow-very-low-enhanced": "03c7b3819ce335623fd77cded280dcf864a3fd949b227b66155005d7f164189c",
   "invalid-tree-advance-and-delay": "a2032640316725bc4155acb6a4c43e372bb1e8edb52af3f7495eaf0489180f36",
   "invalid-watercourse-culvert-enhanced": "0d6baa99d19a507cd8ff6e3fb261ce2a7275fd5224e69e816250f917328d64d1",
   "invalid-watercourse-encroachment-worsened": "0073c509a1ba7acc84bddfee94d2865ba5c1fee6ab78d219a41dc127276482ef",
@@ -155,21 +155,21 @@ exports[`BNG Service output is pinned > the scenario catalogue 1`] = `
   "invalid-watercourse-medium-good-enhanced": "43b2eb217f3ccde1d0a6dc2d581cfca5f24cc64d0be38632b788baf15e819019",
   "net-gain-met": "06a955a6d140649a9ec3affda932f5e4d207ab347274d294431a97f3af6b6de2",
   "net-gain-unmet": "e656e90bb16f0fcee51dfdb887a45100ed9bae6c6ca5adff1b76d87cc416caf0",
-  "strategic-significance-spread": "34c624363c9a9b59eeb7c73bc3cf7f56504128843d0809dc5602cbdaaf29461f",
+  "strategic-significance-spread": "507a55e68eb0155cfaf64b65fcb3b2a79d22fa5eec4dd5220c61503ad50933e3",
   "trading-all-met": "0487144392b5cbaddd65250f19e9dd608e75f635ac8a6fc92deebc850b0fc085",
   "trading-higher-deficit-not-covered-from-below": "4f0a94b9bb24c5528a24836691818c81c71aa80bc197df998972dcdde1cc423c",
-  "trading-like-for-like": "042d77a31781273c83d8caea3a19707a689b58ee4f791287c13e670a88b33d3c",
+  "trading-like-for-like": "c183f99ec76b533c438f5d32b4db3df17ad5459a62e2d17ac30300e33c25c686",
   "trading-lost-to-development": "26a97aee04c2bed55c9d611dec872b5f21ed7e1c1ea7b169a86742162c391f89",
   "trading-lost-trees": "0b77267e6a96e832d3243973901ad353ce18630a09c02738381be67e7320743c",
   "trading-low-deficit-covered-beside-medium-deficit": "079d3b06b60a32494f349494805831e88c88b7c27afb9be2745bb489255a1502",
-  "trading-low-for-low": "934b64c14488819213771ddcf4c0cde31a3c0f8a4cd64fdcf0d0af1be74c4655",
-  "trading-low-to-medium": "ae39a3367f3080ecabdf83030faf6fee34e102c0b66df53bdfe86ad8d6a60d59",
+  "trading-low-for-low": "a1ed696f065d2a15f88b9cae97fa3302848c0904a60ac6b0471800755cecf933",
+  "trading-low-to-medium": "1393a12502daabe8b8e5b7ec21a853a6e0dceebe719d134dc76a6e7013aff784",
   "trading-lower-deficit-covered-from-above": "8e586ee4548973470d576b29d9533784e5d5751e9159874b7e8212701da2261f",
   "trading-surplus-in-another-broad-habitat": "71264d0dc45cdd0f5178697917b750f40cbf55182036e77fad2666df8672173d",
-  "trading-too-few-units": "b9fcdb07c84a2b90b30e7993dd3389cc96f2430ce29dc685b7f0c827654cb120",
-  "trading-trade-down": "fe13d2d004389989bc45062f542ac3a6b742d56c8388cdffcf66d2bce7c51388",
-  "trading-trade-up-without-watercourse": "7dd46ee1d4d1d0064274ed8714440bfc7e4ad77a600457f077caaa02758b1961",
-  "trading-wrong-habitat": "309df6b2221fed0e4f12b0fd8085f0e8952937913353c559c204748a0037fa48",
+  "trading-too-few-units": "7a8c9065308ad1cb071c09bd3c16f82a3901c190c68d52307224840edadbf55a",
+  "trading-trade-down": "24730dff0776382040603888d7400951a65c7c3afcc7a4bebfd175c841b101e3",
+  "trading-trade-up-without-watercourse": "1361c9244ed5dfa697c7a7b23ea2876d0ee57b55232fad1ff7aad9f167997b0b",
+  "trading-wrong-habitat": "5f842321ef54c2356f81f8a72e15b85adc2363a49bc187a719307bb6d3f654de",
   "trees-enhanced-switch-setting": "2471e3332ce93016dd2f5648a7302cb65078086e37a9eb7cfbe94059df7166c3",
   "trees-size-and-setting": "89765923e7c35d83e7d06632368e1ede05f91e62fe6c6f409585b9f0e7273adb",
   "vertical-area-every-retention": "1822338184148789ab17047d19046b0c12fb3d9dcaa9233697fcf0c948bd45ce",
@@ -522,23 +522,23 @@ exports[`legacy output is pinned > the scenario catalogue 1`] = `
 
 exports[`workbook output is pinned > BNG Service file from advance-delay/created-trees 1`] = `"af4d27a3735e653991d4350b4631646d712ae1e09307c64ef7c13b8492e75c2f"`;
 
-exports[`workbook output is pinned > BNG Service file from conditions/area-spread 1`] = `"df329a837c19f9749c207bbb0c6c74a4661c3e446cef946d156cce217df05093"`;
+exports[`workbook output is pinned > BNG Service file from conditions/area-spread 1`] = `"8ba571c682322ca6b2b5dfaf03df5f94c1e0d4c76e76a336874e33601866c41b"`;
 
-exports[`workbook output is pinned > BNG Service file from hedgerow-created 1`] = `"50ba1f72581c90f6b57448df4da978edb58ec47ddfbf3dc691fc56c9a9366ad6"`;
+exports[`workbook output is pinned > BNG Service file from hedgerow-created 1`] = `"cf2bf35f985c905b371f6cda811e51b817379e3b922f7271ac51613f5902eb97"`;
 
 exports[`workbook output is pinned > BNG Service file from intervention/area-created 1`] = `"7e5f5f761875ad61dcd32b7e285b8268e34939cfd49558840f338cf368272f2a"`;
 
 exports[`workbook output is pinned > BNG Service file from intervention/area-enhanced-intertidal 1`] = `"7054fa8709b3763aeed8d545976a69992457946add98501934a183ad6ae4b635"`;
 
-exports[`workbook output is pinned > BNG Service file from intervention/hedgerow-condition-lowered 1`] = `"993c995ca4c2d8a0eb326df51aeb6cb2b90f0bf20e0c7d7e37a0ca6fcff836c8"`;
+exports[`workbook output is pinned > BNG Service file from intervention/hedgerow-condition-lowered 1`] = `"157a80666486c59b2f6b5e178ec17b920577a72fbb7681522af84dfa49a6cc79"`;
 
-exports[`workbook output is pinned > BNG Service file from intervention/watercourse-enhanced 1`] = `"daf4539e7c3a7a8e0f6e93f353d42f16d520e388f0840ff70b58dc82e29949b6"`;
+exports[`workbook output is pinned > BNG Service file from intervention/watercourse-enhanced 1`] = `"6e27b04aa9dd49ebb69bb6994081dc0a80e64f2ea04702e2d368244480597a0c"`;
 
 exports[`workbook output is pinned > BNG Service file from intervention/watercourse-enhanced-culvert 1`] = `"5ff433689f6c3c90e0314ffcc26232aff4fe940402ccb741df72af004346feb3"`;
 
 exports[`workbook output is pinned > BNG Service file from net-gain/met 1`] = `"a546cbd3ac65838bcc9f7d734b0f2de25bfba3d7b2f2d014eb7eb981427ddf33"`;
 
-exports[`workbook output is pinned > BNG Service file from strategic-significance/spread 1`] = `"738897f455f2e4e4219684ac6c37a6650a0a301acd1a140ceb93673e04f9bca3"`;
+exports[`workbook output is pinned > BNG Service file from strategic-significance/spread 1`] = `"050fa5e97e556cdbaac2cf8ba18ef62c06a1d2b34a591d60428a25a3b81ae5af"`;
 
 exports[`workbook output is pinned > BNG Service file from trading-rules/trading-lost-to-development 1`] = `"bdd970ef81a02de54a4a917013e1b459512f3202e3f66f607f42cf7121e59e34"`;
 

@@ -1098,7 +1098,7 @@ describe('AC5: every hedgerow and watercourse drawn is in the service scope', ()
         rows(file, table).flatMap((row) =>
           COLUMNS.filter(
             (column) =>
-              row[column] !== undefined &&
+              row[column] != null &&
               row[column] !== 'N/A' &&
               !IN_SCOPE.has(row[column])
           ).map((column) => `${table} ${row['Habitat Ref']} ${column}`)

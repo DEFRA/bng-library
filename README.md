@@ -254,8 +254,8 @@ describes the file a user would upload. The workbook routes draw the
 geometry the legacy workbook route draws, from the same seed, and pair the
 two stages as the template's own tools do: by reference first, then by
 shape (`src/bng-service/pair.mjs`). A workbook watercourse enhanced past its
-own length, with no more retained or lost than it has, is re-meandered: the
-Metric records a re-meandered channel's total enhanced length and no loss.
+own length, with none of it lost, is re-meandered: the Metric records a
+re-meandered channel's total enhanced length and no loss.
 Its Enhanced line takes what is left of its baseline line and runs on past
 its end, inside the red line, to its enhanced length, and is paired by
 reference alone. Where no route that long fits, it is drawn on its baseline

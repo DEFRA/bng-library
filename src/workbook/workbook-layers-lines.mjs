@@ -318,7 +318,8 @@ function baselineSegment(baseCoords, totalLen, cursor, row) {
 /**
  * Walk a cursor along `baseCoords` handing out consecutive segments to each
  * row in `group`, writing into `out` (baselineSegment). A re-meandered row
- * longer than what is left of the line runs on past its end
+ * more than FOLD_MIN_STEP_M longer than what is left of the line runs on
+ * past its end
  * (remeanderedLinestring); where no route that long fits, it takes its
  * segment, shorter, and `warnings` says so.
  */
@@ -332,10 +333,12 @@ function distributeBaselineLinestring(
   const totalLen = linestringLength(baseCoords)
   let cursor = 0
   for (const { row, postIndex } of group) {
+    // An overrun no longer than the fold's shortest leg is within what the
+    // line's own slice draws to: it is not run on, and not warned about.
     const outruns =
       row.remeandered === true &&
       totalLen > 0 &&
-      cursor + row.lengthM > totalLen
+      cursor + row.lengthM - totalLen > FOLD_MIN_STEP_M
     const route = outruns
       ? remeanderedLinestring(boundaryRing, baseCoords, cursor, row.lengthM)
       : null

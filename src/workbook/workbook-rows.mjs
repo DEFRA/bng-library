@@ -590,17 +590,19 @@ function linearLengthTolerance(b) {
 }
 
 /**
- * Whether a watercourse is re-meandered: its enhanced length takes it past
- * its baseline length, and its retained and lost lengths do not. The Metric
- * records a re-meandered channel's total enhanced length, longer than the
- * section it enhances, with no loss (user guide, Watercourse enhancement).
+ * Whether a watercourse is re-meandered: none of it is lost, and its enhanced
+ * length takes it past its baseline length. The Metric records a
+ * re-meandered channel's total enhanced length, longer than the section it
+ * enhances, with no loss (user guide, Watercourse enhancement). A row that
+ * also loses length is not one: its lengths do not add up.
  */
 function isRemeandered(b, retainedM, enhancedM, lostM) {
   const tol = linearLengthTolerance(b)
   return (
     enhancedM > 0 &&
-    retainedM + enhancedM + lostM > b.lengthM + tol &&
-    retainedM + lostM <= b.lengthM + tol
+    lostM === 0 &&
+    retainedM + enhancedM > b.lengthM + tol &&
+    retainedM <= b.lengthM + tol
   )
 }
 

@@ -717,6 +717,42 @@ describe('re-meandered watercourses', () => {
     ])
   })
 
+  it('does not mark a watercourse that also loses length, and warns when its lengths do not add up', () => {
+    const { rivers, warnings } = buildPostInterventionRows(
+      wb({
+        watercourses: {
+          baseline: [
+            ditch({
+              lengthRetainedM: 300,
+              lengthEnhancedM: 50,
+              lengthLostM: 80
+            })
+          ],
+          enhancements: [enhancement]
+        }
+      })
+    )
+    expect(rivers.some((r) => r.remeandered)).toBe(false)
+    expect(accountingWarnings(warnings)).toEqual([
+      'R ref 4: length accounting off (total=390m retained=300 enhanced=50 lost=80)'
+    ])
+  })
+
+  it('does not mark a watercourse enhanced past its length that also loses some, as re-meandering records no loss', () => {
+    const { rivers, warnings } = buildPostInterventionRows(
+      wb({
+        watercourses: {
+          baseline: [ditch({ lengthEnhancedM: 500, lengthLostM: 10 })],
+          enhancements: [enhancement]
+        }
+      })
+    )
+    expect(rivers.some((r) => r.remeandered)).toBe(false)
+    expect(accountingWarnings(warnings)).toEqual([
+      'R ref 4: length accounting off (total=390m retained=0 enhanced=500 lost=10)'
+    ])
+  })
+
   it('still warns for a hedgerow enhanced past its length: only a watercourse is re-meandered', () => {
     const { hedgerows, warnings } = buildPostInterventionRows(
       wb({

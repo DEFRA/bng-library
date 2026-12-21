@@ -12,6 +12,11 @@ import {
 } from './bng-schema.mjs'
 import { clearFixedTimestamp, setFixedTimestamp } from './gpkg-io/index.mjs'
 import { clearSeed, setSeed } from './geometry.mjs'
+import {
+  buildVerticalRows,
+  drawVerticalLines,
+  separateVerticalHabitats
+} from './bng-service/native/vertical-from-workbook.mjs'
 import { color, header, info, warn } from './log.mjs'
 import {
   buildBaselineRows,
@@ -224,7 +229,8 @@ function logWorkbookFixtureBanner({
   outPath,
   habitatRows,
   plan,
-  mode
+  mode,
+  verticalRows
 }) {
   header(`Generating BNG GeoPackage from workbook`, 'cyan')
   info(`  source: ${sourceLabel}`)
@@ -248,6 +254,12 @@ function logWorkbookFixtureBanner({
   info(
     `  trees: ${workbook.trees.baseline.length} baseline + ${workbook.trees.created.length} created`
   )
+  if (verticalRows) {
+    const created = verticalRows.post.filter((r) => r.parentIndex === null)
+    info(
+      `  vertical area habitats: ${verticalRows.baseline.length} baseline + ${created.length} created`
+    )
+  }
   info(`  centre: ${centre[0]},${centre[1]} (BNG)`)
   info(`  → ${outPath}`)
 }
@@ -331,7 +343,7 @@ export function generateFromWorkbook(
  * comes back, with `aborted: true`.
  */
 function prepareWorkbookSite(workbook, sourceLabel, options) {
-  const { strict, centre, mode, outPath } = options
+  const { strict, centre, mode, outPath, verticalRows } = options
   const baselineRows = buildBaselineRows(workbook, { strict })
   const postRows =
     mode === MODE_BASELINE
@@ -348,7 +360,8 @@ function prepareWorkbookSite(workbook, sourceLabel, options) {
     outPath,
     habitatRows: baselineRows.habitats,
     plan,
-    mode
+    mode,
+    verticalRows
   })
   if (plan.totalAreaM2 < MIN_GENERATED_AREA_SQ_M) {
     warn(
@@ -410,24 +423,37 @@ function generateFromWorkbookInner(
 }
 
 /**
- * Draw the site a workbook describes, without writing it: its rows, and the
- * geometry the legacy route would write, drawn in the same order from the
- * same seed. `mode: 'baseline'` draws the baseline only. The banner and the
- * workbook's warnings are logged, naming `outPath`.
+ * Draw the site a workbook describes, for the BNG Service template, without
+ * writing it: its rows, and the geometry the legacy route would write, drawn
+ * in the same order from the same seed. `mode: 'baseline'` draws the
+ * baseline only. The banner and the workbook's warnings are logged, naming
+ * `outPath`.
+ *
+ * The vertical area habitats are taken out of the workbook first, as the
+ * Metric leaves them out of the site area, and drawn after everything else
+ * as lines of their own (vertical-from-workbook.mjs): they take no ground.
  *
  * @returns {{ success: boolean, plan: object, baselineRows?: object,
- *   postRows?: object | null, baseline?: object, post?: object | null }}
+ *   postRows?: object | null, baseline?: object, post?: object | null,
+ *   vertical?: { rows: object, lines: object } }}
  */
 export function drawWorkbookSite(
   workbook,
   sourceLabel,
   { strict = false, centre, mode = MODE_BOTH, seed, outPath } = {}
 ) {
-  const prepared = prepareWorkbookSite(workbook, sourceLabel, {
+  const separated = separateVerticalHabitats(workbook)
+  const ground = separated.workbook
+  const verticalRows = buildVerticalRows(separated.vertical, {
+    strict,
+    postIntervention: mode !== MODE_BASELINE
+  })
+  const prepared = prepareWorkbookSite(ground, sourceLabel, {
     strict,
     centre,
     mode,
-    outPath
+    outPath,
+    verticalRows
   })
   const { plan, baselineRows, postRows } = prepared
   if (prepared.aborted) {
@@ -442,12 +468,31 @@ export function drawWorkbookSite(
     const post =
       mode === MODE_BASELINE
         ? null
-        : drawPostInterventionGeometry(workbook, postRows, baseline)
-    surfaceWorkbookWarnings(workbook, baselineRows, postRows)
-    return { success: true, plan, baselineRows, postRows, baseline, post }
+        : drawPostInterventionGeometry(ground, postRows, baseline)
+    const vertical = {
+      rows: verticalRows,
+      lines: drawVerticalLines(baseline.ring, verticalRows)
+    }
+    surfaceWorkbookWarnings(ground, baselineRows, postRows)
+    surfaceVerticalWarnings(verticalRows)
+    return {
+      success: true,
+      plan,
+      baselineRows,
+      postRows,
+      baseline,
+      post,
+      vertical
+    }
   } finally {
     if (seeded) {
       clearSeed()
     }
+  }
+}
+
+function surfaceVerticalWarnings(verticalRows) {
+  for (const r of [...verticalRows.skipReasons, ...verticalRows.warnings]) {
+    warn(`  ${r}`)
   }
 }

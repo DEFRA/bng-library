@@ -48,8 +48,10 @@ import {
 import { normaliseOverrides } from './native/overrides.mjs'
 import { addNamedSiteChanges, addSiteChanges } from './site-changes.mjs'
 import { drawSyntheticSite } from './native/synthetic-site.mjs'
-import { siteFromWorkbookDraw } from './native/site-from-workbook.mjs'
-import { moveVerticalHabitats } from './vertical-from-area.mjs'
+import {
+  rowsWithoutGeometry,
+  siteFromWorkbookDraw
+} from './native/site-from-workbook.mjs'
 import { createChooser } from './random.mjs'
 import {
   CURRENT_TEMPLATE_VERSION,
@@ -574,7 +576,11 @@ export function generateBngServiceSynthetic(
  * `seed` makes it reproducible: the same workbook and seed give the same file
  * to the byte.
  *
- * @returns {{ success: boolean, plan: object }}
+ * A row that no shape can be drawn for (a created habitat with no lost
+ * ground left to stand on) fails the run, naming it, and no file is written:
+ * a file that silently leaves out part of the workbook is worse than none.
+ *
+ * @returns {{ success: boolean, plan: object, missing?: string[] }}
  */
 export function generateBngServiceFromWorkbook(
   outPath,
@@ -599,12 +605,21 @@ export function generateBngServiceFromWorkbook(
   if (!drawn.success) {
     return { success: false, plan: drawn.plan }
   }
+  const missing = rowsWithoutGeometry(drawn)
+  if (missing.length > 0) {
+    for (const row of missing) {
+      warn(`  ${row}: no shape could be drawn for it, so it would be left out`)
+    }
+    warn(
+      `  ${missing.length} of the workbook's rows could not be drawn; no file is written`
+    )
+    return { success: false, plan: drawn.plan, missing }
+  }
   const chooser = createChooser(seed)
   const site = siteFromWorkbookDraw(drawn, {
     uuidFor: (layerKey, index) => chooser.uuid(`${layerKey}/${index}`),
     choose: chooser.next
   })
-  moveVerticalHabitats(site, (i) => chooser.uuid(`verticalHabitats/moved/${i}`))
   finishSite(site, outPath, chooser, { stage, templateVersion })
   reportSite(site, outPath, stage)
   return { success: true, plan: drawn.plan }

@@ -113,8 +113,8 @@
       {
         "ref": "2",
         "broad": "Urban",
-        "type": "Bare ground",
-        "fullName": "Urban - Bare ground",
+        "type": "Ground based green wall",
+        "fullName": "Urban - Ground based green wall",
         "area": 9.21049088759447,
         "distinctiveness": "Low",
         "condition": "Moderate",

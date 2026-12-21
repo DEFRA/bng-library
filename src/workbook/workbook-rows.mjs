@@ -81,7 +81,7 @@ export function isHabitatConditionValid(broad, type, condition) {
 // builders short and the column-set obvious.
 // ---------------------------------------------------------------------------
 
-function habitatBaselineShape(b) {
+export function habitatBaselineShape(b) {
   return {
     broad: b.broad,
     type: b.type,
@@ -91,11 +91,11 @@ function habitatBaselineShape(b) {
   }
 }
 
-function habitatProposedFromBaseline(b) {
+export function habitatProposedFromBaseline(b) {
   return { ...habitatBaselineShape(b), advanceYears: 0, delayYears: 0 }
 }
 
-function habitatProposedFromCreated(c) {
+export function habitatProposedFromCreated(c) {
   return {
     broad: c.broad,
     type: c.type,
@@ -107,7 +107,7 @@ function habitatProposedFromCreated(c) {
   }
 }
 
-function habitatProposedFromEnhancement(b, enh) {
+export function habitatProposedFromEnhancement(b, enh) {
   return {
     broad: enh?.proposedBroad ?? b.broad,
     type: enh?.proposedType ?? b.type,

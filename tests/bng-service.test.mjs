@@ -12,6 +12,7 @@ import {
   TEMPLATE_SCHEMA,
   TEMPLATE_SOURCE,
   captureMessages,
+  checkLineage,
   checkTemplateValues,
   generateBngServiceFromWorkbook,
   generateBngServiceSynthetic,
@@ -1525,27 +1526,66 @@ describe('AC6: scenarios and workbooks in the new format', () => {
       ).toBe(true)
     })
 
-    it('moves the green walls onto the vertical layers, with the ground under them', () => {
+    // The fixture's A-1 lists a Ground based green wall (ref 1, enhanced)
+    // and a Facade-bound one (ref 3, lost); its A-2 creates a new Ground
+    // based green wall (ref 2). The Metric leaves walls out of the site area.
+    it('draws the green walls on the vertical layers only, taking no ground', () => {
       const out = nextPath('workbook')
       generateBngServiceFromWorkbook(out, workbook(), 'hedgerow-created.xlsx', {
         centre: CENTRE
       })
       const walls = rows(out, BASELINE('Vertical Area Habitats'))
-      expect(walls.map((w) => w['Baseline Habitat Type']).sort()).toEqual([
-        'Facade-bound green wall',
-        'Ground based green wall'
+      expect(
+        walls.map((w) => [w['Habitat Ref'], w['Baseline Habitat Type'], w.Area])
+      ).toEqual([
+        ['V001', 'Ground based green wall', 10.8638494780527],
+        ['V003', 'Facade-bound green wall', 9.21049088759447]
       ])
-      const area = rows(out, BASELINE('Area Habitats'))
-      for (const wall of walls) {
-        const ground = area.find(
-          (a) => a['Habitat Ref'] === wall['Habitat Ref']
-        )
-        expect(ground['Baseline Habitat Type']).toBe(
-          'Developed land; sealed surface'
-        )
-        // Both areas are in hectares.
-        expect(wall.Area).toBeCloseTo(ground.Area, 9)
-      }
+      const groundTypes = [
+        ...rows(out, BASELINE('Area Habitats')),
+        ...rows(out, PI('Area Habitats'))
+      ].flatMap((a) => [a['Baseline Habitat Type'], a['Proposed Habitat Type']])
+      expect(groundTypes).not.toContain('Ground based green wall')
+      expect(groundTypes).not.toContain('Facade-bound green wall')
+      expect(groundTypes).not.toContain('Developed land; sealed surface')
+    })
+
+    it('keeps the enhanced wall on its line, leaves the lost one out, and adds the created one with no parent', () => {
+      const out = nextPath('workbook')
+      generateBngServiceFromWorkbook(out, workbook(), 'hedgerow-created.xlsx', {
+        centre: CENTRE
+      })
+      const [enhancedParent] = rows(out, BASELINE('Vertical Area Habitats'))
+      const posts = rows(out, PI('Vertical Area Habitats'))
+      expect(
+        posts.map((p) => [
+          p['Habitat Ref'],
+          p['Retention Category'],
+          p['Proposed Habitat Type'],
+          p['Proposed Condition'],
+          p.Area,
+          p.parent_uuid
+        ])
+      ).toEqual([
+        [
+          'V001',
+          'Enhanced',
+          'Ground based green wall',
+          'Fairly Poor',
+          10.8638494780527,
+          enhancedParent.feature_uuid
+        ],
+        [
+          'V002',
+          'Created',
+          'Ground based green wall',
+          'Moderate',
+          9.21049088759447,
+          null
+        ]
+      ])
+      expect(checkLineage(out)).toEqual([])
+      expect(checkTemplateValues(out)).toEqual([])
     })
 
     it('writes the baseline-stage file', () => {

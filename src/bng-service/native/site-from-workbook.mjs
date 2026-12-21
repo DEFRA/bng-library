@@ -39,6 +39,7 @@ const LAYER_LABELS = {
   rivers: 'Watercourses',
   trees: 'Individual Trees'
 }
+const VERTICAL_LABEL = 'Vertical Area Habitats'
 
 const polygon = (ring) => ({ type: 'Polygon', coordinates: [ring] })
 const line = (coords) => ({ type: 'LineString', coordinates: coords })
@@ -200,6 +201,92 @@ function treePosts(rows, instances) {
   })
 }
 
+// ------------------------------------------------ vertical area habitats
+
+// The rows and lines vertical-from-workbook.mjs builds and draws. A kept
+// part is drawn on its parent's line, so pairedLayer links it by ref and
+// shape; a created one has no parent.
+function verticalBaselines(rows, lines) {
+  return placed(
+    rows.map((row, i) => [row, lines[i]]),
+    ([row, coords]) =>
+      coords && {
+        geometry: line(coords),
+        ref: text(row.ref),
+        retention: null,
+        area: row.area,
+        baseline: {
+          broad: row.baseline.broad,
+          type: withoutListNumber(row.baseline.type),
+          condition: withoutListNumber(row.baseline.condition)
+        }
+      }
+  )
+}
+
+function verticalPosts(rows, lines) {
+  return placed(
+    rows.map((row, i) => [row, lines[i]]),
+    ([row, coords]) =>
+      coords && {
+        geometry: line(coords),
+        ref: text(row.ref),
+        retention: row.retention,
+        area: row.area,
+        proposed: {
+          broad: row.proposed.broad,
+          type: withoutListNumber(row.proposed.type),
+          ...proposedSide(row.proposed)
+        }
+      }
+  )
+}
+
+function verticalLayer(vertical, options) {
+  return pairedLayer(
+    'verticalHabitats',
+    verticalBaselines(vertical.rows.baseline, vertical.lines.baseline),
+    verticalPosts(vertical.rows.post, vertical.lines.post),
+    options,
+    VERTICAL_LABEL
+  )
+}
+
+/**
+ * The rows the workbook lists that were given no shape, so would be left out
+ * of the file: an area habitat no ground was left for, or a vertical area
+ * habitat no line fitted for. Each is named as `<layer> <stage> <ref>`.
+ */
+export function rowsWithoutGeometry(drawn) {
+  const { baselineRows, baseline, post, vertical } = drawn
+  const missing = (rows, shapes, layer) =>
+    rows.filter((_, i) => !shapes[i]).map((row) => `${layer} ${text(row.ref)}`)
+  return [
+    ...missing(
+      baselineRows.habitats,
+      baseline.habitatCells,
+      `${LAYER_LABELS.habitats} Baseline`
+    ),
+    ...(post
+      ? missing(
+          post.habitatRows,
+          post.habitatCells,
+          `${LAYER_LABELS.habitats} Post-Intervention`
+        )
+      : []),
+    ...missing(
+      vertical.rows.baseline,
+      vertical.lines.baseline,
+      `${VERTICAL_LABEL} Baseline`
+    ),
+    ...missing(
+      vertical.rows.post,
+      vertical.lines.post,
+      `${VERTICAL_LABEL} Post-Intervention`
+    )
+  ]
+}
+
 // ------------------------------------------------------------------ site
 
 const SURVEY = {
@@ -212,9 +299,10 @@ const SURVEY = {
 }
 
 /**
- * @param {object} drawn  `{ baselineRows, postRows, baseline, post }`, the
- *   rows and geometry the workbook route draws; `postRows` and `post` are
- *   null for a baseline-stage site
+ * @param {object} drawn  `{ baselineRows, postRows, baseline, post,
+ *   vertical }`, the rows and geometry the workbook route draws; `postRows`
+ *   and `post` are null for a baseline-stage site, and `vertical` holds the
+ *   vertical area habitats' rows and lines
  * @param {{ uuidFor: Function, choose: Function }} options
  */
 export function siteFromWorkbookDraw(drawn, options) {
@@ -247,8 +335,10 @@ export function siteFromWorkbookDraw(drawn, options) {
       label
     )
   }
-  layers.verticalHabitats = { baseline: [], postIntervention: [] }
-  const anyBaseline = Object.values(baselines).some((s) => s.length > 0)
+  layers.verticalHabitats = verticalLayer(drawn.vertical, options)
+  const anyBaseline =
+    Object.values(baselines).some((s) => s.length > 0) ||
+    layers.verticalHabitats.baseline.length > 0
   return {
     redline: redlineFeature(
       polygon(baseline.ring),

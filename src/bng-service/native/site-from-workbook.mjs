@@ -30,6 +30,7 @@ import {
 import { pairedLayer } from '../pair.mjs'
 import { redlineFeature, text } from '../site-features.mjs'
 import { withoutListNumber } from '../vocabulary.mjs'
+import { isVerticalHabitat } from './vertical-from-workbook.mjs'
 
 const RIVER_ENCROACHMENT_NONE = 'No Encroachment'
 const RIVER_ENCROACHMENT_RIPARIAN_NONE = 'No Encroachment/No Encroachment'
@@ -40,6 +41,8 @@ const LAYER_LABELS = {
   trees: 'Individual Trees'
 }
 const VERTICAL_LABEL = 'Vertical Area Habitats'
+const BASELINE = 'Baseline'
+const POST = 'Post-Intervention'
 
 const polygon = (ring) => ({ type: 'Polygon', coordinates: [ring] })
 const line = (coords) => ({ type: 'LineString', coordinates: coords })
@@ -252,38 +255,109 @@ function verticalLayer(vertical, options) {
   )
 }
 
+const stageLabel = (layer, stage) => `${layer} ${stage}`
+
+// A row that was given no shape, named as `<layer> <stage> <ref>`.
+function withoutShape(rows, shapes, label) {
+  return rows
+    .filter((_, i) => !shapes[i])
+    .map((row) => `${label} ${text(row.ref)}`)
+}
+
+// A tree row is drawn as one point per tree; one with no point is named by
+// its own ref, as `T001-2`.
+function treesWithoutPoint(instances, label) {
+  return instances
+    .filter((instance) => !instance.point)
+    .map((instance) => `${label} ${text(instance.subRef)}`)
+}
+
+// An enhancement that turns a habitat into one its layer cannot hold: an area
+// habitat into a vertical area habitat, or the reverse. Neither layer offers
+// the other's habitats, so the row has nowhere to go.
+function enhancedAcrossLayers(post, vertical) {
+  const intoVertical = post.habitatRows
+    .filter(
+      (row) =>
+        row.retention === 'Enhanced' &&
+        isVerticalHabitat(row.proposed.broad, row.proposed.type)
+    )
+    .map(
+      (row) =>
+        `${stageLabel(LAYER_LABELS.habitats, POST)} ${text(row.ref)}, enhanced into ${row.proposed.type}, a vertical area habitat`
+    )
+  const outOfVertical = vertical.rows.notVerticalParts.map(
+    (part) =>
+      `${stageLabel(VERTICAL_LABEL, POST)} ${text(part.ref)}, enhanced into ${part.proposed.type}, which is not a vertical area habitat`
+  )
+  return [...intoVertical, ...outOfVertical]
+}
+
 /**
- * The rows the workbook lists that were given no shape, so would be left out
- * of the file: an area habitat no ground was left for, or a vertical area
- * habitat no line fitted for. Each is named as `<layer> <stage> <ref>`.
+ * The rows of the workbook that the file could not hold, so would be left
+ * out of it: a row on any layer that was given no shape (an area habitat no
+ * ground was left for, say), and an enhancement that turns a habitat into one
+ * its layer cannot hold. Each is named as `<layer> <stage> <ref>`, with why
+ * when it has a shape.
  */
-export function rowsWithoutGeometry(drawn) {
-  const { baselineRows, baseline, post, vertical } = drawn
-  const missing = (rows, shapes, layer) =>
-    rows.filter((_, i) => !shapes[i]).map((row) => `${layer} ${text(row.ref)}`)
-  return [
-    ...missing(
+export function rowsNotPlaced(drawn) {
+  const { baselineRows, postRows, baseline, post, vertical } = drawn
+  const missing = [
+    ...withoutShape(
       baselineRows.habitats,
       baseline.habitatCells,
-      `${LAYER_LABELS.habitats} Baseline`
+      stageLabel(LAYER_LABELS.habitats, BASELINE)
     ),
-    ...(post
-      ? missing(
-          post.habitatRows,
-          post.habitatCells,
-          `${LAYER_LABELS.habitats} Post-Intervention`
-        )
-      : []),
-    ...missing(
+    ...withoutShape(
+      baselineRows.hedgerows,
+      baseline.hedgeCoords,
+      stageLabel(LAYER_LABELS.hedgerows, BASELINE)
+    ),
+    ...withoutShape(
+      baselineRows.rivers,
+      baseline.riverCoords,
+      stageLabel(LAYER_LABELS.rivers, BASELINE)
+    ),
+    ...treesWithoutPoint(
+      baseline.treeInstances,
+      stageLabel(LAYER_LABELS.trees, BASELINE)
+    ),
+    ...withoutShape(
       vertical.rows.baseline,
       vertical.lines.baseline,
-      `${VERTICAL_LABEL} Baseline`
+      stageLabel(VERTICAL_LABEL, BASELINE)
+    )
+  ]
+  if (!post) {
+    return missing
+  }
+  return [
+    ...missing,
+    ...withoutShape(
+      post.habitatRows,
+      post.habitatCells,
+      stageLabel(LAYER_LABELS.habitats, POST)
     ),
-    ...missing(
+    ...withoutShape(
+      postRows.hedgerows,
+      post.hedgeCoords,
+      stageLabel(LAYER_LABELS.hedgerows, POST)
+    ),
+    ...withoutShape(
+      postRows.rivers,
+      post.riverCoords,
+      stageLabel(LAYER_LABELS.rivers, POST)
+    ),
+    ...treesWithoutPoint(
+      post.treeInstances,
+      stageLabel(LAYER_LABELS.trees, POST)
+    ),
+    ...withoutShape(
       vertical.rows.post,
       vertical.lines.post,
-      `${VERTICAL_LABEL} Post-Intervention`
-    )
+      stageLabel(VERTICAL_LABEL, POST)
+    ),
+    ...enhancedAcrossLayers(post, vertical)
   ]
 }
 

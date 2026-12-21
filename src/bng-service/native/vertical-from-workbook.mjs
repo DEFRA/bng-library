@@ -99,8 +99,14 @@ function freshRefs(taken) {
   }
 }
 
-/** The kept parts of one baseline structure: retained, then enhanced. */
-function keptParts(b, enhancement, warnings) {
+/**
+ * The kept parts of one baseline structure: retained, then enhanced. An
+ * enhanced part whose proposed habitat is not vertical is marked `notVertical`:
+ * no layer of the template can hold it (the vertical layers do not offer the
+ * habitat, and the area habitat layers do not hold a structure), so the run
+ * names it and fails rather than leave it out.
+ */
+function keptParts(b, enhancement) {
   const parts = []
   if (b.areaRetained > 0) {
     parts.push({
@@ -111,13 +117,12 @@ function keptParts(b, enhancement, warnings) {
   }
   if (b.areaEnhanced > 0) {
     const proposed = habitatProposedFromEnhancement(b, enhancement)
-    if (isVerticalHabitat(proposed.broad, proposed.type)) {
-      parts.push({ retention: ENHANCED, area: b.areaEnhanced, proposed })
-    } else {
-      warnings.push(
-        `vertical area habitat ref ${b.ref}: enhanced into ${proposed.broad} - ${proposed.type}, which is not a vertical area habitat; its enhanced part is left out`
-      )
-    }
+    parts.push({
+      retention: ENHANCED,
+      area: b.areaEnhanced,
+      proposed,
+      notVertical: !isVerticalHabitat(proposed.broad, proposed.type)
+    })
   }
   return parts
 }
@@ -139,9 +144,10 @@ function validUnderStrict(strict, broad, type, condition) {
  *
  * @param {{ baseline: object[], created: object[], enhancements: object[] }} vertical
  * @param {{ strict?: boolean, postIntervention?: boolean }} [options]
- * @returns {{ baseline: object[], post: object[], skipReasons: string[], warnings: string[] }}
+ * @returns {{ baseline: object[], post: object[], notVerticalParts: object[], skipReasons: string[], warnings: string[] }}
  *   a post row's `parentIndex` is its baseline row's index, or null for a
- *   created structure
+ *   created structure; `notVerticalParts` are the enhanced parts whose
+ *   proposed habitat is not vertical, which no layer can hold
  */
 export function buildVerticalRows(
   vertical,
@@ -149,6 +155,7 @@ export function buildVerticalRows(
 ) {
   const skipReasons = []
   const warnings = []
+  const notVerticalParts = []
   const enhancementOf = new Map(
     vertical.enhancements.map((e) => [String(e.baselineRef), e])
   )
@@ -172,9 +179,13 @@ export function buildVerticalRows(
         `vertical area habitat ref ${b.ref}: area accounting off (total=${b.area} retained=${b.areaRetained} enhanced=${b.areaEnhanced} lost=${b.areaLost})`
       )
     }
-    const parts = keptParts(b, enhancementOf.get(String(b.ref)), warnings)
-    for (const part of suffixed(ref, parts)) {
-      post.push({ ...part, parentIndex })
+    const parts = keptParts(b, enhancementOf.get(String(b.ref)))
+    for (const { notVertical, ...part } of suffixed(ref, parts)) {
+      if (notVertical) {
+        notVerticalParts.push(part)
+      } else {
+        post.push({ ...part, parentIndex })
+      }
     }
   }
   if (postIntervention) {
@@ -195,7 +206,7 @@ export function buildVerticalRows(
       })
     }
   }
-  return { baseline, post, skipReasons, warnings }
+  return { baseline, post, notVerticalParts, skipReasons, warnings }
 }
 
 function ringBounds(ring) {

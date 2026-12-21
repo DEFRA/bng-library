@@ -25,6 +25,7 @@ import {
   separateVerticalHabitats,
   wallLineInRing
 } from '../src/bng-service/native/vertical-from-workbook.mjs'
+import { rowsNotPlaced } from '../src/bng-service/native/site-from-workbook.mjs'
 
 const CENTRE = [530000, 180000]
 const LOW_SIGNIFICANCE =
@@ -227,6 +228,140 @@ describe('a row no shape can be drawn for', () => {
   })
 })
 
+describe('an enhancement into a habitat its layer cannot hold', () => {
+  const fails = (workbook, expected) => {
+    const file = nextPath()
+    const result = generateBngServiceFromWorkbook(
+      file,
+      workbook,
+      'across-layers.xlsx',
+      { centre: CENTRE, seed: 5 }
+    )
+    expect(result.success).toBe(false)
+    expect(result.missing).toEqual(expected)
+    expect(existsSync(file)).toBe(false)
+  }
+
+  it('fails the run on an area habitat enhanced into a green wall, naming it', () => {
+    fails(
+      workbookOf({
+        baseline: [
+          baselineRow(1, 'Developed land; sealed surface', 1, {
+            enhanced: 1,
+            lost: 0
+          })
+        ],
+        enhancements: [
+          {
+            baselineRef: '1',
+            proposedBroad: 'Urban',
+            proposedType: FACADE,
+            proposedCondition: 'Moderate'
+          }
+        ]
+      }),
+      [
+        `Area Habitats Post-Intervention H001, enhanced into ${FACADE}, a vertical area habitat`
+      ]
+    )
+  })
+
+  it('fails the run on a green wall enhanced into an area habitat, naming it', () => {
+    fails(
+      workbookOf({
+        baseline: [
+          baselineRow(
+            1,
+            'Modified grassland',
+            1,
+            { retained: 1, lost: 0 },
+            'Grassland'
+          ),
+          baselineRow(2, FACADE, 0.1, { enhanced: 0.1, lost: 0 })
+        ],
+        enhancements: [
+          {
+            baselineRef: '2',
+            proposedBroad: 'Urban',
+            proposedType: 'Vegetated garden',
+            proposedCondition: 'Moderate'
+          }
+        ]
+      }),
+      [
+        'Vertical Area Habitats Post-Intervention V002, enhanced into Vegetated garden, which is not a vertical area habitat'
+      ]
+    )
+  })
+})
+
+describe('rowsNotPlaced', () => {
+  // A drawn site with one row on each layer, every one with a shape.
+  const LINE = [
+    [0, 0],
+    [1, 1]
+  ]
+  const drawn = (changes = {}) => ({
+    baselineRows: {
+      habitats: [{ ref: 'H001' }],
+      hedgerows: [{ ref: 'HG001' }],
+      rivers: [{ ref: 'R001' }],
+      trees: [{ ref: 'T001' }]
+    },
+    postRows: {
+      hedgerows: [{ ref: 'HG001' }],
+      rivers: [{ ref: 'R001' }]
+    },
+    baseline: {
+      habitatCells: [[]],
+      hedgeCoords: [LINE],
+      riverCoords: [LINE],
+      treeInstances: [{ subRef: 'T001', point: [0, 0] }],
+      ...changes.baseline
+    },
+    post: {
+      habitatRows: [
+        {
+          ref: 'H001',
+          retention: 'Retained',
+          proposed: { broad: 'Grassland', type: 'Modified grassland' }
+        }
+      ],
+      habitatCells: [[]],
+      hedgeCoords: [LINE],
+      riverCoords: [LINE],
+      treeInstances: [{ subRef: 'T001', point: [0, 0] }],
+      ...changes.post
+    },
+    vertical: {
+      rows: { baseline: [], post: [], notVerticalParts: [] },
+      lines: { baseline: [], post: [] }
+    }
+  })
+
+  it('names nothing when every row has a shape', () => {
+    expect(rowsNotPlaced(drawn())).toEqual([])
+  })
+
+  it('names a hedgerow, watercourse or tree with no shape, in either stage', () => {
+    expect(
+      rowsNotPlaced(
+        drawn({
+          baseline: {
+            hedgeCoords: [null],
+            treeInstances: [{ subRef: 'T001-2', point: null }]
+          },
+          post: { riverCoords: [null] }
+        })
+      )
+    ).toEqual([
+      'Hedgerows Baseline HG001',
+      'Individual Trees Baseline T001-2',
+      'Watercourses Post-Intervention R001'
+    ])
+  })
+})
+
 describe('separateVerticalHabitats', () => {
   it('takes the vertical area habitats and their enhancements out of the ground', () => {
     const workbook = workbookOf({
@@ -340,9 +475,11 @@ describe('buildVerticalRows', () => {
     ])
   })
 
-  it('leaves out, with a warning, a structure enhanced into a habitat that is not vertical', () => {
-    const { post, warnings } = buildVerticalRows({
-      baseline: [baselineRow(1, FACADE, 0.1, { enhanced: 0.1, lost: 0 })],
+  it('sets apart a structure enhanced into a habitat that is not vertical, keeping its ref', () => {
+    const { post, notVerticalParts, warnings } = buildVerticalRows({
+      baseline: [
+        baselineRow(1, FACADE, 0.2, { retained: 0.1, enhanced: 0.1, lost: 0 })
+      ],
       created: [],
       enhancements: [
         {
@@ -352,10 +489,13 @@ describe('buildVerticalRows', () => {
         }
       ]
     })
-    expect(post).toEqual([])
-    expect(warnings).toEqual([
-      expect.stringContaining('not a vertical area habitat')
+    expect(post.map((p) => [p.ref, p.retention])).toEqual([
+      ['V001a', 'Retained']
     ])
+    expect(notVerticalParts.map((p) => [p.ref, p.proposed.type])).toEqual([
+      ['V001b', 'Vegetated garden']
+    ])
+    expect(warnings).toEqual([])
   })
 
   it('builds no post-intervention rows for the baseline stage', () => {

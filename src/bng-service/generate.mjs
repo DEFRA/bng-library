@@ -49,7 +49,7 @@ import { normaliseOverrides } from './native/overrides.mjs'
 import { addNamedSiteChanges, addSiteChanges } from './site-changes.mjs'
 import { drawSyntheticSite } from './native/synthetic-site.mjs'
 import {
-  rowsWithoutGeometry,
+  rowsNotPlaced,
   siteFromWorkbookDraw
 } from './native/site-from-workbook.mjs'
 import { createChooser } from './random.mjs'
@@ -576,9 +576,12 @@ export function generateBngServiceSynthetic(
  * `seed` makes it reproducible: the same workbook and seed give the same file
  * to the byte.
  *
- * A row that no shape can be drawn for (a created habitat with no lost
- * ground left to stand on) fails the run, naming it, and no file is written:
- * a file that silently leaves out part of the workbook is worse than none.
+ * A row the file cannot hold fails the run, naming it, and no file is
+ * written: a file that silently leaves out part of the workbook is worse than
+ * none. That is a row on any layer that no shape can be drawn for (a created
+ * habitat with no lost ground left to stand on, say), or an enhancement that
+ * turns a habitat into one its layer cannot hold (an area habitat into a
+ * green wall, or the reverse).
  *
  * @returns {{ success: boolean, plan: object, missing?: string[] }}
  */
@@ -605,13 +608,13 @@ export function generateBngServiceFromWorkbook(
   if (!drawn.success) {
     return { success: false, plan: drawn.plan }
   }
-  const missing = rowsWithoutGeometry(drawn)
+  const missing = rowsNotPlaced(drawn)
   if (missing.length > 0) {
     for (const row of missing) {
-      warn(`  ${row}: no shape could be drawn for it, so it would be left out`)
+      warn(`  ${row}: could not be placed, so would be left out of the file`)
     }
     warn(
-      `  ${missing.length} of the workbook's rows could not be drawn; no file is written`
+      `  ${missing.length} of the workbook's rows could not be placed; no file is written`
     )
     return { success: false, plan: drawn.plan, missing }
   }

@@ -245,9 +245,10 @@ function generateSyntheticBngServiceGpkg(options, centre) {
  *
  * In the BNG Service format the site is one file, so it returns
  * `{ success, messages, buffer, filenameHint }`. When it fails, `missing`
- * names the rows no shape could be drawn for, as `<layer> <stage> <ref>`
- * (empty when it failed because the workbook maps too little area to draw,
- * or for another reason the messages give). `mode: 'baseline'` writes
+ * names the rows the file could not hold, as `<layer> <stage> <ref>`, with
+ * why when the row has a shape (empty when it failed because the workbook
+ * maps too little area to draw, or for another reason the messages give).
+ * `mode: 'baseline'` writes
  * the baseline-stage file (post-intervention tables empty); 'both' and
  * 'post-intervention' write both stages, since a BNG Service file always
  * holds its baseline.

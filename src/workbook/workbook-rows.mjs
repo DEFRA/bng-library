@@ -543,7 +543,8 @@ export function buildPostInterventionRows(wb, { strict = false } = {}) {
     created: wb.watercourses.created,
     enhMap: riverEnh,
     refPrefix: 'R',
-    warnings
+    warnings,
+    remeanders: true
   })
   const trees = buildTreePostRows(wb)
 
@@ -583,6 +584,26 @@ function makeCreatedLinearRow(c, refPrefix, freshRefIndex) {
   }
 }
 
+/** How far a row's fate lengths may be from its length and still add up. */
+function linearLengthTolerance(b) {
+  return Math.max(b.lengthM * FATE_AREA_RELATIVE_TOLERANCE, 1)
+}
+
+/**
+ * Whether a watercourse is re-meandered: its enhanced length takes it past
+ * its baseline length, and its retained and lost lengths do not. The Metric
+ * records a re-meandered channel's total enhanced length, longer than the
+ * section it enhances, with no loss (user guide, Watercourse enhancement).
+ */
+function isRemeandered(b, retainedM, enhancedM, lostM) {
+  const tol = linearLengthTolerance(b)
+  return (
+    enhancedM > 0 &&
+    retainedM + enhancedM + lostM > b.lengthM + tol &&
+    retainedM + lostM <= b.lengthM + tol
+  )
+}
+
 function warnIfLinearAccountingOff(
   b,
   retainedM,
@@ -595,8 +616,7 @@ function warnIfLinearAccountingOff(
   if (totalReconciled <= 0) {
     return
   }
-  const tol = Math.max(b.lengthM * FATE_AREA_RELATIVE_TOLERANCE, 1)
-  if (Math.abs(totalReconciled - b.lengthM) > tol) {
+  if (Math.abs(totalReconciled - b.lengthM) > linearLengthTolerance(b)) {
     warnings.push(
       `${refPrefix} ref ${b.ref}: length accounting off (total=${b.lengthM}m retained=${retainedM} enhanced=${enhancedM} lost=${lostM})`
     )
@@ -611,7 +631,7 @@ function linearSuffix(retainedM, enhancedM, fate) {
   return fate === 'Retained' ? 'a' : 'b'
 }
 
-function expandBaselineLinearRow(b, enhMap, refPrefix, warnings) {
+function expandBaselineLinearRow(b, enhMap, refPrefix, warnings, remeanders) {
   const retainedM = b.lengthRetainedM ?? 0
   const enhancedM = b.lengthEnhancedM ?? 0
   const lostM = b.lengthLostM ?? 0
@@ -620,7 +640,21 @@ function expandBaselineLinearRow(b, enhMap, refPrefix, warnings) {
   if (retainedM === 0 && enhancedM === 0 && lostM === 0 && b.lengthM > 0) {
     return [makeLinearRow(b, b.lengthM, 'Retained', refPrefix)]
   }
-  warnIfLinearAccountingOff(b, retainedM, enhancedM, lostM, refPrefix, warnings)
+  // A re-meandered watercourse's lengths add up to more than its own by
+  // design, so they are not off: its Enhanced row is drawn longer instead
+  // (derivePostInterventionLinearCoords).
+  const remeandered =
+    remeanders && isRemeandered(b, retainedM, enhancedM, lostM)
+  if (!remeandered) {
+    warnIfLinearAccountingOff(
+      b,
+      retainedM,
+      enhancedM,
+      lostM,
+      refPrefix,
+      warnings
+    )
+  }
   const rows = []
   if (retainedM > 0) {
     rows.push(
@@ -634,16 +668,15 @@ function expandBaselineLinearRow(b, enhMap, refPrefix, warnings) {
     )
   }
   if (enhancedM > 0) {
-    rows.push(
-      makeLinearRow(
-        b,
-        enhancedM,
-        'Enhanced',
-        refPrefix,
-        linearSuffix(retainedM, enhancedM, 'Enhanced'),
-        enhMap.get(String(b.ref))
-      )
+    const enhanced = makeLinearRow(
+      b,
+      enhancedM,
+      'Enhanced',
+      refPrefix,
+      linearSuffix(retainedM, enhancedM, 'Enhanced'),
+      enhMap.get(String(b.ref))
     )
+    rows.push(remeandered ? { ...enhanced, remeandered: true } : enhanced)
   }
   return rows
 }
@@ -704,7 +737,8 @@ function buildLinearPostIntervention({
   created,
   enhMap,
   refPrefix,
-  warnings
+  warnings,
+  remeanders = false
 }) {
   const rows = []
   for (const b of baseline) {
@@ -716,7 +750,9 @@ function buildLinearPostIntervention({
       'baseline',
       warnings
     )
-    rows.push(...expandBaselineLinearRow(b, enhMap, refPrefix, warnings))
+    rows.push(
+      ...expandBaselineLinearRow(b, enhMap, refPrefix, warnings, remeanders)
+    )
   }
   let seq = baseline.length + 1
   for (const c of created) {

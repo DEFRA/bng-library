@@ -626,3 +626,114 @@ describe('watercourse encroachment read-through', () => {
     )
   })
 })
+
+describe('re-meandered watercourses', () => {
+  // A re-meandered channel's enhanced length is longer than the section it
+  // enhances, and the Metric records no loss (user guide, Watercourse
+  // enhancement).
+  const ditch = (overrides) =>
+    hedgeBaseline({
+      ref: 4,
+      type: 'Ditches',
+      distinctiveness: 'Medium',
+      condition: 'Poor',
+      lengthM: 390,
+      lengthRetainedM: 0,
+      lengthEnhancedM: 500,
+      lengthLostM: 0,
+      waterEncroachment: 'Major',
+      riparianEncroachment: 'Moderate/ Moderate',
+      ...overrides
+    })
+  const enhancement = {
+    baselineRef: 4,
+    proposedType: 'Ditches',
+    proposedCondition: 'Moderate'
+  }
+  const accountingWarnings = (warnings) =>
+    warnings.filter((w) => w.includes('length accounting off'))
+
+  it('marks an Enhanced watercourse longer than its baseline re-meandered, at its enhanced length, and does not warn', () => {
+    const { rivers, warnings } = buildPostInterventionRows(
+      wb({ watercourses: { baseline: [ditch()], enhancements: [enhancement] } })
+    )
+    expect(rivers).toHaveLength(1)
+    expect(rivers[0]).toMatchObject({
+      ref: 'R004',
+      baselineRef: '4',
+      retention: 'Enhanced',
+      lengthM: 500,
+      remeandered: true
+    })
+    expect(accountingWarnings(warnings)).toEqual([])
+  })
+
+  it('marks only the Enhanced part of a watercourse partly retained and re-meandered', () => {
+    const { rivers, warnings } = buildPostInterventionRows(
+      wb({
+        watercourses: {
+          baseline: [ditch({ lengthRetainedM: 100, lengthEnhancedM: 400 })],
+          enhancements: [enhancement]
+        }
+      })
+    )
+    expect(rivers.map((r) => [r.ref, r.retention, r.remeandered])).toEqual([
+      ['R004a', 'Retained', undefined],
+      ['R004b', 'Enhanced', true]
+    ])
+    expect(accountingWarnings(warnings)).toEqual([])
+  })
+
+  it('does not mark a watercourse whose lengths add up', () => {
+    const { rivers } = buildPostInterventionRows(
+      wb({
+        watercourses: {
+          baseline: [ditch({ lengthEnhancedM: 390 })],
+          enhancements: [enhancement]
+        }
+      })
+    )
+    expect(rivers[0].remeandered).toBeUndefined()
+  })
+
+  it('still warns when its retained and lost lengths alone exceed its length', () => {
+    const { rivers, warnings } = buildPostInterventionRows(
+      wb({
+        watercourses: {
+          baseline: [
+            ditch({
+              lengthRetainedM: 300,
+              lengthEnhancedM: 50,
+              lengthLostM: 200
+            })
+          ],
+          enhancements: [enhancement]
+        }
+      })
+    )
+    expect(rivers.some((r) => r.remeandered)).toBe(false)
+    expect(accountingWarnings(warnings)).toEqual([
+      'R ref 4: length accounting off (total=390m retained=300 enhanced=50 lost=200)'
+    ])
+  })
+
+  it('still warns for a hedgerow enhanced past its length: only a watercourse is re-meandered', () => {
+    const { hedgerows, warnings } = buildPostInterventionRows(
+      wb({
+        hedgerows: {
+          baseline: [
+            hedgeBaseline({
+              lengthM: 100,
+              lengthRetainedM: 0,
+              lengthEnhancedM: 150
+            })
+          ]
+        }
+      })
+    )
+    expect(hedgerows[0].remeandered).toBeUndefined()
+    expect(accountingWarnings(warnings)).toEqual([
+      'HG ref 1: length accounting off (total=100m retained=0 enhanced=150 lost=0)'
+    ])
+  })
+})

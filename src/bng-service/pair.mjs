@@ -66,11 +66,18 @@ function liesWithin(child, parent) {
   return pointInRing(interiorPoint(ring(child)), ring(parent))
 }
 
-function findParent(feature, candidates) {
+/** The candidates `feature`'s reference names: its own, then its baseline's. */
+function namedBy(feature, candidates) {
   const ref = feature.values[HABITAT_REF]
-  const byRef = [ref, baselineRefOf(ref)]
+  return [ref, baselineRefOf(ref)]
     .map((r) => candidates.find((c) => c.values[HABITAT_REF] === r))
-    .find((c) => c && liesWithin(feature.geometry, c.geometry))
+    .filter(Boolean)
+}
+
+function findParent(feature, candidates) {
+  const byRef = namedBy(feature, candidates).find((c) =>
+    liesWithin(feature.geometry, c.geometry)
+  )
   return (
     byRef ??
     candidates.find((c) => liesWithin(feature.geometry, c.geometry)) ??
@@ -79,10 +86,23 @@ function findParent(feature, candidates) {
 }
 
 /**
+ * The parent of a kept or created source. A re-meandered watercourse runs on
+ * past the end of its baseline line, so it does not lie within it: it is
+ * linked by its reference alone.
+ */
+function parentOf(source, probe, candidates) {
+  if (source.remeandered === true) {
+    return namedBy(probe, candidates)[0] ?? null
+  }
+  return findParent(probe, candidates)
+}
+
+/**
  * One layer from its baseline and post-intervention sources: each baseline
  * source a baseline feature, and each kept or created post-intervention
- * source linked to the baseline feature it lies within. A created hedgerow,
- * watercourse or tree has no parent.
+ * source linked to the baseline feature it lies within, or, re-meandered,
+ * the one its reference names. A created hedgerow, watercourse or tree has
+ * no parent.
  *
  * @param {string} layerKey
  * @param {object[]} baselineSources
@@ -110,7 +130,7 @@ export function pairedLayer(
       geometry: source.geometry,
       values: { [HABITAT_REF]: source.ref }
     }
-    const parent = created ? null : findParent(probe, layer.baseline)
+    const parent = created ? null : parentOf(source, probe, layer.baseline)
     if (!created && !parent) {
       throw new Error(
         `${label} ${source.ref}: no baseline feature holds this post-intervention feature`

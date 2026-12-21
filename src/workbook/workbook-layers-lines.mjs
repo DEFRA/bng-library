@@ -124,6 +124,14 @@ function boundaryDiameter(ring) {
   return Math.hypot(maxX - minX, maxY - minY)
 }
 
+/** The longest leg a folded path takes inside the boundary. */
+function foldMaxStep(boundaryRing) {
+  return Math.max(
+    FOLD_MIN_STEP_M,
+    boundaryDiameter(boundaryRing) * FOLD_STEP_FRACTION
+  )
+}
+
 /**
  * Fold a path of total length `targetLengthM` inside the boundary. Walks in
  * legs capped at a fraction of the boundary diameter, redirecting toward the
@@ -131,10 +139,7 @@ function boundaryDiameter(ring) {
  */
 function generateFoldedLinestring(boundaryRing, targetLengthM, maxAttempts) {
   const centroid = polygonCentroid(boundaryRing)
-  const maxStep = Math.max(
-    FOLD_MIN_STEP_M,
-    boundaryDiameter(boundaryRing) * FOLD_STEP_FRACTION
-  )
+  const maxStep = foldMaxStep(boundaryRing)
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     const start = pickInteriorPoint(boundaryRing)
     if (!start) {
@@ -260,25 +265,87 @@ function bucketLinearPostRowsForDerivation(postRows, boundaryRing, out) {
 }
 
 /**
- * Walk a cursor along `baseCoords` handing out consecutive segments to each
- * row in `group`, writing into `out`. Falls back to the full line when the
- * baseline is exhausted (length will read shorter but geometry won't overlap).
+ * A re-meandered watercourse's route: what is left of its baseline line from
+ * `cursor`, then on from its end, folded inside the boundary, until the route
+ * is `lengthM` long. The Metric records a re-meandered channel at its total
+ * enhanced length, longer than the section it enhances (user guide,
+ * Watercourse enhancement). Null if no route fits.
  */
-function distributeBaselineLinestring(baseCoords, group, out) {
+function remeanderedLinestring(boundaryRing, baseCoords, cursor, lengthM) {
+  const kept = sliceLinestringSegment(
+    baseCoords,
+    cursor,
+    linestringLength(baseCoords)
+  )
+  const head = kept ?? [baseCoords.at(-1)]
+  const rest = lengthM - (kept ? linestringLength(kept) : 0)
+  const centroid = polygonCentroid(boundaryRing)
+  const maxStep = foldMaxStep(boundaryRing)
+  for (
+    let attempt = 0;
+    attempt < LINESTRING_DEFAULT_MAX_ATTEMPTS;
+    attempt += 1
+  ) {
+    const tail = tryFoldedFromStart(
+      boundaryRing,
+      head.at(-1),
+      rest,
+      maxStep,
+      centroid
+    )
+    if (tail) {
+      return [...head, ...tail.slice(1)]
+    }
+  }
+  return null
+}
+
+/**
+ * The segment of `baseCoords` from `cursor` that `row` takes: its share of
+ * the line, or the full line once the line is used up (its length will read
+ * shorter, but it overlaps nothing).
+ */
+function baselineSegment(baseCoords, totalLen, cursor, row) {
+  if (totalLen === 0 || cursor >= totalLen) {
+    return baseCoords
+  }
+  return (
+    sliceLinestringSegment(baseCoords, cursor, cursor + row.lengthM) ??
+    baseCoords
+  )
+}
+
+/**
+ * Walk a cursor along `baseCoords` handing out consecutive segments to each
+ * row in `group`, writing into `out` (baselineSegment). A re-meandered row
+ * longer than what is left of the line runs on past its end
+ * (remeanderedLinestring); where no route that long fits, it takes its
+ * segment, shorter, and `warnings` says so.
+ */
+function distributeBaselineLinestring(
+  baseCoords,
+  group,
+  out,
+  boundaryRing,
+  warnings
+) {
   const totalLen = linestringLength(baseCoords)
   let cursor = 0
   for (const { row, postIndex } of group) {
-    if (totalLen === 0 || cursor >= totalLen) {
-      out[postIndex] = baseCoords
-    } else {
-      const segment = sliceLinestringSegment(
-        baseCoords,
-        cursor,
-        cursor + row.lengthM
+    const outruns =
+      row.remeandered === true &&
+      totalLen > 0 &&
+      cursor + row.lengthM > totalLen
+    const route = outruns
+      ? remeanderedLinestring(boundaryRing, baseCoords, cursor, row.lengthM)
+      : null
+    if (outruns && !route) {
+      warnings?.push(
+        `${row.ref}: re-meandered to ${row.lengthM} m, but no route that long fits inside the red line, so it is drawn shorter, on its baseline line`
       )
-      out[postIndex] = segment ?? baseCoords
-      cursor += row.lengthM
     }
+    out[postIndex] = route ?? baselineSegment(baseCoords, totalLen, cursor, row)
+    cursor += row.lengthM
   }
 }
 
@@ -286,12 +353,15 @@ function distributeBaselineLinestring(baseCoords, group, out) {
  * Derive post-intervention linear coords (hedgerows / rivers) — reuses each
  * baseline linestring by walking a cursor along it and handing out
  * consecutive, non-overlapping segments to its post rows. No fresh sampling
- * for retained/enhanced rows; only Created rows generate fresh.
+ * for retained/enhanced rows, except a re-meandered watercourse longer than
+ * its baseline line, which runs on past its end; Created rows generate fresh.
+ * A re-meandered row with no room to run on is named in `warnings`.
  */
 export function derivePostInterventionLinearCoords(
   boundaryRing,
   baselineCoordsByRef,
-  postRows
+  postRows,
+  warnings
 ) {
   const out = filledArray(postRows.length)
   const groupsByBaseline = bucketLinearPostRowsForDerivation(
@@ -302,7 +372,13 @@ export function derivePostInterventionLinearCoords(
   for (const [baselineRef, group] of groupsByBaseline) {
     const baseCoords = baselineCoordsByRef.get(baselineRef)
     if (baseCoords) {
-      distributeBaselineLinestring(baseCoords, group, out)
+      distributeBaselineLinestring(
+        baseCoords,
+        group,
+        out,
+        boundaryRing,
+        warnings
+      )
     }
   }
   return out

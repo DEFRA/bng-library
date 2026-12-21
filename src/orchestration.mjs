@@ -119,7 +119,8 @@ export function drawPostInterventionGeometry(workbook, postRows, baselineGeom) {
     riverCoords: derivePostInterventionLinearCoords(
       ring,
       baselineGeom.riverCoordsByRef,
-      postRows.rivers
+      postRows.rivers,
+      postRows.warnings
     ),
     treeInstances: derivePostInterventionTreePoints(
       ring,

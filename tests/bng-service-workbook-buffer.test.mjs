@@ -211,3 +211,118 @@ describe('generateFromWorkbookBuffer when a row cannot be drawn', () => {
     expect(result.buffer).toBeUndefined()
   })
 })
+
+describe('generateFromWorkbookBuffer with a re-meandered watercourse', () => {
+  const LOW = 'Area/compensation not in local strategy/ no local strategy'
+  // A 390 m ditch re-meandered onto 500 m: the Metric records the channel's
+  // total enhanced length, with no loss (user guide, Watercourse enhancement).
+  const site = (lengthEnhancedM) => ({
+    siteInfo: { totalSiteAreaHa: null },
+    version: '4.0',
+    habitats: {
+      baseline: [
+        {
+          ref: '1',
+          broad: 'Grassland',
+          type: 'Modified grassland',
+          fullName: 'Grassland - Modified grassland',
+          distinctiveness: 'Low',
+          condition: 'Moderate',
+          strategicSignificance: LOW,
+          isIndividualTree: false,
+          irreplaceable: false,
+          area: 1,
+          areaRetained: 1,
+          areaEnhanced: 0,
+          areaLost: 0
+        }
+      ],
+      created: [],
+      enhancements: []
+    },
+    hedgerows: { baseline: [], created: [], enhancements: [] },
+    watercourses: {
+      baseline: [
+        {
+          ref: '4',
+          type: 'Ditches',
+          distinctiveness: 'Medium',
+          condition: 'Poor',
+          strategicSignificance: LOW,
+          waterEncroachment: 'Major',
+          riparianEncroachment: 'Moderate/ Moderate',
+          lengthM: 390,
+          lengthRetainedM: 0,
+          lengthEnhancedM,
+          lengthLostM: 0
+        }
+      ],
+      created: [],
+      enhancements: [
+        {
+          baselineRef: '4',
+          proposedType: 'Ditches',
+          proposedCondition: 'Moderate',
+          proposedStrategicSignificance: LOW,
+          proposedWaterEncroachment: 'Minor',
+          proposedRiparianEncroachment: 'No Encroachment/ No Encroachment'
+        }
+      ]
+    },
+    trees: { baseline: [], created: [] },
+    summary: { warnings: [], skipped: [] }
+  })
+
+  const generate = (lengthEnhancedM, name) => {
+    parsed.workbook = site(lengthEnhancedM)
+    const result = generateFromWorkbookBuffer({
+      workbookBuffer: Buffer.alloc(0),
+      workbookFilename: `${name}.xlsx`,
+      format: 'bng-service',
+      seed: 7
+    })
+    expect(result.success).toBe(true)
+    const out = path.join(dir, `${name}.gpkg`)
+    writeFileSync(out, result.buffer)
+    const db = new Database(out, { readonly: true })
+    const rows = (table) => db.prepare(`SELECT * FROM "${table}"`).all()
+    const found = {
+      baseline: rows('Watercourses Baseline'),
+      post: rows('Watercourses Post-Intervention'),
+      warnings: result.messages
+        .filter((m) => m.level === 'warn')
+        .map((m) => m.message.trim())
+    }
+    db.close()
+    return found
+  }
+
+  afterAll(() => {
+    parsed.workbook = null
+  })
+
+  it('draws the Enhanced watercourse at its re-meandered length, linked to its baseline, with no warning', () => {
+    const { baseline, post, warnings } = generate(500, 'remeandered')
+    expect(baseline).toHaveLength(1)
+    expect(baseline[0].Length).toBeCloseTo(390, 0)
+    expect(post).toHaveLength(1)
+    expect(post[0]).toMatchObject({
+      'Habitat Ref': 'R004',
+      'Parent Ref': 'R004',
+      'Retention Category': 'Enhanced',
+      parent_uuid: baseline[0].feature_uuid
+    })
+    expect(Math.abs(post[0].Length - 500)).toBeLessThanOrEqual(1)
+    expect(warnings).toEqual([])
+  })
+
+  it('draws it on its baseline line and warns when no route that long fits inside the red line', () => {
+    const { post, warnings } = generate(50000, 'remeandered-too-long')
+    expect(post).toHaveLength(1)
+    expect(post[0]['Parent Ref']).toBe('R004')
+    expect(post[0].Length).toBeLessThan(400)
+    expect(warnings).toEqual([
+      'R004: re-meandered to 50000 m, but no route that long fits inside the red line, so it is drawn shorter, on its baseline line'
+    ])
+  })
+})

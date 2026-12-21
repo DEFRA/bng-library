@@ -168,6 +168,8 @@ function proposedEncroachment(proposed) {
   }
 }
 
+// A re-meandered watercourse runs past its baseline line's end, so it is
+// paired with its baseline by reference (pairedLayer).
 function linePosts(rows, coordsList, withEncroachment) {
   return placed(
     rows.map((row, i) => [row, coordsList[i]]),
@@ -176,6 +178,7 @@ function linePosts(rows, coordsList, withEncroachment) {
         geometry: line(coords),
         ref: text(row.ref),
         retention: row.retention,
+        ...(row.remeandered === true ? { remeandered: true } : {}),
         proposed: {
           type: row.proposed.type,
           ...proposedSide(row.proposed),

@@ -48,8 +48,10 @@ import {
 import { normaliseOverrides } from './native/overrides.mjs'
 import { addNamedSiteChanges, addSiteChanges } from './site-changes.mjs'
 import { drawSyntheticSite } from './native/synthetic-site.mjs'
-import { siteFromWorkbookDraw } from './native/site-from-workbook.mjs'
-import { moveVerticalHabitats } from './vertical-from-area.mjs'
+import {
+  rowsNotPlaced,
+  siteFromWorkbookDraw
+} from './native/site-from-workbook.mjs'
 import { createChooser } from './random.mjs'
 import {
   CURRENT_TEMPLATE_VERSION,
@@ -574,7 +576,14 @@ export function generateBngServiceSynthetic(
  * `seed` makes it reproducible: the same workbook and seed give the same file
  * to the byte.
  *
- * @returns {{ success: boolean, plan: object }}
+ * A row the file cannot hold fails the run, naming it, and no file is
+ * written: a file that silently leaves out part of the workbook is worse than
+ * none. That is a row on any layer that no shape can be drawn for (a created
+ * habitat with no lost ground left to stand on, say), or an enhancement that
+ * turns a habitat into one its layer cannot hold (an area habitat into a
+ * green wall, or the reverse).
+ *
+ * @returns {{ success: boolean, plan: object, missing?: string[] }}
  */
 export function generateBngServiceFromWorkbook(
   outPath,
@@ -599,12 +608,21 @@ export function generateBngServiceFromWorkbook(
   if (!drawn.success) {
     return { success: false, plan: drawn.plan }
   }
+  const missing = rowsNotPlaced(drawn)
+  if (missing.length > 0) {
+    for (const row of missing) {
+      warn(`  ${row}: could not be placed, so would be left out of the file`)
+    }
+    warn(
+      `  ${missing.length} of the workbook's rows could not be placed; no file is written`
+    )
+    return { success: false, plan: drawn.plan, missing }
+  }
   const chooser = createChooser(seed)
   const site = siteFromWorkbookDraw(drawn, {
     uuidFor: (layerKey, index) => chooser.uuid(`${layerKey}/${index}`),
     choose: chooser.next
   })
-  moveVerticalHabitats(site, (i) => chooser.uuid(`verticalHabitats/moved/${i}`))
   finishSite(site, outPath, chooser, { stage, templateVersion })
   reportSite(site, outPath, stage)
   return { success: true, plan: drawn.plan }

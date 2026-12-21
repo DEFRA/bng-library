@@ -157,8 +157,26 @@ function treeBaseline(source, choose) {
   }
 }
 
+// A vertical area habitat: baseline { broad, type, condition }, and `area`,
+// the face area typed in, in hectares (the line drawn cannot give it).
+function verticalBaseline(source) {
+  const { type } = source.baseline
+  return {
+    [HABITAT_REF]: source.ref,
+    'Baseline Broad Habitat Type': source.baseline.broad,
+    'Baseline Habitat Type': type,
+    'Baseline Distinctiveness': distinctiveness('verticalHabitats', type),
+    'Baseline Condition': source.baseline.condition,
+    'Baseline Strategic Significance': LOW,
+    'Irreplaceable Habitat': defaultIrreplaceable(type),
+    Area: source.area,
+    [COMMENT]: source.comment ?? null
+  }
+}
+
 const BASELINE_VALUES = {
   habitats: areaBaseline,
+  verticalHabitats: verticalBaseline,
   hedgerows: hedgerowBaseline,
   rivers: riverBaseline,
   trees: treeBaseline
@@ -284,8 +302,33 @@ function treeProposed(source, retention) {
   }
 }
 
+// proposed: { broad, type, condition, significance, advance, delay }, and
+// `area`, the face area typed in, in hectares.
+function verticalProposed(source, retention) {
+  const { proposed } = source
+  return {
+    'Retention Category': retention,
+    'Proposed Broad Habitat Type': proposed.broad,
+    'Proposed Habitat Type': proposed.type,
+    'Proposed Distinctiveness': distinctiveness(
+      'verticalHabitats',
+      proposed.type,
+      true
+    ),
+    'Proposed Condition': proposed.condition,
+    'Proposed Strategic Significance': proposedSignificance(
+      retention,
+      proposed.significance
+    ),
+    ...timing('verticalHabitats', proposed),
+    'Spatial risk category': ON_SITE_RISK,
+    Area: source.area
+  }
+}
+
 const PROPOSED_VALUES = {
   habitats: areaProposed,
+  verticalHabitats: verticalProposed,
   hedgerows: hedgerowProposed,
   rivers: riverProposed,
   trees: treeProposed

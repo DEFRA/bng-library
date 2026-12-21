@@ -3,9 +3,12 @@
  * the template's Vertical Area Habitats layers.
  *
  * The Statutory Metric lists green walls and artificial hard structures
- * among its area habitats, and the legacy template and the workbook route
- * map them as polygons. The BNG Service template maps the five habitats the
- * Metric counts by vertical area on their own layers, as a line along the
+ * among its area habitats, and the legacy template maps them as polygons, so
+ * a synthetic site drawn through the legacy generator holds them as area
+ * parcels. (A metric workbook's are drawn as lines from the start, taking
+ * no ground: native/vertical-from-workbook.mjs.) The BNG Service template
+ * maps the five habitats the Metric counts by vertical area on their own
+ * layers, as a line along the
  * structure's base with the face area typed in, and the ground under the
  * structure on the Area Habitats layers (its section 1.5). So each such
  * polygon becomes:

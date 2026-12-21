@@ -5,11 +5,14 @@ import Database from 'better-sqlite3'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 // The buffer API parses the workbook with xlsx first. A real metric workbook
-// is over 3 MB, so the parse is replaced with the parsed fixture: what is
-// under test is the route from a parsed workbook to the buffer it returns.
+// is over 3 MB, so the parse is replaced with the parsed fixture, or with the
+// workbook a test sets: what is under test is the route from a parsed
+// workbook to the buffer it returns.
+const parsed = vi.hoisted(() => ({ workbook: null }))
 vi.mock('../src/workbook/metric-workbook.mjs', async (original) => ({
   ...(await original()),
   readMetricWorkbookFromBuffer: () =>
+    parsed.workbook ??
     JSON.parse(
       readFileSync(
         new URL('./fixtures/workbook-hedgerow-created.json', import.meta.url),
@@ -146,5 +149,65 @@ describe('generateFromWorkbookBuffer in the BNG Service format', () => {
         first.postIntervention.buffer.equals(second.postIntervention.buffer)
       ).toBe(true)
     })
+  })
+})
+
+describe('generateFromWorkbookBuffer when a row cannot be drawn', () => {
+  const LOW = 'Area/compensation not in local strategy/ no local strategy'
+  const row = (fields) => ({
+    ref: '1',
+    broad: 'Grassland',
+    fullName: `Grassland - ${fields.type}`,
+    distinctiveness: 'Low',
+    condition: 'Poor',
+    strategicSignificance: LOW,
+    isIndividualTree: false,
+    ...fields
+  })
+
+  afterAll(() => {
+    parsed.workbook = null
+  })
+
+  it('fails, naming the row, with no file', () => {
+    // Nothing is lost, so the created grassland has no ground to stand on.
+    parsed.workbook = {
+      siteInfo: { totalSiteAreaHa: null },
+      version: '4.0',
+      habitats: {
+        baseline: [
+          row({
+            type: 'Modified grassland',
+            area: 1,
+            irreplaceable: false,
+            areaRetained: 1,
+            areaEnhanced: 0,
+            areaLost: 0
+          })
+        ],
+        created: [
+          row({
+            type: 'Other neutral grassland',
+            area: 0.5,
+            condition: 'Moderate',
+            advanceYears: 0,
+            delayYears: 0
+          })
+        ],
+        enhancements: []
+      },
+      hedgerows: { baseline: [], created: [], enhancements: [] },
+      watercourses: { baseline: [], created: [], enhancements: [] },
+      trees: { baseline: [], created: [] },
+      summary: { warnings: [], skipped: [] }
+    }
+    const result = generateFromWorkbookBuffer({
+      workbookBuffer: Buffer.alloc(0),
+      workbookFilename: 'over-created.xlsx',
+      seed: 3
+    })
+    expect(result.success).toBe(false)
+    expect(result.missing).toEqual(['Area Habitats Post-Intervention H002'])
+    expect(result.buffer).toBeUndefined()
   })
 })

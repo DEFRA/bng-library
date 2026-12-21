@@ -30,6 +30,7 @@ import {
 import { pairedLayer } from '../pair.mjs'
 import { redlineFeature, text } from '../site-features.mjs'
 import { withoutListNumber } from '../vocabulary.mjs'
+import { isVerticalHabitat } from './vertical-from-workbook.mjs'
 
 const RIVER_ENCROACHMENT_NONE = 'No Encroachment'
 const RIVER_ENCROACHMENT_RIPARIAN_NONE = 'No Encroachment/No Encroachment'
@@ -39,6 +40,9 @@ const LAYER_LABELS = {
   rivers: 'Watercourses',
   trees: 'Individual Trees'
 }
+const VERTICAL_LABEL = 'Vertical Area Habitats'
+const BASELINE = 'Baseline'
+const POST = 'Post-Intervention'
 
 const polygon = (ring) => ({ type: 'Polygon', coordinates: [ring] })
 const line = (coords) => ({ type: 'LineString', coordinates: coords })
@@ -200,6 +204,163 @@ function treePosts(rows, instances) {
   })
 }
 
+// ------------------------------------------------ vertical area habitats
+
+// The rows and lines vertical-from-workbook.mjs builds and draws. A kept
+// part is drawn on its parent's line, so pairedLayer links it by ref and
+// shape; a created one has no parent.
+function verticalBaselines(rows, lines) {
+  return placed(
+    rows.map((row, i) => [row, lines[i]]),
+    ([row, coords]) =>
+      coords && {
+        geometry: line(coords),
+        ref: text(row.ref),
+        retention: null,
+        area: row.area,
+        baseline: {
+          broad: row.baseline.broad,
+          type: withoutListNumber(row.baseline.type),
+          condition: withoutListNumber(row.baseline.condition)
+        }
+      }
+  )
+}
+
+function verticalPosts(rows, lines) {
+  return placed(
+    rows.map((row, i) => [row, lines[i]]),
+    ([row, coords]) =>
+      coords && {
+        geometry: line(coords),
+        ref: text(row.ref),
+        retention: row.retention,
+        area: row.area,
+        proposed: {
+          broad: row.proposed.broad,
+          type: withoutListNumber(row.proposed.type),
+          ...proposedSide(row.proposed)
+        }
+      }
+  )
+}
+
+function verticalLayer(vertical, options) {
+  return pairedLayer(
+    'verticalHabitats',
+    verticalBaselines(vertical.rows.baseline, vertical.lines.baseline),
+    verticalPosts(vertical.rows.post, vertical.lines.post),
+    options,
+    VERTICAL_LABEL
+  )
+}
+
+const stageLabel = (layer, stage) => `${layer} ${stage}`
+
+// A row that was given no shape, named as `<layer> <stage> <ref>`.
+function withoutShape(rows, shapes, label) {
+  return rows
+    .filter((_, i) => !shapes[i])
+    .map((row) => `${label} ${text(row.ref)}`)
+}
+
+// A tree row is drawn as one point per tree; one with no point is named by
+// its own ref, as `T001-2`.
+function treesWithoutPoint(instances, label) {
+  return instances
+    .filter((instance) => !instance.point)
+    .map((instance) => `${label} ${text(instance.subRef)}`)
+}
+
+// An enhancement that turns a habitat into one its layer cannot hold: an area
+// habitat into a vertical area habitat, or the reverse. Neither layer offers
+// the other's habitats, so the row has nowhere to go.
+function enhancedAcrossLayers(post, vertical) {
+  const intoVertical = post.habitatRows
+    .filter(
+      (row) =>
+        row.retention === 'Enhanced' &&
+        isVerticalHabitat(row.proposed.broad, row.proposed.type)
+    )
+    .map(
+      (row) =>
+        `${stageLabel(LAYER_LABELS.habitats, POST)} ${text(row.ref)}, enhanced into ${row.proposed.type}, a vertical area habitat`
+    )
+  const outOfVertical = vertical.rows.notVerticalParts.map(
+    (part) =>
+      `${stageLabel(VERTICAL_LABEL, POST)} ${text(part.ref)}, enhanced into ${part.proposed.type}, which is not a vertical area habitat`
+  )
+  return [...intoVertical, ...outOfVertical]
+}
+
+/**
+ * The rows of the workbook that the file could not hold, so would be left
+ * out of it: a row on any layer that was given no shape (an area habitat no
+ * ground was left for, say), and an enhancement that turns a habitat into one
+ * its layer cannot hold. Each is named as `<layer> <stage> <ref>`, with why
+ * when it has a shape.
+ */
+export function rowsNotPlaced(drawn) {
+  const { baselineRows, postRows, baseline, post, vertical } = drawn
+  const missing = [
+    ...withoutShape(
+      baselineRows.habitats,
+      baseline.habitatCells,
+      stageLabel(LAYER_LABELS.habitats, BASELINE)
+    ),
+    ...withoutShape(
+      baselineRows.hedgerows,
+      baseline.hedgeCoords,
+      stageLabel(LAYER_LABELS.hedgerows, BASELINE)
+    ),
+    ...withoutShape(
+      baselineRows.rivers,
+      baseline.riverCoords,
+      stageLabel(LAYER_LABELS.rivers, BASELINE)
+    ),
+    ...treesWithoutPoint(
+      baseline.treeInstances,
+      stageLabel(LAYER_LABELS.trees, BASELINE)
+    ),
+    ...withoutShape(
+      vertical.rows.baseline,
+      vertical.lines.baseline,
+      stageLabel(VERTICAL_LABEL, BASELINE)
+    )
+  ]
+  if (!post) {
+    return missing
+  }
+  return [
+    ...missing,
+    ...withoutShape(
+      post.habitatRows,
+      post.habitatCells,
+      stageLabel(LAYER_LABELS.habitats, POST)
+    ),
+    ...withoutShape(
+      postRows.hedgerows,
+      post.hedgeCoords,
+      stageLabel(LAYER_LABELS.hedgerows, POST)
+    ),
+    ...withoutShape(
+      postRows.rivers,
+      post.riverCoords,
+      stageLabel(LAYER_LABELS.rivers, POST)
+    ),
+    ...treesWithoutPoint(
+      post.treeInstances,
+      stageLabel(LAYER_LABELS.trees, POST)
+    ),
+    ...withoutShape(
+      vertical.rows.post,
+      vertical.lines.post,
+      stageLabel(VERTICAL_LABEL, POST)
+    ),
+    ...enhancedAcrossLayers(post, vertical)
+  ]
+}
+
 // ------------------------------------------------------------------ site
 
 const SURVEY = {
@@ -212,9 +373,10 @@ const SURVEY = {
 }
 
 /**
- * @param {object} drawn  `{ baselineRows, postRows, baseline, post }`, the
- *   rows and geometry the workbook route draws; `postRows` and `post` are
- *   null for a baseline-stage site
+ * @param {object} drawn  `{ baselineRows, postRows, baseline, post,
+ *   vertical }`, the rows and geometry the workbook route draws; `postRows`
+ *   and `post` are null for a baseline-stage site, and `vertical` holds the
+ *   vertical area habitats' rows and lines
  * @param {{ uuidFor: Function, choose: Function }} options
  */
 export function siteFromWorkbookDraw(drawn, options) {
@@ -247,8 +409,10 @@ export function siteFromWorkbookDraw(drawn, options) {
       label
     )
   }
-  layers.verticalHabitats = { baseline: [], postIntervention: [] }
-  const anyBaseline = Object.values(baselines).some((s) => s.length > 0)
+  layers.verticalHabitats = verticalLayer(drawn.vertical, options)
+  const anyBaseline =
+    Object.values(baselines).some((s) => s.length > 0) ||
+    layers.verticalHabitats.baseline.length > 0
   return {
     redline: redlineFeature(
       polygon(baseline.ring),

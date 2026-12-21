@@ -524,7 +524,7 @@ exports[`workbook output is pinned > BNG Service file from advance-delay/created
 
 exports[`workbook output is pinned > BNG Service file from conditions/area-spread 1`] = `"8ba571c682322ca6b2b5dfaf03df5f94c1e0d4c76e76a336874e33601866c41b"`;
 
-exports[`workbook output is pinned > BNG Service file from hedgerow-created 1`] = `"cf2bf35f985c905b371f6cda811e51b817379e3b922f7271ac51613f5902eb97"`;
+exports[`workbook output is pinned > BNG Service file from hedgerow-created 1`] = `"8fcc8630302b3cbedf6373513095099025f4881ccabbd51083ec0e18f22c6c98"`;
 
 exports[`workbook output is pinned > BNG Service file from intervention/area-created 1`] = `"7e5f5f761875ad61dcd32b7e285b8268e34939cfd49558840f338cf368272f2a"`;
 
@@ -567,7 +567,7 @@ exports[`workbook output is pinned > legacy pair from conditions/area-spread 1`]
 exports[`workbook output is pinned > legacy pair from hedgerow-created 1`] = `
 [
   "d44dd527a71c743d93398ef7adaf733504394331be0cb035a21ca99991f42e81",
-  "b24269fba37ea39b04382ad866d009888feb8049be53de3cf826437b7922787d",
+  "f0c79ee718c4ce01efe084c7a3f63521a5fc8d88449734c24aa5d67bd4173ad3",
 ]
 `;
 

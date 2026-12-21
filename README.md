@@ -261,9 +261,16 @@ routes take a `seed` too (`generateFromWorkbookBuffer({ seed, … })`, in
 either format); without one, tree positions, line shapes and feature
 identities are drawn afresh on each run. The habitat draws are narrowed to
 those the template's Area Habitats layers offer, and a green wall or other
-vertical area habitat a workbook lists among its area habitats moves to the
-vertical layers, with the ground under it mapped as Developed land; sealed
-surface.
+vertical area habitat a synthetic site draws among its area habitats moves
+to the vertical layers, with the ground under it mapped as Developed land;
+sealed surface. A workbook's vertical area habitats take no ground, as the
+Metric leaves them out of the site area: each is drawn on the vertical
+layers as a line of its own, its kept parts on its line and a created one
+with no parent. A workbook row the file cannot hold fails the run, naming
+it, rather than being left out of the file: a row on any layer that no
+shape can be drawn for, such as a created habitat with no lost ground left
+for it, or an enhancement that turns an area habitat into a vertical one,
+or the reverse, as neither layer offers the other's habitats.
 
 Row overrides take the legacy generator's fields (see `generateOne`) and
 three more in this format: `irreplaceable` (`"Yes"` or `"No"`, on `habitats`

@@ -2,7 +2,8 @@
  * Link a stage's post-intervention features to their baseline parents, as
  * the template's own conversion tools do when a file holds the two stages
  * apart: by reference first ("H001a" is a part of "H001"), then by shape (a
- * post-intervention feature lies within its parent). The converter reads a
+ * post-intervention feature lies within its parent), and for a line that
+ * lies within none, by reference alone. The converter reads a
  * legacy pair this way, and the native workbook route its drawn pair.
  */
 
@@ -66,14 +67,23 @@ function liesWithin(child, parent) {
   return pointInRing(interiorPoint(ring(child)), ring(parent))
 }
 
+/**
+ * The baseline feature a post-intervention feature continues: one its ref
+ * names that it lies within, else any it lies within. A hedgerow or
+ * watercourse can run off its baseline line, as a re-meandered channel does,
+ * or a part longer than what is left of it does, so one that lies
+ * within none falls back to the one its ref names.
+ */
 function findParent(feature, candidates) {
   const ref = feature.values[HABITAT_REF]
-  const byRef = [ref, baselineRefOf(ref)]
+  const named = [ref, baselineRefOf(ref)]
     .map((r) => candidates.find((c) => c.values[HABITAT_REF] === r))
-    .find((c) => c && liesWithin(feature.geometry, c.geometry))
+    .filter(Boolean)
+  const within = (c) => liesWithin(feature.geometry, c.geometry)
   return (
-    byRef ??
-    candidates.find((c) => liesWithin(feature.geometry, c.geometry)) ??
+    named.find(within) ??
+    candidates.find(within) ??
+    (feature.geometry.type === 'LineString' ? named[0] : null) ??
     null
   )
 }

@@ -22,6 +22,7 @@ vi.mock('../src/workbook/metric-workbook.mjs', async (original) => ({
 }))
 
 const {
+  checkLineage,
   checkTemplateValues,
   generateFromWorkbookBuffer,
   readVersionRecords,
@@ -372,5 +373,201 @@ describe('generateFromWorkbookBuffer when a line is too long for the site', () =
     expect(legacy.success).toBe(true)
     expect(legacy.baseline.buffer.length).toBeGreaterThan(0)
     expect(legacy.postIntervention.buffer.length).toBeGreaterThan(0)
+  })
+})
+
+// A hedgerow or watercourse whose retained and enhanced parts together are
+// longer than it is: each part is drawn at the length its row
+// gives, not cut to fit the baseline line, so the service can judge it. The
+// enhanced part runs on past the end of its baseline line, still linked to it.
+describe('generateFromWorkbookBuffer when a line is split into parts longer than it', () => {
+  const LOW = 'Area/compensation not in local strategy/ no local strategy'
+  const KM = 1000
+  const TOLERANCE_M = 0.001
+  const fate = ({ retainedM, enhancedM }) => ({
+    lengthRetainedM: retainedM,
+    lengthEnhancedM: enhancedM,
+    lengthLostM: 0,
+    lengthRetainedKm: retainedM / KM,
+    lengthEnhancedKm: enhancedM / KM,
+    lengthLostKm: 0
+  })
+  const baselineLine = (type, lengthM, parts, fields = {}) => ({
+    ref: '1',
+    type,
+    lengthM,
+    lengthKm: lengthM / KM,
+    distinctiveness: 'Medium',
+    condition: 'Poor',
+    strategicSignificance: LOW,
+    waterEncroachment: null,
+    riparianEncroachment: null,
+    advanceYears: 0,
+    delayYears: 0,
+    ...fate(parts),
+    ...fields
+  })
+  const enhancement = (proposedType, fields = {}) => ({
+    baselineRef: '1',
+    proposedBroad: null,
+    proposedType,
+    proposedDistinctiveness: 'Medium',
+    proposedCondition: 'Moderate',
+    proposedStrategicSignificance: LOW,
+    proposedWaterEncroachment: null,
+    proposedRiparianEncroachment: null,
+    advanceYears: 0,
+    delayYears: 0,
+    ...fields
+  })
+  const ENCROACHMENT = {
+    waterEncroachment: 'No Encroachment',
+    riparianEncroachment: 'No Encroachment/ No Encroachment'
+  }
+  const site = ({ hedge, ditch }) => ({
+    siteInfo: { totalSiteAreaHa: null },
+    version: '4.0',
+    habitats: {
+      baseline: [
+        {
+          ref: '1',
+          broad: 'Grassland',
+          type: 'Modified grassland',
+          fullName: 'Grassland - Modified grassland',
+          area: 1,
+          distinctiveness: 'Low',
+          condition: 'Poor',
+          strategicSignificance: LOW,
+          isIndividualTree: false,
+          irreplaceable: false,
+          areaRetained: 1,
+          areaEnhanced: 0,
+          areaLost: 0
+        }
+      ],
+      created: [],
+      enhancements: []
+    },
+    hedgerows: {
+      baseline: [baselineLine('Native hedgerow', 1 * KM, hedge)],
+      created: [],
+      enhancements: [enhancement('Native hedgerow')]
+    },
+    watercourses: {
+      baseline: [baselineLine('Ditches', 1 * KM, ditch, ENCROACHMENT)],
+      created: [],
+      enhancements: [
+        enhancement('Ditches', {
+          proposedWaterEncroachment: ENCROACHMENT.waterEncroachment,
+          proposedRiparianEncroachment: ENCROACHMENT.riparianEncroachment
+        })
+      ]
+    },
+    trees: { baseline: [], created: [] },
+    summary: { warnings: [], skipped: [] }
+  })
+  const generate = (parts, seed) => {
+    parsed.workbook = site(parts)
+    const result = generateFromWorkbookBuffer({
+      workbookBuffer: Buffer.alloc(0),
+      workbookFilename: 'parts-too-long.xlsx',
+      format: 'bng-service',
+      seed
+    })
+    expect(result.success, result.missing?.join('\n')).toBe(true)
+    const out = path.join(dir, `parts-too-long-${seed}.gpkg`)
+    writeFileSync(out, result.buffer)
+    return out
+  }
+  // Each post-intervention line's retention and measured length, by ref.
+  const postLengths = (db, table) =>
+    Object.fromEntries(
+      db
+        .prepare(
+          `SELECT "Habitat Ref" AS ref, "Retention Category" AS retention, "Length" AS length FROM "${table}"`
+        )
+        .all()
+        .map(({ ref, retention, length }) => [ref, { retention, length }])
+    )
+  const expectLengths = (got, want) => {
+    expect(Object.keys(got).sort()).toEqual(Object.keys(want).sort())
+    for (const [ref, { retention, length }] of Object.entries(want)) {
+      expect(got[ref].retention, ref).toBe(retention)
+      expect(Math.abs(got[ref].length - length), ref).toBeLessThan(TOLERANCE_M)
+    }
+  }
+
+  afterAll(() => {
+    parsed.workbook = null
+  })
+
+  it.each([1, 2, 3, 17, 42])(
+    'draws each part at its own length, linked to its baseline, seed %i',
+    (seed) => {
+      const out = generate(
+        {
+          hedge: { retainedM: 600, enhancedM: 800 },
+          ditch: { retainedM: 0, enhancedM: 1400 }
+        },
+        seed
+      )
+      expect(checkTemplateValues(out)).toEqual([])
+      expect(checkLineage(out)).toEqual([])
+      const db = new Database(out, { readonly: true })
+      try {
+        expectLengths(postLengths(db, 'Hedgerows Post-Intervention'), {
+          HG001a: { retention: 'Retained', length: 600 },
+          HG001b: { retention: 'Enhanced', length: 800 }
+        })
+        expectLengths(postLengths(db, 'Watercourses Post-Intervention'), {
+          R001: { retention: 'Enhanced', length: 1400 }
+        })
+      } finally {
+        db.close()
+      }
+    }
+  )
+
+  it('starts a part where its baseline line ends when the parts before it took all of it', () => {
+    const out = generate(
+      {
+        hedge: { retainedM: 1000, enhancedM: 300 },
+        ditch: { retainedM: 1000, enhancedM: 0 }
+      },
+      7
+    )
+    expect(checkLineage(out)).toEqual([])
+    const db = new Database(out, { readonly: true })
+    try {
+      expectLengths(postLengths(db, 'Hedgerows Post-Intervention'), {
+        HG001a: { retention: 'Retained', length: 1000 },
+        HG001b: { retention: 'Enhanced', length: 300 }
+      })
+    } finally {
+      db.close()
+    }
+  })
+
+  it('still cuts parts that fit from the baseline line, end to end', () => {
+    const out = generate(
+      {
+        hedge: { retainedM: 600, enhancedM: 400 },
+        ditch: { retainedM: 250, enhancedM: 500 }
+      },
+      9
+    )
+    const db = new Database(out, { readonly: true })
+    try {
+      expectLengths(postLengths(db, 'Hedgerows Post-Intervention'), {
+        HG001a: { retention: 'Retained', length: 600 },
+        HG001b: { retention: 'Enhanced', length: 400 }
+      })
+      expectLengths(postLengths(db, 'Watercourses Post-Intervention'), {
+        R001a: { retention: 'Retained', length: 250 },
+        R001b: { retention: 'Enhanced', length: 500 }
+      })
+    } finally {
+      db.close()
+    }
   })
 })

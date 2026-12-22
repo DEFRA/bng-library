@@ -47,21 +47,37 @@ import {
   CULVERT_TYPE
 } from '../data/watercourse-encroachment.mjs'
 import { baselineLinearAttribute, baselineLinearType } from '../retention.mjs'
+import { lengthMetres } from '../measure/index.mjs'
+
+// A baseline line's length as the service measures it, unrounded:
+// linestringLength rounds to whole metres, which would cut the last piece of
+// a line short of its row's length.
+const measuredLength = (coords) =>
+  lengthMetres({ type: 'LineString', coordinates: coords })
 
 // ---------------------------------------------------------------------------
 // Tunables for the random linestring sampler.
 // ---------------------------------------------------------------------------
 
 const LINESTRING_DEFAULT_MAX_ATTEMPTS = 20
-const LINESTRING_MIDPOINT_OFFSET_FRACTION = 0.05
-const LINESTRING_MIDPOINT_EXTRA = 2
-const MIN_SEGMENT_LENGTH_M = 0.5
 
-// How many straight-line attempts to make before falling back to a folded
-// path. A line that fits straight (the common case) is placed exactly as
-// before; only lines too long to fit straight inside the now-compact boundary
-// fold.
-const STRAIGHT_ATTEMPTS_BEFORE_FOLD = 8
+// How many attempts at a gently bending walk before falling back to a folded
+// path. A line that fits that way (the common case) is placed so; only lines
+// too long to fit inside the compact boundary fold.
+const WALK_ATTEMPTS_BEFORE_FOLD = 8
+
+// Walk tunables. A line is laid leg by leg, turning a little at each vertex,
+// so it bends like a hedgerow or stream yet measures exactly the length it
+// was given: its length is the sum of its legs, however it turns. (Bending a
+// line by pushing points sideways off a straight one, as this did before,
+// always lengthens it: BMD-1278.)
+const WALK_MIN_LEGS = 2
+// randInt's upper bound is exclusive: 2 + randInt(0, 3) is 2, 3 or 4 legs.
+const WALK_EXTRA_LEGS = 3
+const WALK_MAX_TURN = Math.PI / 9
+// Each leg's share of the length is drawn from [1, 1 + this] and normalised,
+// so no leg is more than twice as long as another.
+const WALK_LEG_SHARE_SPREAD = 1
 
 // Folded-path tunables. The boundary is no longer oversized to swallow the
 // longest linear feature, so a long line is laid as a path that bends to stay
@@ -78,39 +94,46 @@ const FOLD_REDIRECT_SPREAD = Math.PI / 2
 const FOLD_MAX_SEGMENTS = 256
 
 /**
- * Generate a linestring with vertices inside `boundaryRing` whose total length
- * is approximately `targetLengthM`. Tries a straight line first (fast path,
- * unchanged behaviour); if the line is too long to fit straight, falls back to
- * a folded path that bends to stay inside the boundary.
+ * Generate a linestring with vertices inside `boundaryRing` whose measured
+ * length is `targetLengthM`, to floating-point precision, so the service
+ * measures the length the metric row gives (BMD-1278). Tries a gently bending
+ * walk first; if the line is too long to fit that way, falls back to a folded
+ * path that turns back from the boundary. Both lay legs of known length, so
+ * both measure exactly. A length that is not positive gets no line: null,
+ * so no feature is written for its row.
  */
 function generateLinestringOfLength(
   boundaryRing,
   targetLengthM,
   maxAttempts = LINESTRING_DEFAULT_MAX_ATTEMPTS
 ) {
-  const straight = generateStraightLinestring(
+  if (!(targetLengthM > 0)) {
+    return null
+  }
+  const walk = generateWalkedLinestring(
     boundaryRing,
     targetLengthM,
-    Math.min(maxAttempts, STRAIGHT_ATTEMPTS_BEFORE_FOLD)
+    Math.min(maxAttempts, WALK_ATTEMPTS_BEFORE_FOLD)
   )
-  if (straight) {
-    return straight
+  if (walk) {
+    return walk
   }
   return generateFoldedLinestring(boundaryRing, targetLengthM, maxAttempts)
 }
 
 /**
- * Straight(ish) linestring: random interior start, random direction, end point
- * laid `targetLengthM` along it, plus 1–2 lightly-offset midpoints. Retries if
- * any vertex falls outside the boundary; returns null if it never fits.
+ * Gently bending linestring: from a random interior start, 2–4 legs whose
+ * lengths add up to `targetLengthM`, turning up to ±20° at each vertex.
+ * Retries if any vertex falls outside the boundary; returns null if it never
+ * fits.
  */
-function generateStraightLinestring(boundaryRing, targetLengthM, maxAttempts) {
+function generateWalkedLinestring(boundaryRing, targetLengthM, maxAttempts) {
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     const start = pickInteriorPoint(boundaryRing)
     if (!start) {
       return null
     }
-    const candidate = tryLinestringFromStart(start, targetLengthM, boundaryRing)
+    const candidate = tryWalkFromStart(start, targetLengthM, boundaryRing)
     if (candidate) {
       return candidate
     }
@@ -160,8 +183,8 @@ function tryFoldedFromStart(ring, start, targetLengthM, maxStep, centroid) {
   let heading = randomAngle()
   let remaining = targetLengthM
   let segments = 0
-  while (remaining > FOLD_MIN_STEP_M && segments < FOLD_MAX_SEGMENTS) {
-    const len = Math.min(remaining, maxStep)
+  while (remaining > 0 && segments < FOLD_MAX_SEGMENTS) {
+    const len = foldLegLength(remaining, maxStep)
     const next = advanceInside(ring, cur, heading, len, centroid)
     if (!next) {
       return null
@@ -169,10 +192,28 @@ function tryFoldedFromStart(ring, start, targetLengthM, maxStep, centroid) {
     points.push(next.point)
     cur = next.point
     heading = next.heading
-    remaining -= len
+    // The last leg takes all that remains, so the legs add up to the target
+    // exactly, without a rounding remainder left over.
+    remaining = len === remaining ? 0 : remaining - len
     segments += 1
   }
-  return remaining <= FOLD_MIN_STEP_M && points.length >= 2 ? points : null
+  return remaining === 0 && points.length >= 2 ? points : null
+}
+
+/**
+ * The next fold leg: a full step, or all that remains when that is no more
+ * than a step. Where a full step would leave a stub shorter than
+ * FOLD_MIN_STEP_M, the two legs share what remains instead, so the path
+ * neither stops short nor ends in a sliver.
+ */
+function foldLegLength(remaining, maxStep) {
+  if (remaining <= maxStep) {
+    return remaining
+  }
+  if (remaining - maxStep < FOLD_MIN_STEP_M) {
+    return remaining / 2
+  }
+  return maxStep
 }
 
 /**
@@ -201,35 +242,39 @@ function advanceInside(ring, from, heading, len, centroid) {
   return null
 }
 
-function tryLinestringFromStart(start, targetLengthM, boundaryRing) {
-  const angle = randomAngle()
-  const end = [
-    start[0] + targetLengthM * Math.cos(angle),
-    start[1] + targetLengthM * Math.sin(angle)
-  ]
-  if (!pointInRing(end, boundaryRing)) {
-    return null
-  }
-  const dx = end[0] - start[0]
-  const dy = end[1] - start[1]
-  const px = -dy / targetLengthM
-  const py = dx / targetLengthM
-  const numMid = 1 + randInt(0, LINESTRING_MIDPOINT_EXTRA)
-  const maxOffset = targetLengthM * LINESTRING_MIDPOINT_OFFSET_FRACTION
+/**
+ * Split `totalM` into `count` legs of random share. The last leg takes what
+ * the others leave, so the legs add up to `totalM` exactly.
+ */
+function splitLength(totalM, count) {
+  const shares = Array.from(
+    { length: count },
+    () => 1 + randBetween(0, WALK_LEG_SHARE_SPREAD)
+  )
+  const sum = shares.reduce((a, b) => a + b, 0)
+  const legs = shares.map((share) => (totalM * share) / sum)
+  legs[count - 1] = totalM - legs.slice(0, -1).reduce((a, b) => a + b, 0)
+  return legs
+}
+
+function tryWalkFromStart(start, targetLengthM, boundaryRing) {
+  const legs = splitLength(
+    targetLengthM,
+    WALK_MIN_LEGS + randInt(0, WALK_EXTRA_LEGS)
+  )
+  let heading = randomAngle()
+  let cur = start
   const points = [start]
-  for (let i = 1; i <= numMid; i += 1) {
-    const t = i / (numMid + 1)
-    const offset = randBetween(-maxOffset, maxOffset)
-    const mid = [
-      start[0] + dx * t + px * offset,
-      start[1] + dy * t + py * offset
-    ]
-    if (!pointInRing(mid, boundaryRing)) {
+  for (const leg of legs) {
+    heading += randBetween(-WALK_MAX_TURN, WALK_MAX_TURN)
+    cur = [cur[0] + leg * Math.cos(heading), cur[1] + leg * Math.sin(heading)]
+    // The boundary is convex, so a leg between two interior vertices is
+    // interior too.
+    if (!pointInRing(cur, boundaryRing)) {
       return null
     }
-    points.push(mid)
+    points.push(cur)
   }
-  points.push(end)
   return points
 }
 
@@ -265,7 +310,7 @@ function bucketLinearPostRowsForDerivation(postRows, boundaryRing, out) {
  * baseline is exhausted (length will read shorter but geometry won't overlap).
  */
 function distributeBaselineLinestring(baseCoords, group, out) {
-  const totalLen = linestringLength(baseCoords)
+  const totalLen = measuredLength(baseCoords)
   let cursor = 0
   for (const { row, postIndex } of group) {
     if (totalLen === 0 || cursor >= totalLen) {
@@ -317,10 +362,12 @@ function sliceLinestringSegment(coords, startM, endM) {
   if (!coords || coords.length < 2 || endM <= startM) {
     return null
   }
-  const totalLen = linestringLength(coords)
+  const totalLen = measuredLength(coords)
   const sStart = Math.max(0, Math.min(startM, totalLen))
   const sEnd = Math.max(sStart, Math.min(endM, totalLen))
-  if (sEnd - sStart < MIN_SEGMENT_LENGTH_M) {
+  // Any piece with length is drawn at that length, however short: a piece
+  // given null would be drawn as the whole baseline line instead.
+  if (sEnd <= sStart) {
     return null
   }
   return walkLinestringSlice(coords, sStart, sEnd)
@@ -448,7 +495,10 @@ function hedgerowBaselineBindings(r, coords) {
     null, // Proposed Hedge Type
     null, // Proposed Condition
     null, // Proposed Strategic Significance
-    r.lengthM,
+    // The legacy "Length" column is MEDIUMINT: whole metres, as the
+    // post-intervention bindings write it. The line itself is drawn to the
+    // row's unrounded length.
+    Math.round(r.lengthM),
     null, // advance/years
     null, // delay/years
     null, // Spatial risk category
@@ -570,7 +620,7 @@ function riverBaselineBindings(r, coords) {
     null,
     null,
     null,
-    r.lengthM,
+    Math.round(r.lengthM), // MEDIUMINT, as for hedgerows
     null,
     null,
     null,

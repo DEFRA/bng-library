@@ -141,7 +141,9 @@ function buildLinearEntry(
     ref: ref ?? String(outIndex + 1),
     type,
     lengthKm: lenKm,
-    lengthM: Math.round(lenKm * KM_TO_M),
+    // Unrounded: a line is drawn to this length, and must measure the
+    // length the metric row gives (BMD-1278).
+    lengthM: lenKm * KM_TO_M,
     distinctiveness: readString(row[cDist]),
     condition: readString(row[cCond]),
     strategicSignificance: optString(row, cStrat),
@@ -161,9 +163,9 @@ function buildLinearEntry(
     entry.lengthRetainedKm = lenRetainedKm
     entry.lengthEnhancedKm = lenEnhancedKm
     entry.lengthLostKm = lenLostKm
-    entry.lengthRetainedM = Math.round(lenRetainedKm * KM_TO_M)
-    entry.lengthEnhancedM = Math.round(lenEnhancedKm * KM_TO_M)
-    entry.lengthLostM = Math.round(lenLostKm * KM_TO_M)
+    entry.lengthRetainedM = lenRetainedKm * KM_TO_M
+    entry.lengthEnhancedM = lenEnhancedKm * KM_TO_M
+    entry.lengthLostM = lenLostKm * KM_TO_M
   }
   return entry
 }

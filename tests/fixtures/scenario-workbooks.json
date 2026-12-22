@@ -196,7 +196,7 @@
           "ref": "1",
           "type": "Ecologically valuable line of trees",
           "lengthKm": 0.567207678278145,
-          "lengthM": 567,
+          "lengthM": 567.207678278145,
           "distinctiveness": "Medium",
           "condition": "Good",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -209,13 +209,13 @@
           "lengthLostKm": 0.567207678278145,
           "lengthRetainedM": 0,
           "lengthEnhancedM": 0,
-          "lengthLostM": 567
+          "lengthLostM": 567.207678278145
         },
         {
           "ref": "2",
           "type": "Species-rich native hedgerow",
           "lengthKm": 0.2006478197819,
-          "lengthM": 201,
+          "lengthM": 200.64781978189998,
           "distinctiveness": "Medium",
           "condition": "Poor",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -227,14 +227,14 @@
           "lengthEnhancedKm": 0.2006478197819,
           "lengthLostKm": 0,
           "lengthRetainedM": 0,
-          "lengthEnhancedM": 201,
+          "lengthEnhancedM": 200.64781978189998,
           "lengthLostM": 0
         },
         {
           "ref": "3",
           "type": "Ecologically valuable line of trees - associated with bank or ditch",
           "lengthKm": 0.456776508763999,
-          "lengthM": 457,
+          "lengthM": 456.776508763999,
           "distinctiveness": "Medium",
           "condition": "Good",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -247,7 +247,7 @@
           "lengthLostKm": 0.456776508763999,
           "lengthRetainedM": 0,
           "lengthEnhancedM": 0,
-          "lengthLostM": 457
+          "lengthLostM": 456.776508763999
         }
       ],
       "created": [],
@@ -272,7 +272,7 @@
           "ref": "1",
           "type": "Culvert",
           "lengthKm": 0.375700472465412,
-          "lengthM": 376,
+          "lengthM": 375.700472465412,
           "distinctiveness": "Low",
           "condition": "Poor",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -285,13 +285,13 @@
           "lengthLostKm": 0.375700472465412,
           "lengthRetainedM": 0,
           "lengthEnhancedM": 0,
-          "lengthLostM": 376
+          "lengthLostM": 375.700472465412
         },
         {
           "ref": "2",
           "type": "Ditches",
           "lengthKm": 0.635298616022652,
-          "lengthM": 635,
+          "lengthM": 635.298616022652,
           "distinctiveness": "Medium",
           "condition": "Fairly Poor",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -304,7 +304,7 @@
           "lengthLostKm": 0.635298616022652,
           "lengthRetainedM": 0,
           "lengthEnhancedM": 0,
-          "lengthLostM": 635
+          "lengthLostM": 635.298616022652
         }
       ],
       "created": [],
@@ -493,7 +493,7 @@
           "ref": "1",
           "type": "Native hedgerow",
           "lengthKm": 0.393313729234017,
-          "lengthM": 393,
+          "lengthM": 393.313729234017,
           "distinctiveness": "Low",
           "condition": "Good",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -506,13 +506,13 @@
           "lengthLostKm": 0.393313729234017,
           "lengthRetainedM": 0,
           "lengthEnhancedM": 0,
-          "lengthLostM": 393
+          "lengthLostM": 393.313729234017
         },
         {
           "ref": "2",
           "type": "Native hedgerow",
           "lengthKm": 0.306955400325169,
-          "lengthM": 307,
+          "lengthM": 306.95540032516897,
           "distinctiveness": "Low",
           "condition": "Moderate",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -523,7 +523,7 @@
           "lengthRetainedKm": 0.306955400325169,
           "lengthEnhancedKm": 0,
           "lengthLostKm": 0,
-          "lengthRetainedM": 307,
+          "lengthRetainedM": 306.95540032516897,
           "lengthEnhancedM": 0,
           "lengthLostM": 0
         }
@@ -533,7 +533,7 @@
           "ref": "1",
           "type": "Native hedgerow",
           "lengthKm": 0.393313729234017,
-          "lengthM": 393,
+          "lengthM": 393.313729234017,
           "distinctiveness": "Low",
           "condition": "Moderate",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -731,7 +731,7 @@
           "ref": "1",
           "type": "Ecologically valuable line of trees - associated with bank or ditch",
           "lengthKm": 0.215715379335265,
-          "lengthM": 216,
+          "lengthM": 215.715379335265,
           "distinctiveness": "Medium",
           "condition": "Poor",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -743,7 +743,7 @@
           "lengthEnhancedKm": 0.215715379335265,
           "lengthLostKm": 0,
           "lengthRetainedM": 0,
-          "lengthEnhancedM": 216,
+          "lengthEnhancedM": 215.715379335265,
           "lengthLostM": 0
         }
       ],
@@ -752,7 +752,7 @@
           "ref": "1",
           "type": "Native hedgerow with trees",
           "lengthKm": 0.20223429822392,
-          "lengthM": 202,
+          "lengthM": 202.23429822392,
           "distinctiveness": "Medium",
           "condition": "Poor",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -765,7 +765,7 @@
           "ref": "2",
           "type": "Line of trees - associated with bank or ditch",
           "lengthKm": 0.526223434884286,
-          "lengthM": 526,
+          "lengthM": 526.223434884286,
           "distinctiveness": "Low",
           "condition": "Good",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -796,7 +796,7 @@
           "ref": "1",
           "type": "Canals",
           "lengthKm": 0.10005135237193,
-          "lengthM": 100,
+          "lengthM": 100.05135237193,
           "distinctiveness": "Medium",
           "condition": "Moderate",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -808,14 +808,14 @@
           "lengthEnhancedKm": 0.10005135237193,
           "lengthLostKm": 0,
           "lengthRetainedM": 0,
-          "lengthEnhancedM": 100,
+          "lengthEnhancedM": 100.05135237193,
           "lengthLostM": 0
         },
         {
           "ref": "2",
           "type": "Canals",
           "lengthKm": 0.164441023896742,
-          "lengthM": 164,
+          "lengthM": 164.441023896742,
           "distinctiveness": "Medium",
           "condition": "Poor",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -828,7 +828,7 @@
           "lengthLostKm": 0.164441023896742,
           "lengthRetainedM": 0,
           "lengthEnhancedM": 0,
-          "lengthLostM": 164
+          "lengthLostM": 164.441023896742
         }
       ],
       "created": [],
@@ -959,7 +959,7 @@
           "ref": "1",
           "type": "Culvert",
           "lengthKm": 0.144175641749101,
-          "lengthM": 144,
+          "lengthM": 144.175641749101,
           "distinctiveness": "Low",
           "condition": "Poor",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -971,14 +971,14 @@
           "lengthEnhancedKm": 0.144175641749101,
           "lengthLostKm": 0,
           "lengthRetainedM": 0,
-          "lengthEnhancedM": 144,
+          "lengthEnhancedM": 144.175641749101,
           "lengthLostM": 0
         },
         {
           "ref": "2",
           "type": "Ditches",
           "lengthKm": 0.809661414965045,
-          "lengthM": 810,
+          "lengthM": 809.661414965045,
           "distinctiveness": "Medium",
           "condition": "Moderate",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -990,7 +990,7 @@
           "lengthEnhancedKm": 0.809661414965045,
           "lengthLostKm": 0,
           "lengthRetainedM": 0,
-          "lengthEnhancedM": 810,
+          "lengthEnhancedM": 809.661414965045,
           "lengthLostM": 0
         }
       ],
@@ -1156,7 +1156,7 @@
           "ref": "1",
           "type": "Non-native and ornamental hedgerow",
           "lengthKm": 0.329947977865307,
-          "lengthM": 330,
+          "lengthM": 329.947977865307,
           "distinctiveness": "V.Low",
           "condition": "Poor",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -1169,13 +1169,13 @@
           "lengthLostKm": 0.329947977865307,
           "lengthRetainedM": 0,
           "lengthEnhancedM": 0,
-          "lengthLostM": 330
+          "lengthLostM": 329.947977865307
         },
         {
           "ref": "2",
           "type": "Species-rich native hedgerow",
           "lengthKm": 0.397368018204285,
-          "lengthM": 397,
+          "lengthM": 397.368018204285,
           "distinctiveness": "Medium",
           "condition": "Moderate",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -1186,7 +1186,7 @@
           "lengthRetainedKm": 0.397368018204285,
           "lengthEnhancedKm": 0,
           "lengthLostKm": 0,
-          "lengthRetainedM": 397,
+          "lengthRetainedM": 397.368018204285,
           "lengthEnhancedM": 0,
           "lengthLostM": 0
         },
@@ -1194,7 +1194,7 @@
           "ref": "3",
           "type": "Native hedgerow",
           "lengthKm": 0.381946342646575,
-          "lengthM": 382,
+          "lengthM": 381.94634264657503,
           "distinctiveness": "Low",
           "condition": "Moderate",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -1205,7 +1205,7 @@
           "lengthRetainedKm": 0.381946342646575,
           "lengthEnhancedKm": 0,
           "lengthLostKm": 0,
-          "lengthRetainedM": 382,
+          "lengthRetainedM": 381.94634264657503,
           "lengthEnhancedM": 0,
           "lengthLostM": 0
         }
@@ -1485,7 +1485,7 @@
           "ref": "1",
           "type": "Native hedgerow",
           "lengthKm": 0.382626997019413,
-          "lengthM": 383,
+          "lengthM": 382.626997019413,
           "distinctiveness": "Low",
           "condition": "Moderate",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -1496,7 +1496,7 @@
           "lengthRetainedKm": 0.382626997019413,
           "lengthEnhancedKm": 0,
           "lengthLostKm": 0,
-          "lengthRetainedM": 383,
+          "lengthRetainedM": 382.626997019413,
           "lengthEnhancedM": 0,
           "lengthLostM": 0
         },
@@ -1504,7 +1504,7 @@
           "ref": "2",
           "type": "Ecologically valuable line of trees - associated with bank or ditch",
           "lengthKm": 0.479178904358037,
-          "lengthM": 479,
+          "lengthM": 479.178904358037,
           "distinctiveness": "Medium",
           "condition": "Poor",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -1516,14 +1516,14 @@
           "lengthEnhancedKm": 0.479178904358037,
           "lengthLostKm": 0,
           "lengthRetainedM": 0,
-          "lengthEnhancedM": 479,
+          "lengthEnhancedM": 479.178904358037,
           "lengthLostM": 0
         },
         {
           "ref": "3",
           "type": "Species-rich native hedgerow",
           "lengthKm": 0.33727339340969,
-          "lengthM": 337,
+          "lengthM": 337.27339340968996,
           "distinctiveness": "Medium",
           "condition": "Good",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -1534,7 +1534,7 @@
           "lengthRetainedKm": 0.33727339340969,
           "lengthEnhancedKm": 0,
           "lengthLostKm": 0,
-          "lengthRetainedM": 337,
+          "lengthRetainedM": 337.27339340968996,
           "lengthEnhancedM": 0,
           "lengthLostM": 0
         }
@@ -1561,7 +1561,7 @@
           "ref": "1",
           "type": "Culvert",
           "lengthKm": 0.155371819106164,
-          "lengthM": 155,
+          "lengthM": 155.371819106164,
           "distinctiveness": "Low",
           "condition": "Poor",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -1572,7 +1572,7 @@
           "lengthRetainedKm": 0.155371819106164,
           "lengthEnhancedKm": 0,
           "lengthLostKm": 0,
-          "lengthRetainedM": 155,
+          "lengthRetainedM": 155.371819106164,
           "lengthEnhancedM": 0,
           "lengthLostM": 0
         },
@@ -1580,7 +1580,7 @@
           "ref": "2",
           "type": "Canals",
           "lengthKm": 0.626192932385378,
-          "lengthM": 626,
+          "lengthM": 626.192932385378,
           "distinctiveness": "Medium",
           "condition": "Poor",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -1592,7 +1592,7 @@
           "lengthEnhancedKm": 0.626192932385378,
           "lengthLostKm": 0,
           "lengthRetainedM": 0,
-          "lengthEnhancedM": 626,
+          "lengthEnhancedM": 626.192932385378,
           "lengthLostM": 0
         }
       ],
@@ -1820,7 +1820,7 @@
           "ref": "1",
           "type": "Native hedgerow - associated with bank or ditch",
           "lengthKm": 0.479701834115849,
-          "lengthM": 480,
+          "lengthM": 479.701834115849,
           "distinctiveness": "Medium",
           "condition": "Moderate",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -1833,13 +1833,13 @@
           "lengthLostKm": 0.479701834115849,
           "lengthRetainedM": 0,
           "lengthEnhancedM": 0,
-          "lengthLostM": 480
+          "lengthLostM": 479.701834115849
         },
         {
           "ref": "2",
           "type": "Ecologically valuable line of trees",
           "lengthKm": 0.459975379543117,
-          "lengthM": 460,
+          "lengthM": 459.975379543117,
           "distinctiveness": "Medium",
           "condition": "Good",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -1852,7 +1852,7 @@
           "lengthLostKm": 0.459975379543117,
           "lengthRetainedM": 0,
           "lengthEnhancedM": 0,
-          "lengthLostM": 460
+          "lengthLostM": 459.975379543117
         }
       ],
       "created": [
@@ -1860,7 +1860,7 @@
           "ref": "1",
           "type": "Ecologically valuable line of trees - associated with bank or ditch",
           "lengthKm": 0.680229324078851,
-          "lengthM": 680,
+          "lengthM": 680.2293240788509,
           "distinctiveness": "Medium",
           "condition": "Good",
           "strategicSignificance": "Formally identified in local strategy",
@@ -1878,7 +1878,7 @@
           "ref": "1",
           "type": "Culvert",
           "lengthKm": 0.17629138369788,
-          "lengthM": 176,
+          "lengthM": 176.29138369788,
           "distinctiveness": "Low",
           "condition": "Poor",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -1889,7 +1889,7 @@
           "lengthRetainedKm": 0.17629138369788,
           "lengthEnhancedKm": 0,
           "lengthLostKm": 0,
-          "lengthRetainedM": 176,
+          "lengthRetainedM": 176.29138369788,
           "lengthEnhancedM": 0,
           "lengthLostM": 0
         },
@@ -1897,7 +1897,7 @@
           "ref": "2",
           "type": "Ditches",
           "lengthKm": 0.518627085483988,
-          "lengthM": 519,
+          "lengthM": 518.6270854839879,
           "distinctiveness": "Medium",
           "condition": "Good",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -1910,7 +1910,7 @@
           "lengthLostKm": 0.518627085483988,
           "lengthRetainedM": 0,
           "lengthEnhancedM": 0,
-          "lengthLostM": 519
+          "lengthLostM": 518.6270854839879
         }
       ],
       "created": [],
@@ -2109,7 +2109,7 @@
           "ref": "1",
           "type": "Line of trees",
           "lengthKm": 0.386065740736926,
-          "lengthM": 386,
+          "lengthM": 386.065740736926,
           "distinctiveness": "Low",
           "condition": "Moderate",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -2120,7 +2120,7 @@
           "lengthRetainedKm": 0.386065740736926,
           "lengthEnhancedKm": 0,
           "lengthLostKm": 0,
-          "lengthRetainedM": 386,
+          "lengthRetainedM": 386.065740736926,
           "lengthEnhancedM": 0,
           "lengthLostM": 0
         },
@@ -2128,7 +2128,7 @@
           "ref": "2",
           "type": "Ecologically valuable line of trees",
           "lengthKm": 0.416771263688089,
-          "lengthM": 417,
+          "lengthM": 416.771263688089,
           "distinctiveness": "Medium",
           "condition": "Poor",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -2140,7 +2140,7 @@
           "lengthEnhancedKm": 0.416771263688089,
           "lengthLostKm": 0,
           "lengthRetainedM": 0,
-          "lengthEnhancedM": 417,
+          "lengthEnhancedM": 416.771263688089,
           "lengthLostM": 0
         }
       ],
@@ -2149,7 +2149,7 @@
           "ref": "1",
           "type": "Line of trees - associated with bank or ditch",
           "lengthKm": 0.679780570605109,
-          "lengthM": 680,
+          "lengthM": 679.780570605109,
           "distinctiveness": "Low",
           "condition": "Poor",
           "strategicSignificance": "Formally identified in local strategy",
@@ -2180,7 +2180,7 @@
           "ref": "1",
           "type": "Culvert",
           "lengthKm": 0.605977842856953,
-          "lengthM": 606,
+          "lengthM": 605.977842856953,
           "distinctiveness": "Low",
           "condition": "Poor",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -2193,13 +2193,13 @@
           "lengthLostKm": 0.605977842856953,
           "lengthRetainedM": 0,
           "lengthEnhancedM": 0,
-          "lengthLostM": 606
+          "lengthLostM": 605.977842856953
         },
         {
           "ref": "2",
           "type": "Ditches",
           "lengthKm": 0.201220252728923,
-          "lengthM": 201,
+          "lengthM": 201.220252728923,
           "distinctiveness": "Medium",
           "condition": "Fairly Good",
           "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -2210,7 +2210,7 @@
           "lengthRetainedKm": 0.201220252728923,
           "lengthEnhancedKm": 0,
           "lengthLostKm": 0,
-          "lengthRetainedM": 201,
+          "lengthRetainedM": 201.220252728923,
           "lengthEnhancedM": 0,
           "lengthLostM": 0
         }

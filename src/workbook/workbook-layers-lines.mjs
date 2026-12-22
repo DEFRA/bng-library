@@ -495,7 +495,10 @@ function hedgerowBaselineBindings(r, coords) {
     null, // Proposed Hedge Type
     null, // Proposed Condition
     null, // Proposed Strategic Significance
-    r.lengthM,
+    // The legacy "Length" column is MEDIUMINT: whole metres, as the
+    // post-intervention bindings write it. The line itself is drawn to the
+    // row's unrounded length.
+    Math.round(r.lengthM),
     null, // advance/years
     null, // delay/years
     null, // Spatial risk category
@@ -617,7 +620,7 @@ function riverBaselineBindings(r, coords) {
     null,
     null,
     null,
-    r.lengthM,
+    Math.round(r.lengthM), // MEDIUMINT, as for hedgerows
     null,
     null,
     null,

@@ -7,12 +7,18 @@
  * Tolerance: 1 mm in length and 0.01 m² in area. Floating-point noise is
  * far inside both.
  */
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import Database from 'better-sqlite3'
 import { describe, expect, it } from 'vitest'
 
 import { areaSquareMetres, lengthMetres } from '../src/measure/index.mjs'
 import { clearSeed, setSeed } from '../src/geometry.mjs'
-import { drawWorkbookSite } from '../src/orchestration.mjs'
+import {
+  drawWorkbookSite,
+  generateFromWorkbook
+} from '../src/orchestration.mjs'
 import {
   derivePostInterventionLinearCoords,
   generateBaselineRiverGeometry,
@@ -206,6 +212,44 @@ describe('a generated line measures the length it was given', () => {
       )
     } finally {
       clearSeed()
+    }
+  })
+})
+
+describe('a legacy file keeps whole metres in its Length column', () => {
+  // "Length" is MEDIUMINT in the legacy template: the line is drawn to the
+  // row's unrounded length, but the attribute holds whole metres, at
+  // baseline as at post-intervention.
+  it.each(Object.keys(WORKBOOKS))('%s', (id) => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'workbook-sizes-'))
+    try {
+      const outPaths = {
+        baseline: path.join(dir, 'b.gpkg'),
+        postIntervention: path.join(dir, 'pi.gpkg')
+      }
+      const result = generateFromWorkbook(
+        outPaths,
+        WORKBOOKS[id],
+        `${id}.xlsx`,
+        { centre: CENTRE, seed: SEEDS[0] }
+      )
+      expect(result.success).toBe(true)
+      for (const file of Object.values(outPaths)) {
+        const db = new Database(file, { readonly: true })
+        try {
+          for (const table of ['Hedgerows', 'Rivers']) {
+            const lengths = db
+              .prepare(`SELECT "Length" AS length FROM "${table}"`)
+              .all()
+              .map((row) => row.length)
+            expect(lengths.every(Number.isInteger), `${table}`).toBe(true)
+          }
+        } finally {
+          db.close()
+        }
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
     }
   })
 })

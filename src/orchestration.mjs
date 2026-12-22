@@ -318,7 +318,7 @@ export function generateFromWorkbook(
 ) {
   const seeded = Number.isInteger(seed)
   if (seeded) {
-    // Pin both randomness (tree positions and line midpoints) and the
+    // Pin both randomness (tree positions and line routes) and the
     // metadata clock, so the same workbook and seed give the same bytes.
     setSeed(seed)
     setFixedTimestamp(DETERMINISTIC_TIMESTAMP)

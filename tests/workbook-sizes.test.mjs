@@ -1,0 +1,166 @@
+/**
+ * Generated sizes match the metric (BMD-1278, business rule BR1): a hedgerow
+ * or watercourse drawn from a workbook row measures the row's length, and an
+ * area parcel the row's area, as the service measures them (bng-library's
+ * measure module), at baseline and post-intervention.
+ *
+ * Tolerance: 1 mm in length and 0.01 m² in area. Floating-point noise is
+ * far inside both.
+ */
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+
+import { areaSquareMetres, lengthMetres } from '../src/measure/index.mjs'
+import { clearSeed, setSeed } from '../src/geometry.mjs'
+import { drawWorkbookSite } from '../src/orchestration.mjs'
+import {
+  derivePostInterventionLinearCoords,
+  generateBaselineRiverGeometry,
+  redLineRingFromArea
+} from '../src/workbook/workbook-layers.mjs'
+
+const LENGTH_TOLERANCE_M = 0.001
+const AREA_TOLERANCE_M2 = 0.01
+const SQ_M_PER_HA = 10_000
+const CENTRE = [530000, 180000]
+const SEEDS = [1, 2, 3, 17, 42]
+
+const WORKBOOKS = {
+  'hedgerow-created': JSON.parse(
+    readFileSync(
+      new URL('./fixtures/workbook-hedgerow-created.json', import.meta.url),
+      'utf8'
+    )
+  ),
+  ...JSON.parse(
+    readFileSync(
+      new URL('./fixtures/scenario-workbooks.json', import.meta.url),
+      'utf8'
+    )
+  )
+}
+
+const line = (coordinates) => ({ type: 'LineString', coordinates })
+const polygon = (cell) =>
+  typeof cell[0][0] === 'number'
+    ? { type: 'Polygon', coordinates: [cell] }
+    : { type: 'Polygon', coordinates: cell }
+
+/** Every drawn feature's measured size beside the size its row gives. */
+function sizes(rows, drawn, measure, rowSize) {
+  return rows.flatMap((row, i) =>
+    drawn[i]
+      ? [
+          {
+            ref: row.baselineRef ?? row.ref,
+            want: rowSize(row),
+            got: measure(drawn[i])
+          }
+        ]
+      : []
+  )
+}
+
+const lengthOf = (coords) => lengthMetres(line(coords))
+const areaOf = (cell) => areaSquareMetres(polygon(cell))
+const rowLength = (row) => row.lengthM
+const rowArea = (row) => row.area * SQ_M_PER_HA
+
+function expectWithin(measured, tolerance) {
+  for (const { ref, want, got } of measured) {
+    expect(Math.abs(got - want), `${ref}: ${got} for ${want}`).toBeLessThan(
+      tolerance
+    )
+  }
+}
+
+describe('a workbook site measures the sizes in its workbook', () => {
+  for (const [id, workbook] of Object.entries(WORKBOOKS)) {
+    describe(id, () => {
+      for (const seed of SEEDS) {
+        const site = () => {
+          const drawn = drawWorkbookSite(workbook, `${id}.xlsx`, {
+            centre: CENTRE,
+            seed
+          })
+          expect(drawn.success).toBe(true)
+          return drawn
+        }
+
+        it(`hedgerows and watercourses, seed ${seed}`, () => {
+          const { baselineRows: b, postRows: p, baseline, post } = site()
+          expectWithin(
+            [
+              ...sizes(b.hedgerows, baseline.hedgeCoords, lengthOf, rowLength),
+              ...sizes(b.rivers, baseline.riverCoords, lengthOf, rowLength),
+              ...sizes(p.hedgerows, post.hedgeCoords, lengthOf, rowLength),
+              ...sizes(p.rivers, post.riverCoords, lengthOf, rowLength)
+            ],
+            LENGTH_TOLERANCE_M
+          )
+        })
+
+        it(`area habitats, seed ${seed}`, () => {
+          const { baselineRows: b, postRows: p, baseline, post } = site()
+          expectWithin(
+            [
+              ...sizes(b.habitats, baseline.habitatCells, areaOf, rowArea),
+              ...sizes(p.habitats, post.habitatCells, areaOf, rowArea)
+            ],
+            AREA_TOLERANCE_M2
+          )
+        })
+      }
+    })
+  }
+})
+
+describe('a generated line measures the length it was given', () => {
+  // A 1 ha site: short lines bend gently, lines too long to fit fold back
+  // from the red line, and the lengths are not whole metres, so neither path
+  // can end on a round leg by chance.
+  const ring = redLineRingFromArea(CENTRE[0], CENTRE[1], SQ_M_PER_HA)
+  const LENGTHS = [0.6, 1.25, 3, 12.345, 99.99, 100.4, 250.75, 1234.5]
+
+  it.each(SEEDS)('at baseline and as a created line, seed %i', (seed) => {
+    setSeed(seed)
+    try {
+      const rows = LENGTHS.map((lengthM, i) => ({
+        baselineRef: `R${i}`,
+        lengthM
+      }))
+      const { coordsList, byRef } = generateBaselineRiverGeometry(ring, rows)
+      const created = derivePostInterventionLinearCoords(
+        ring,
+        byRef,
+        LENGTHS.map((lengthM) => ({ retention: 'Created', lengthM }))
+      )
+      expectWithin(
+        [
+          ...sizes(rows, coordsList, lengthOf, rowLength),
+          ...sizes(rows, created, lengthOf, rowLength)
+        ],
+        LENGTH_TOLERANCE_M
+      )
+      expect(coordsList.every(Boolean)).toBe(true)
+    } finally {
+      clearSeed()
+    }
+  })
+
+  it('bends rather than running dead straight', () => {
+    setSeed(7)
+    try {
+      const { coordsList } = generateBaselineRiverGeometry(ring, [
+        { baselineRef: 'R1', lengthM: 50 }
+      ])
+      const [start, ...rest] = coordsList[0]
+      const end = rest.at(-1)
+      const chord = Math.hypot(end[0] - start[0], end[1] - start[1])
+      expect(coordsList[0].length).toBeGreaterThan(2)
+      expect(chord).toBeLessThan(50)
+    } finally {
+      clearSeed()
+    }
+  })
+})

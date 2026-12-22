@@ -13,6 +13,7 @@
  * on the fixture workbooks.
  */
 
+import { polygonArea } from '../../geometry.mjs'
 import { gpkgAreaRetention } from '../../retention.mjs'
 import {
   CULVERT_ENCROACHMENT,
@@ -27,6 +28,7 @@ import {
   WORKBOOK_SURVEY_DETAILS,
   treeTypeOf
 } from '../../workbook/workbook-layers-shared.mjs'
+import { linesNotDrawn } from '../../workbook/linear-not-drawn.mjs'
 import { pairedLayer } from '../pair.mjs'
 import { redlineFeature, text } from '../site-features.mjs'
 import { withoutListNumber } from '../vocabulary.mjs'
@@ -298,26 +300,31 @@ function enhancedAcrossLayers(post, vertical) {
  * out of it: a row on any layer that was given no shape (an area habitat no
  * ground was left for, say), and an enhancement that turns a habitat into one
  * its layer cannot hold. Each is named as `<layer> <stage> <ref>`, with why
- * when it has a shape.
+ * when it has a shape, or when it is a hedgerow or watercourse (too long to
+ * fit inside the site, with its length, the site's area and the most it
+ * holds: BMD-1281).
  */
 export function rowsNotPlaced(drawn) {
   const { baselineRows, postRows, baseline, post, vertical } = drawn
+  const siteAreaM2 = polygonArea(baseline.ring)
   const missing = [
     ...withoutShape(
       baselineRows.habitats,
       baseline.habitatCells,
       stageLabel(LAYER_LABELS.habitats, BASELINE)
     ),
-    ...withoutShape(
-      baselineRows.hedgerows,
-      baseline.hedgeCoords,
-      stageLabel(LAYER_LABELS.hedgerows, BASELINE)
-    ),
-    ...withoutShape(
-      baselineRows.rivers,
-      baseline.riverCoords,
-      stageLabel(LAYER_LABELS.rivers, BASELINE)
-    ),
+    ...linesNotDrawn({
+      rows: baselineRows.hedgerows,
+      coords: baseline.hedgeCoords,
+      label: stageLabel(LAYER_LABELS.hedgerows, BASELINE),
+      siteAreaM2
+    }),
+    ...linesNotDrawn({
+      rows: baselineRows.rivers,
+      coords: baseline.riverCoords,
+      label: stageLabel(LAYER_LABELS.rivers, BASELINE),
+      siteAreaM2
+    }),
     ...treesWithoutPoint(
       baseline.treeInstances,
       stageLabel(LAYER_LABELS.trees, BASELINE)
@@ -338,16 +345,20 @@ export function rowsNotPlaced(drawn) {
       post.habitatCells,
       stageLabel(LAYER_LABELS.habitats, POST)
     ),
-    ...withoutShape(
-      postRows.hedgerows,
-      post.hedgeCoords,
-      stageLabel(LAYER_LABELS.hedgerows, POST)
-    ),
-    ...withoutShape(
-      postRows.rivers,
-      post.riverCoords,
-      stageLabel(LAYER_LABELS.rivers, POST)
-    ),
+    ...linesNotDrawn({
+      rows: postRows.hedgerows,
+      coords: post.hedgeCoords,
+      label: stageLabel(LAYER_LABELS.hedgerows, POST),
+      siteAreaM2,
+      baselineCoordsByRef: baseline.hedgeCoordsByRef
+    }),
+    ...linesNotDrawn({
+      rows: postRows.rivers,
+      coords: post.riverCoords,
+      label: stageLabel(LAYER_LABELS.rivers, POST),
+      siteAreaM2,
+      baselineCoordsByRef: baseline.riverCoordsByRef
+    }),
     ...treesWithoutPoint(
       post.treeInstances,
       stageLabel(LAYER_LABELS.trees, POST)

@@ -11,7 +11,7 @@ import {
   openGeoPackage
 } from './bng-schema.mjs'
 import { clearFixedTimestamp, setFixedTimestamp } from './gpkg-io/index.mjs'
-import { clearSeed, setSeed } from './geometry.mjs'
+import { clearSeed, polygonArea, setSeed } from './geometry.mjs'
 import {
   buildVerticalRows,
   drawVerticalLines,
@@ -22,6 +22,7 @@ import {
   buildBaselineRows,
   buildPostInterventionRows
 } from './workbook/workbook-rows.mjs'
+import { linesNotDrawn } from './workbook/linear-not-drawn.mjs'
 import {
   MIN_GENERATED_AREA_SQ_M,
   computeWorkbookFixturePlan,
@@ -54,7 +55,6 @@ export const VALID_MODES = new Set([
   MODE_BOTH
 ])
 
-const IN_MEMORY_DB = ':memory:'
 // Fixed metadata timestamp for seeded generation, as the synthetic route uses.
 const DETERMINISTIC_TIMESTAMP = '2020-01-01T00:00:00.000Z'
 
@@ -302,10 +302,13 @@ function bannerOutPath(outPaths, mode) {
  * { success, plan } so the caller can decide what to do with the produced
  * files (e.g. read them back as buffers, attach to a zip, etc).
  *
- * When `mode === MODE_POST_INTERVENTION` the baseline pipeline still runs
- * — its geometry is the input to post-intervention derivation — but it
- * writes to an in-memory throwaway db, so only outPaths.postIntervention
- * is produced.
+ * When `mode === MODE_POST_INTERVENTION` the baseline geometry is still
+ * drawn — it is the input to post-intervention derivation — but only
+ * outPaths.postIntervention is written.
+ *
+ * When a hedgerow or watercourse in either stage could not be drawn (one too
+ * long to fit inside the site, say), no file is written: it fails with
+ * { success: false, plan, missing }, `missing` naming each such row and why.
  *
  * `seed` (a 32-bit integer) makes the output reproducible: the same workbook
  * and seed give the same files to the byte. Omit it for fresh draws.
@@ -389,30 +392,47 @@ function generateFromWorkbookInner(
     return { success: false, plan }
   }
 
-  const baselineDest =
-    mode === MODE_POST_INTERVENTION ? IN_MEMORY_DB : outPaths.baseline
-  const baselineGeom = generateBaselineFile(
-    baselineDest,
-    workbook,
+  // Both stages are drawn before either is written, so a row that could not
+  // be drawn fails the whole run with no file written (BMD-1281). The
+  // baseline is drawn in every mode: its geometry is the input to the
+  // post-intervention derivation.
+  const baselineGeom = drawBaselineGeometry(baselineRows, plan, centre)
+  const postGeom =
+    mode === MODE_BASELINE
+      ? null
+      : drawPostInterventionGeometry(workbook, postRows, baselineGeom)
+  const missing = legacyLinesNotDrawn({
     baselineRows,
-    plan,
-    centre
-  )
+    baselineGeom,
+    postRows,
+    postGeom,
+    siteAreaM2: polygonArea(baselineGeom.ring)
+  })
+  if (missing.length > 0) {
+    warnRowsNotDrawn(missing)
+    return { success: false, plan, missing }
+  }
+
   if (mode !== MODE_POST_INTERVENTION) {
-    logWorkbookFileSummary('baseline', baselineGeom.written, outPaths.baseline)
+    const written = writeBaselineGeometry(
+      outPaths.baseline,
+      baselineRows,
+      baselineGeom
+    )
+    logWorkbookFileSummary('baseline', written, outPaths.baseline)
   }
 
   if (mode !== MODE_BASELINE) {
-    const postWritten = generatePostInterventionFile(
+    const written = writePostInterventionGeometry(
       outPaths.postIntervention,
-      workbook,
       postRows,
-      baselineGeom,
+      postGeom,
+      baselineGeom.ring,
       plan
     )
     logWorkbookFileSummary(
       'post-intervention',
-      postWritten.written,
+      written,
       outPaths.postIntervention
     )
   }
@@ -420,6 +440,59 @@ function generateFromWorkbookInner(
   surfaceWorkbookWarnings(workbook, baselineRows, postRows)
   info(color('green', `✔ Done.`))
   return { success: true, plan }
+}
+
+/**
+ * The hedgerows and watercourses, in either stage drawn, that got no line,
+ * so would be left out of the legacy files: each named, with its length and
+ * the site's area when it is too long to fit inside the site. A row of no
+ * length is left out: the legacy files have always written it with no
+ * feature, and still do.
+ */
+function legacyLinesNotDrawn({
+  baselineRows,
+  baselineGeom,
+  postRows,
+  postGeom,
+  siteAreaM2
+}) {
+  const layers = [
+    ['Hedgerows', 'hedgerows', 'hedgeCoords', 'hedgeCoordsByRef'],
+    ['Watercourses', 'rivers', 'riverCoords', 'riverCoordsByRef']
+  ]
+  const baseline = layers.flatMap(([name, rowsKey, coordsKey]) =>
+    linesNotDrawn({
+      rows: baselineRows[rowsKey],
+      coords: baselineGeom[coordsKey],
+      label: `${name} Baseline`,
+      siteAreaM2,
+      includeLengthless: false
+    })
+  )
+  if (!postGeom) {
+    return baseline
+  }
+  const post = layers.flatMap(([name, rowsKey, coordsKey, byRefKey]) =>
+    linesNotDrawn({
+      rows: postRows[rowsKey],
+      coords: postGeom[coordsKey],
+      label: `${name} Post-Intervention`,
+      siteAreaM2,
+      baselineCoordsByRef: baselineGeom[byRefKey],
+      includeLengthless: false
+    })
+  )
+  return [...baseline, ...post]
+}
+
+/** Warn of each row that could not be drawn, and that no file is written. */
+export function warnRowsNotDrawn(missing) {
+  for (const row of missing) {
+    warn(`  ${row}: could not be placed, so would be left out of the file`)
+  }
+  warn(
+    `  ${missing.length} of the workbook's rows could not be placed; no file is written`
+  )
 }
 
 /**

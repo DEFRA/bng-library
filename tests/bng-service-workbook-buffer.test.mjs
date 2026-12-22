@@ -211,3 +211,166 @@ describe('generateFromWorkbookBuffer when a row cannot be drawn', () => {
     expect(result.buffer).toBeUndefined()
   })
 })
+
+// A 1 ha site whose hedgerow and watercourse are kilometres long: the red
+// line is sized to the area habitats, so neither line fits inside it. Each
+// format fails, naming the rows, their lengths and the site's area, rather
+// than leaving them out of the file (BMD-1281).
+describe('generateFromWorkbookBuffer when a line is too long for the site', () => {
+  const LOW = 'Area/compensation not in local strategy/ no local strategy'
+  const KM = 1000
+  const linear = (fields) => ({
+    ref: '1',
+    distinctiveness: 'Medium',
+    condition: 'Moderate',
+    strategicSignificance: LOW,
+    waterEncroachment: null,
+    riparianEncroachment: null,
+    advanceYears: 0,
+    delayYears: 0,
+    ...fields,
+    lengthKm: fields.lengthM / KM
+  })
+  const retained = (lengthM) => ({
+    lengthRetainedM: lengthM,
+    lengthEnhancedM: 0,
+    lengthLostM: 0,
+    lengthRetainedKm: lengthM / KM,
+    lengthEnhancedKm: 0,
+    lengthLostKm: 0
+  })
+  const site = ({ hedgeM, ditchM }) => ({
+    siteInfo: { totalSiteAreaHa: null },
+    version: '4.0',
+    habitats: {
+      baseline: [
+        {
+          ref: '1',
+          broad: 'Grassland',
+          type: 'Modified grassland',
+          fullName: 'Grassland - Modified grassland',
+          area: 1,
+          distinctiveness: 'Low',
+          condition: 'Poor',
+          strategicSignificance: LOW,
+          isIndividualTree: false,
+          irreplaceable: false,
+          areaRetained: 1,
+          areaEnhanced: 0,
+          areaLost: 0
+        }
+      ],
+      created: [],
+      enhancements: []
+    },
+    hedgerows: {
+      baseline: [
+        linear({
+          type: 'Native hedgerow',
+          lengthM: hedgeM,
+          ...retained(hedgeM)
+        })
+      ],
+      created: [],
+      enhancements: []
+    },
+    watercourses: {
+      baseline: [],
+      created: [
+        linear({
+          type: 'Ditches',
+          lengthM: ditchM,
+          waterEncroachment: 'No Encroachment',
+          riparianEncroachment: 'No Encroachment/No Encroachment'
+        })
+      ],
+      enhancements: []
+    },
+    trees: { baseline: [], created: [] },
+    summary: { warnings: [], skipped: [] }
+  })
+  const generate = (format, lengths) => {
+    parsed.workbook = site(lengths)
+    return generateFromWorkbookBuffer({
+      workbookBuffer: Buffer.alloc(0),
+      workbookFilename: 'long-lines.xlsx',
+      format,
+      seed: 5
+    })
+  }
+  const warnings = (result) =>
+    result.messages.filter((m) => m.level === 'warn').map((m) => m.message)
+
+  afterAll(() => {
+    parsed.workbook = null
+  })
+
+  it('fails in the BNG Service format, naming each line, its length and the site area', () => {
+    const result = generate('bng-service', { hedgeM: 23000, ditchM: 3000000 })
+    expect(result.success).toBe(false)
+    expect(result.buffer).toBeUndefined()
+    expect(result.missing).toEqual([
+      'Hedgerows Baseline HG001, 23 km long, too long to fit inside the 1 ha site, which holds a line of at most 10 km',
+      'Hedgerows Post-Intervention HG001, drawn from a baseline line that could not be placed',
+      'Watercourses Post-Intervention R001, 3,000 km long, too long to fit inside the 1 ha site, which holds a line of at most 10 km'
+    ])
+    expect(warnings(result)).toContain(
+      "  3 of the workbook's rows could not be placed; no file is written"
+    )
+  })
+
+  it('fails in the legacy format too, writing neither file', () => {
+    const result = generate('legacy', { hedgeM: 23000, ditchM: 3000000 })
+    expect(result.success).toBe(false)
+    expect(result.baseline).toBeUndefined()
+    expect(result.postIntervention).toBeUndefined()
+    expect(result.missing).toEqual([
+      'Hedgerows Baseline HG001, 23 km long, too long to fit inside the 1 ha site, which holds a line of at most 10 km',
+      'Hedgerows Post-Intervention HG001, drawn from a baseline line that could not be placed',
+      'Watercourses Post-Intervention R001, 3,000 km long, too long to fit inside the 1 ha site, which holds a line of at most 10 km'
+    ])
+  })
+
+  it('fails for a watercourse alone', () => {
+    const result = generate('bng-service', { hedgeM: 100, ditchM: 40000 })
+    expect(result.success).toBe(false)
+    expect(result.missing).toEqual([
+      'Watercourses Post-Intervention R001, 40 km long, too long to fit inside the 1 ha site, which holds a line of at most 10 km'
+    ])
+  })
+
+  // A row of no length never gets a line. The legacy files have always
+  // written it with no feature, and still do; the BNG Service format refused
+  // it before this check, and still does.
+  it('writes the legacy pair for a hedgerow of no length, as before', () => {
+    const legacy = generate('legacy', { hedgeM: 0, ditchM: 150 })
+    expect(legacy.success).toBe(true)
+    expect(legacy.baseline.buffer.length).toBeGreaterThan(0)
+    expect(legacy.postIntervention.buffer.length).toBeGreaterThan(0)
+
+    const service = generate('bng-service', { hedgeM: 0, ditchM: 150 })
+    expect(service.success).toBe(false)
+    expect(service.missing).toEqual([
+      'Hedgerows Baseline HG001, with no length'
+    ])
+  })
+
+  it('writes every line of a site whose lines fit, in either format', () => {
+    const service = generate('bng-service', { hedgeM: 100, ditchM: 150 })
+    expect(service.success).toBe(true)
+    const out = path.join(dir, 'lines-fit.gpkg')
+    writeFileSync(out, service.buffer)
+    const db = new Database(out, { readonly: true })
+    const count = (table) =>
+      db.prepare(`SELECT COUNT(*) AS n FROM "${table}"`).get().n
+    expect(count('Hedgerows Baseline')).toBe(1)
+    expect(count('Hedgerows Post-Intervention')).toBe(1)
+    expect(count('Watercourses Post-Intervention')).toBe(1)
+    db.close()
+
+    const legacy = generate('legacy', { hedgeM: 100, ditchM: 150 })
+    expect(legacy.success).toBe(true)
+    expect(legacy.baseline.buffer.length).toBeGreaterThan(0)
+    expect(legacy.postIntervention.buffer.length).toBeGreaterThan(0)
+  })
+})

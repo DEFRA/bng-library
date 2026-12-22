@@ -522,31 +522,31 @@ exports[`legacy output is pinned > the scenario catalogue 1`] = `
 
 exports[`workbook output is pinned > BNG Service file from advance-delay/created-trees 1`] = `"af4d27a3735e653991d4350b4631646d712ae1e09307c64ef7c13b8492e75c2f"`;
 
-exports[`workbook output is pinned > BNG Service file from conditions/area-spread 1`] = `"dd657f32669b673e67100c779618eeee3ffc972c73413cb0063c5f90e7201b1a"`;
+exports[`workbook output is pinned > BNG Service file from conditions/area-spread 1`] = `"e3f917c5dccceeb50eb82925d77a1bddb2d96a7126843ba6a308ae33672edab6"`;
 
-exports[`workbook output is pinned > BNG Service file from hedgerow-created 1`] = `"54a50cbd70bbfc350f4dd7b53a8cb9723845a56443277382478fa6b22d745123"`;
+exports[`workbook output is pinned > BNG Service file from hedgerow-created 1`] = `"506724885c7dfc8e55f19dae0d77cfab7b08723b0286e7481df693aecf32ea0c"`;
 
-exports[`workbook output is pinned > BNG Service file from intervention/area-created 1`] = `"27428c941afe5f05b578cf43e72ca4755e2bea66f0528c04ea859b24aff29ff0"`;
+exports[`workbook output is pinned > BNG Service file from intervention/area-created 1`] = `"d6bff649a991af4f96916118dc3a978b793c92ebe6449d06f26e1b8984783ade"`;
 
 exports[`workbook output is pinned > BNG Service file from intervention/area-enhanced-intertidal 1`] = `"7054fa8709b3763aeed8d545976a69992457946add98501934a183ad6ae4b635"`;
 
-exports[`workbook output is pinned > BNG Service file from intervention/hedgerow-condition-lowered 1`] = `"0e0793be00d98eba0b51be0a6a4cf3622d36855ecb55a5dace36d589b2afa103"`;
+exports[`workbook output is pinned > BNG Service file from intervention/hedgerow-condition-lowered 1`] = `"153b60de65ed8beee42f1e44a10f3d3859d6149f491e937ebab687867b3721a0"`;
 
-exports[`workbook output is pinned > BNG Service file from intervention/watercourse-enhanced 1`] = `"dbbb4997709c2ccd10b2b2a0c427b3c88bf3942c8e606a7b0f115b2c21652be9"`;
+exports[`workbook output is pinned > BNG Service file from intervention/watercourse-enhanced 1`] = `"4d25a01feb2379924c1f68b8dbf9ce1119747c222dae51bec764a81f707fa3c8"`;
 
-exports[`workbook output is pinned > BNG Service file from intervention/watercourse-enhanced-culvert 1`] = `"9ca4894e006adc64303d95ad6a9c545295105173c09d16dff021b8d92978ab31"`;
+exports[`workbook output is pinned > BNG Service file from intervention/watercourse-enhanced-culvert 1`] = `"6d31298ea898d6effd5f202af0bdf2bf0cae450dfb86e42b3f1cd7a4a06d7566"`;
 
-exports[`workbook output is pinned > BNG Service file from net-gain/met 1`] = `"8466ceba0b32264c4ef2a40ee64dbd2588c9c04855fb5560327ee691e2682041"`;
+exports[`workbook output is pinned > BNG Service file from net-gain/met 1`] = `"2ac7d68c3b82dec8d4d51931a0289d61d238caf4ef16cebcd1906b17259d6b11"`;
 
-exports[`workbook output is pinned > BNG Service file from strategic-significance/spread 1`] = `"e6e1c1984df16716f66cf115194e6dd73e6bfef1b12d42fdfb2e0cabf90184d4"`;
+exports[`workbook output is pinned > BNG Service file from strategic-significance/spread 1`] = `"711ad411498760c3c76fcca0d7203ba1afd9a93a6a4ceec6994136aeff6acc17"`;
 
-exports[`workbook output is pinned > BNG Service file from trading-rules/trading-lost-to-development 1`] = `"77273e8c16296fee58db8bd1bfdad37cdfd4832293e1e15ec34eed502531ed93"`;
+exports[`workbook output is pinned > BNG Service file from trading-rules/trading-lost-to-development 1`] = `"843bfcf008382b9dcd7a16a08db1f7a6abd40fe58ded5ce178c7bc56f95244ad"`;
 
 exports[`workbook output is pinned > BNG Service file from trading-rules/trading-lost-trees 1`] = `"e374c0920d2983b757c67cf415252c0ec1e6a392ef7d7b2607b8be4215d31454"`;
 
 exports[`workbook output is pinned > BNG Service file from trees/count-above-one 1`] = `"b3edf43856932ee8c29dbffec16e917c4cb43da1f26b682b64196897df70aa65"`;
 
-exports[`workbook output is pinned > a BNG Service baseline-stage file from a workbook 1`] = `"01eb3dd3916d0e1712dd28ef65cf62379a0215e7a811fd499f833e81074749c6"`;
+exports[`workbook output is pinned > a BNG Service baseline-stage file from a workbook 1`] = `"5e4211ca764ddce975e7f7f3a75b478dbb03b33b914670d8dec30c6fd6a1e4e1"`;
 
 exports[`workbook output is pinned > a legacy baseline file alone 1`] = `"aaad9bfddaaa6c1ea75aa5eeb430d34bb7c76549f5b322d4440c7ef9a036635f"`;
 
@@ -559,22 +559,22 @@ exports[`workbook output is pinned > legacy pair from advance-delay/created-tree
 
 exports[`workbook output is pinned > legacy pair from conditions/area-spread 1`] = `
 [
-  "12bfce6b5614693e0b83826cb5b3359199b9dd85b067f055811dbecdb28583be",
-  "2dfcb6ba8777fb4f2f0195452cc9bb5d96f83c225328f2985b6297c95a330522",
+  "364e02d594e99e7dce1a01b55da85b03aab19548638506e926132f58c8d7be05",
+  "b95bf62360c76b5ba3d693125e8a3c2dc150c382f28e4bd425821ee05aac1fd7",
 ]
 `;
 
 exports[`workbook output is pinned > legacy pair from hedgerow-created 1`] = `
 [
-  "8bbcc4248c47550eee211370e36c1f129b4eb3b31cfe8ff5510c67ff72cb0090",
-  "561762d0760252c6f2fdf67dcd8c62ef64b5faaac712365efc30ba80eb11e4d7",
+  "a0684cc9af938aa89ebea58ff1b24b0b4d4307a4a2062a5eebb6540668f33b22",
+  "f38f54bd8007af1d7be5b3de6db8b57e2a4988627f1972c6442e0d29cc7b6095",
 ]
 `;
 
 exports[`workbook output is pinned > legacy pair from intervention/area-created 1`] = `
 [
-  "60168b2c95af4b350721ff25b12174c2768c7fc3d5637d8cc2c0e3a0353a31f6",
-  "990d627cca6fbaf417c6052629ae2a3aec6dc8a0df5d7ca18e182eb022903276",
+  "7cba98e296facf36cc02ead19b4423ec16da3ad78aff46cfe24049af74d8df99",
+  "467c26e2961d2ec8afebb8c5157ccb671af6b84a1cb69e91725f20ca37c9e656",
 ]
 `;
 
@@ -587,43 +587,43 @@ exports[`workbook output is pinned > legacy pair from intervention/area-enhanced
 
 exports[`workbook output is pinned > legacy pair from intervention/hedgerow-condition-lowered 1`] = `
 [
-  "86a26d418b97562e269164a90c5f0ff91b957359a3f53d024e9cb352f91e76bd",
-  "fdd82fc205e6ba233c4de48abd037596d86b1492cecdc09b52bcf3f58c5bf8df",
+  "4cc468d06ef96f569808113cf717b23800a68e024f495660004c4eaa914c8747",
+  "1343b616720aa1cede50909c183d828be1de6a221ba266f4e24b9f610d2ef652",
 ]
 `;
 
 exports[`workbook output is pinned > legacy pair from intervention/watercourse-enhanced 1`] = `
 [
-  "ef9d16e320f44ef661d1255a018017a6c08cd884bedc20f9de10da7a82548abd",
-  "9f73f0747178bc0fedf08fdf97704c4a505920b7764b5f759379a21f88241875",
+  "eb502f356f6ec9ee930680931de66fba66cc99e22dfa2455cf64384cfd1a23be",
+  "6a190072580ad2d5559ab82515c4274b081c4142f37f1fe47cc6855b33365477",
 ]
 `;
 
 exports[`workbook output is pinned > legacy pair from intervention/watercourse-enhanced-culvert 1`] = `
 [
-  "ffda457bc954457de31dd9d781cdc0fb94d61db68dbf5eb74325a81ac67a066b",
-  "72c40432930e863a72872d074be55d2e0c9e8318239330159fcd413d1f9d0083",
+  "eee934049bfb5803f90e4c969a2a2e98431c9e3a9f088764c4ac40d2d5482db0",
+  "f95ab7671508d90db75973492cb50a0eff179195efbd9dd1e1440bd26a1aaaa1",
 ]
 `;
 
 exports[`workbook output is pinned > legacy pair from net-gain/met 1`] = `
 [
-  "049e1e6e856b521a9b8755df5b6ab45734742c7fab958b94e3046475032e4486",
-  "afdfa98811f6414250e98c57bfc8c9493250e68b453b19b4c472f3b7d94a4530",
+  "222590cf009598aee72d929917b158c353ca148ae2c6278ac3951fbb4cfc1ba2",
+  "722b836e6f0e75aec45965beb5d722073d0d6a2b804ce71fcf4bbc5019d321ed",
 ]
 `;
 
 exports[`workbook output is pinned > legacy pair from strategic-significance/spread 1`] = `
 [
-  "e01c3e42e35e45865d919a8fe26adbb66681c1227a77a13b2cf8eb9e8abf2a09",
-  "a029427426e016f623e87d1850b4b70a9dc2787fae8e04698ae266c79740105d",
+  "b992c35bbeb81b06159dd3cbaaf3d6ccb3fe30f751bfe1e60598bfd7b789382a",
+  "f541053421fac22ff3aaa250dbe0f7b638a3aa46c031acec9d9762144a14557d",
 ]
 `;
 
 exports[`workbook output is pinned > legacy pair from trading-rules/trading-lost-to-development 1`] = `
 [
-  "0b646eb4ee2a4637b89e28fa278cd75fc8c0a7489cc787263935aa62c0448c59",
-  "7def9df648762d21dc9d83e3ea37c7c932890dbfa250eefbae5e197e14b1f7b1",
+  "1989df6a836ab8163203772965eccad031bfe922368852fa249051844ed4899a",
+  "4c80cba71888b96555dfe7a278c1b334971d4730b4f0c2dccc01c47b6e5e32ce",
 ]
 `;
 

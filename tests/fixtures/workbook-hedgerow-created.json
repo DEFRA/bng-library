@@ -207,7 +207,7 @@
         "ref": "1",
         "type": "Native hedgerow with trees",
         "lengthKm": 0.309884486046579,
-        "lengthM": 310,
+        "lengthM": 309.88448604657896,
         "distinctiveness": "Medium",
         "condition": "Poor",
         "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -220,7 +220,7 @@
         "lengthLostKm": 0.309884486046579,
         "lengthRetainedM": 0,
         "lengthEnhancedM": 0,
-        "lengthLostM": 310
+        "lengthLostM": 309.88448604657896
       }
     ],
     "created": [
@@ -228,7 +228,7 @@
         "ref": "1",
         "type": "Species-rich native hedgerow",
         "lengthKm": 0.252544159166867,
-        "lengthM": 253,
+        "lengthM": 252.54415916686702,
         "distinctiveness": "Medium",
         "condition": "Good",
         "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -241,7 +241,7 @@
         "ref": "2",
         "type": "Non-native and ornamental hedgerow",
         "lengthKm": 0.674437040900916,
-        "lengthM": 674,
+        "lengthM": 674.437040900916,
         "distinctiveness": "V.Low",
         "condition": "Poor",
         "strategicSignificance": "Formally identified in local strategy",
@@ -259,7 +259,7 @@
         "ref": "1",
         "type": "Culvert",
         "lengthKm": 0.543032025992071,
-        "lengthM": 543,
+        "lengthM": 543.032025992071,
         "distinctiveness": "Low",
         "condition": "Poor",
         "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -270,7 +270,7 @@
         "lengthRetainedKm": 0.543032025992071,
         "lengthEnhancedKm": 0,
         "lengthLostKm": 0,
-        "lengthRetainedM": 543,
+        "lengthRetainedM": 543.032025992071,
         "lengthEnhancedM": 0,
         "lengthLostM": 0
       },
@@ -278,7 +278,7 @@
         "ref": "2",
         "type": "Ditches",
         "lengthKm": 0.56465722092407,
-        "lengthM": 565,
+        "lengthM": 564.65722092407,
         "distinctiveness": "Medium",
         "condition": "Fairly Good",
         "strategicSignificance": "Area/compensation not in local strategy/ no local strategy",
@@ -291,7 +291,7 @@
         "lengthLostKm": 0.56465722092407,
         "lengthRetainedM": 0,
         "lengthEnhancedM": 0,
-        "lengthLostM": 565
+        "lengthLostM": 564.65722092407
       }
     ],
     "created": [],

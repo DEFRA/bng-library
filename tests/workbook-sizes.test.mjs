@@ -163,4 +163,49 @@ describe('a generated line measures the length it was given', () => {
       clearSeed()
     }
   })
+
+  it('draws no line for a row with no length', () => {
+    setSeed(3)
+    try {
+      const rows = [0, -5, Number.NaN].map((lengthM, i) => ({
+        baselineRef: `R${i}`,
+        lengthM
+      }))
+      const { coordsList, byRef } = generateBaselineRiverGeometry(ring, rows)
+      expect(coordsList).toEqual([null, null, null])
+      expect(byRef.size).toBe(0)
+    } finally {
+      clearSeed()
+    }
+  })
+
+  it('cuts a short piece of a baseline line at its own length', () => {
+    setSeed(5)
+    try {
+      const pieces = [99.7, 0.3]
+      const { byRef } = generateBaselineRiverGeometry(ring, [
+        { baselineRef: 'R1', lengthM: 100 }
+      ])
+      const post = derivePostInterventionLinearCoords(
+        ring,
+        byRef,
+        pieces.map((lengthM) => ({
+          baselineRef: 'R1',
+          retention: 'Retained',
+          lengthM
+        }))
+      )
+      expectWithin(
+        sizes(
+          pieces.map((lengthM) => ({ ref: 'R1', lengthM })),
+          post,
+          lengthOf,
+          rowLength
+        ),
+        LENGTH_TOLERANCE_M
+      )
+    } finally {
+      clearSeed()
+    }
+  })
 })

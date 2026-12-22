@@ -47,13 +47,19 @@ import {
   CULVERT_TYPE
 } from '../data/watercourse-encroachment.mjs'
 import { baselineLinearAttribute, baselineLinearType } from '../retention.mjs'
+import { lengthMetres } from '../measure/index.mjs'
+
+// A baseline line's length as the service measures it, unrounded:
+// linestringLength rounds to whole metres, which would cut the last piece of
+// a line short of its row's length.
+const measuredLength = (coords) =>
+  lengthMetres({ type: 'LineString', coordinates: coords })
 
 // ---------------------------------------------------------------------------
 // Tunables for the random linestring sampler.
 // ---------------------------------------------------------------------------
 
 const LINESTRING_DEFAULT_MAX_ATTEMPTS = 20
-const MIN_SEGMENT_LENGTH_M = 0.5
 
 // How many attempts at a gently bending walk before falling back to a folded
 // path. A line that fits that way (the common case) is placed so; only lines
@@ -93,13 +99,17 @@ const FOLD_MAX_SEGMENTS = 256
  * measures the length the metric row gives (BMD-1278). Tries a gently bending
  * walk first; if the line is too long to fit that way, falls back to a folded
  * path that turns back from the boundary. Both lay legs of known length, so
- * both measure exactly.
+ * both measure exactly. A length that is not positive gets no line: null,
+ * so no feature is written for its row.
  */
 function generateLinestringOfLength(
   boundaryRing,
   targetLengthM,
   maxAttempts = LINESTRING_DEFAULT_MAX_ATTEMPTS
 ) {
+  if (!(targetLengthM > 0)) {
+    return null
+  }
   const walk = generateWalkedLinestring(
     boundaryRing,
     targetLengthM,
@@ -300,7 +310,7 @@ function bucketLinearPostRowsForDerivation(postRows, boundaryRing, out) {
  * baseline is exhausted (length will read shorter but geometry won't overlap).
  */
 function distributeBaselineLinestring(baseCoords, group, out) {
-  const totalLen = linestringLength(baseCoords)
+  const totalLen = measuredLength(baseCoords)
   let cursor = 0
   for (const { row, postIndex } of group) {
     if (totalLen === 0 || cursor >= totalLen) {
@@ -352,10 +362,12 @@ function sliceLinestringSegment(coords, startM, endM) {
   if (!coords || coords.length < 2 || endM <= startM) {
     return null
   }
-  const totalLen = linestringLength(coords)
+  const totalLen = measuredLength(coords)
   const sStart = Math.max(0, Math.min(startM, totalLen))
   const sEnd = Math.max(sStart, Math.min(endM, totalLen))
-  if (sEnd - sStart < MIN_SEGMENT_LENGTH_M) {
+  // Any piece with length is drawn at that length, however short: a piece
+  // given null would be drawn as the whole baseline line instead.
+  if (sEnd <= sStart) {
     return null
   }
   return walkLinestringSlice(coords, sStart, sEnd)

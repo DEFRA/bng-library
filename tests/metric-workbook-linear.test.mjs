@@ -26,6 +26,20 @@ function workbookFromAoa(sheetName, aoa) {
   return { Sheets: { [sheetName]: ws }, SheetNames: [sheetName] }
 }
 
+describe('readLinearFeatures — lengths', () => {
+  it('keeps a length to the fraction of a metre the metric gives', () => {
+    const sheet = SHEETS.watercoursesCreation
+    const wb = workbookFromAoa(sheet, [
+      ['C-2 On-Site Watercourse Creation'],
+      [HDR_REF, 'Watercourse type', HDR_LENGTH_KM, HDR_DISTINCTIVENESS],
+      [1, 'Culvert', 0.1234567, 'Low']
+    ])
+    const [created] = readLinearFeatures(wb, sheet, 'river', { skipped: [] })
+    expect(created.lengthKm).toBe(0.1234567)
+    expect(created.lengthM).toBeCloseTo(123.4567, 9)
+  })
+})
+
 describe('readLinearFeatures — C-2 / B-2 advance and delay years', () => {
   it('reads Habitat created in advance / delay columns from C-2', () => {
     const sheet = SHEETS.watercoursesCreation

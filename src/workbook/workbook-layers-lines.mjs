@@ -28,6 +28,7 @@ import {
   linestringLength,
   pickInteriorPoint,
   pointInRing,
+  polygonArea,
   polygonCentroid,
   randBetween,
   randInt,
@@ -93,21 +94,59 @@ const FOLD_REDIRECT_SPREAD = Math.PI / 2
 // Guard against runaway loops for pathological length-to-boundary ratios.
 const FOLD_MAX_SEGMENTS = 256
 
+// Whether a line fits inside the red line is a rule of the red line's area
+// alone: at most 10 km of line a hectare, a pass about every metre (1 m of
+// line per m²). It takes no random draw, so the same workbook fits, or does
+// not, on every run, and a line within it is always placed (BMD-1281).
+const MAX_LINE_M_PER_SQ_M = 1
+
+// Serpentine tunables (see `serpentineLinestring`): the passes are spaced to
+// hold a little more than the line, so it spreads across the whole site, and
+// closer if the site's shape leaves them short. Each pass stops this far
+// short of the red line, so its ends are inside it.
+const SERPENTINE_FILL = 0.9
+const SERPENTINE_MAX_HALVINGS = 20
+const SERPENTINE_MARGIN_M = 0.05
+const SERPENTINE_MARGIN_FRACTION = 0.01
+
+/** The longest line that fits inside a red line of this area. */
+export function maxLineLengthM(siteAreaM2) {
+  return siteAreaM2 * MAX_LINE_M_PER_SQ_M
+}
+
+// The red line is scaled to its area in floating point, and its area is
+// measured at grid coordinates in the hundreds of thousands, so it can
+// measure a hair under it: a line exactly at the limit still fits. A
+// millionth is a centimetre of line in a hectare.
+const FIT_RELATIVE_TOLERANCE = 1e-6
+
+/** Whether a line of this length fits inside the red line `ring`. */
+function lineFits(ring, lengthM) {
+  return (
+    lengthM <= maxLineLengthM(polygonArea(ring)) * (1 + FIT_RELATIVE_TOLERANCE)
+  )
+}
+
 /**
  * Generate a linestring with vertices inside `boundaryRing` whose measured
  * length is `targetLengthM`, to floating-point precision, so the service
  * measures the length the metric row gives (BMD-1278). Tries a gently bending
  * walk first; if the line is too long to fit that way, falls back to a folded
- * path that turns back from the boundary. Both lay legs of known length, so
- * both measure exactly. A length that is not positive gets no line: null,
- * so no feature is written for its row.
+ * path that turns back from the boundary, and if that fails too, to a
+ * serpentine across the site, which always fits. All lay legs of known
+ * length, so all measure exactly.
+ *
+ * A length that is not positive gets no line, nor does one longer than
+ * `maxLineLengthM` allows for the red line's area: null, so no feature is
+ * written for its row, and the run fails naming it (BMD-1281). Any other
+ * length gets a line.
  */
 function generateLinestringOfLength(
   boundaryRing,
   targetLengthM,
   maxAttempts = LINESTRING_DEFAULT_MAX_ATTEMPTS
 ) {
-  if (!(targetLengthM > 0)) {
+  if (!(targetLengthM > 0) || !lineFits(boundaryRing, targetLengthM)) {
     return null
   }
   const walk = generateWalkedLinestring(
@@ -118,7 +157,78 @@ function generateLinestringOfLength(
   if (walk) {
     return walk
   }
-  return generateFoldedLinestring(boundaryRing, targetLengthM, maxAttempts)
+  return (
+    generateFoldedLinestring(boundaryRing, targetLengthM, maxAttempts) ??
+    serpentineLinestring(boundaryRing, targetLengthM)
+  )
+}
+
+/**
+ * A line of `targetLengthM` laid back and forth across the red line in
+ * evenly spaced passes, like a mown lawn, joined end to end. Each pass is a
+ * chord of the red line, stopped just inside it, and the boundary is convex,
+ * so every leg is inside it. It takes no random draw, and it always fits: if
+ * the passes fall short of the length, they are spaced closer until they
+ * don't. Cut at the length, it measures exactly that.
+ */
+export function serpentineLinestring(ring, targetLengthM) {
+  let spacing = (SERPENTINE_FILL * polygonArea(ring)) / targetLengthM
+  for (let i = 0; i <= SERPENTINE_MAX_HALVINGS; i += 1) {
+    const path = serpentinePath(ring, spacing)
+    if (path.length >= 2 && measuredLength(path) >= targetLengthM) {
+      return sliceLinestringSegment(path, 0, targetLengthM)
+    }
+    spacing /= 2
+  }
+  return null
+}
+
+/** Passes no more than `spacing` apart, alternating in direction. */
+function serpentinePath(ring, spacing) {
+  const [, , minY, maxY] = envelopeFromCoords(ring)
+  const count = Math.max(1, Math.ceil((maxY - minY) / spacing))
+  const step = (maxY - minY) / count
+  const points = []
+  let leftToRight = true
+  for (let k = 0; k < count; k += 1) {
+    const chord = chordAt(ring, minY + (k + 0.5) * step)
+    if (chord) {
+      points.push(...(leftToRight ? chord : chord.reverse()))
+      leftToRight = !leftToRight
+    }
+  }
+  return points
+}
+
+/**
+ * The red line's chord along the horizontal line at `y`, stopped just
+ * inside it at each end, as `[[x0, y], [x1, y]]`; null if too short.
+ */
+function chordAt(ring, y) {
+  let x0 = Infinity
+  let x1 = -Infinity
+  // Every edge, the closing one too, whether or not the ring repeats its
+  // first point (a repeated point makes an edge of no height, skipped).
+  for (let i = 0; i < ring.length; i += 1) {
+    const [ax, ay] = ring[i]
+    const [bx, by] = ring[(i + 1) % ring.length]
+    if ((ay <= y && y < by) || (by <= y && y < ay)) {
+      const x = ax + ((y - ay) / (by - ay)) * (bx - ax)
+      x0 = Math.min(x0, x)
+      x1 = Math.max(x1, x)
+    }
+  }
+  const margin = Math.min(
+    SERPENTINE_MARGIN_M,
+    (x1 - x0) * SERPENTINE_MARGIN_FRACTION
+  )
+  if (!(x1 - x0 > 2 * margin)) {
+    return null
+  }
+  return [
+    [x0 + margin, y],
+    [x1 - margin, y]
+  ]
 }
 
 /**

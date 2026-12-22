@@ -270,7 +270,12 @@ with no parent. A workbook row the file cannot hold fails the run, naming
 it, rather than being left out of the file: a row on any layer that no
 shape can be drawn for, such as a created habitat with no lost ground left
 for it, or an enhancement that turns an area habitat into a vertical one,
-or the reverse, as neither layer offers the other's habitats.
+or the reverse, as neither layer offers the other's habitats. A hedgerow
+or watercourse longer than the site holds fails the run in either format,
+giving its length, the site's area and the most it holds, and no file is
+written. The red line is sized to the area habitats alone, and holds a line
+of at most 10 km a hectare. That rule takes no random draw, so a workbook
+fits, or does not, on every run, and a line within it is always placed.
 
 Row overrides take the legacy generator's fields (see `generateOne`) and
 three more in this format: `irreplaceable` (`"Yes"` or `"No"`, on `habitats`

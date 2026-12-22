@@ -304,18 +304,42 @@ describe('rowsNotPlaced', () => {
   const drawn = (changes = {}) => ({
     baselineRows: {
       habitats: [{ ref: 'H001' }],
-      hedgerows: [{ ref: 'HG001' }],
-      rivers: [{ ref: 'R001' }],
+      hedgerows: [{ ref: 'HG001', baselineRef: '1', lengthM: 23000 }],
+      rivers: [{ ref: 'R001', baselineRef: '1', lengthM: 120 }],
       trees: [{ ref: 'T001' }]
     },
     postRows: {
-      hedgerows: [{ ref: 'HG001' }],
-      rivers: [{ ref: 'R001' }]
+      hedgerows: [
+        {
+          ref: 'HG001',
+          baselineRef: '1',
+          retention: 'Retained',
+          lengthM: 23000
+        }
+      ],
+      rivers: [
+        {
+          ref: 'R002',
+          baselineRef: null,
+          retention: 'Created',
+          lengthM: 3000500
+        }
+      ]
     },
     baseline: {
+      // 1 ha
+      ring: [
+        [0, 0],
+        [100, 0],
+        [100, 100],
+        [0, 100],
+        [0, 0]
+      ],
       habitatCells: [[]],
       hedgeCoords: [LINE],
+      hedgeCoordsByRef: new Map([['1', LINE]]),
       riverCoords: [LINE],
+      riverCoordsByRef: new Map([['1', LINE]]),
       treeInstances: [{ subRef: 'T001', point: [0, 0] }],
       ...changes.baseline
     },
@@ -355,9 +379,23 @@ describe('rowsNotPlaced', () => {
         })
       )
     ).toEqual([
-      'Hedgerows Baseline HG001',
+      'Hedgerows Baseline HG001, 23 km long, too long to fit inside the 1 ha site, which holds a line of at most 10 km',
       'Individual Trees Baseline T001-2',
-      'Watercourses Post-Intervention R001'
+      'Watercourses Post-Intervention R002, 3,000.5 km long, too long to fit inside the 1 ha site, which holds a line of at most 10 km'
+    ])
+  })
+
+  it('names a post-intervention line whose baseline line could not be placed', () => {
+    expect(
+      rowsNotPlaced(
+        drawn({
+          baseline: { hedgeCoords: [null], hedgeCoordsByRef: new Map() },
+          post: { hedgeCoords: [null] }
+        })
+      )
+    ).toEqual([
+      'Hedgerows Baseline HG001, 23 km long, too long to fit inside the 1 ha site, which holds a line of at most 10 km',
+      'Hedgerows Post-Intervention HG001, drawn from a baseline line that could not be placed'
     ])
   })
 })

@@ -21,6 +21,7 @@ import {
 } from '../synthetic/synthetic.mjs'
 import {
   drawWorkbookSite,
+  warnRowsNotDrawn,
   MODE_BASELINE,
   MODE_BOTH
 } from '../orchestration.mjs'
@@ -610,12 +611,7 @@ export function generateBngServiceFromWorkbook(
   }
   const missing = rowsNotPlaced(drawn)
   if (missing.length > 0) {
-    for (const row of missing) {
-      warn(`  ${row}: could not be placed, so would be left out of the file`)
-    }
-    warn(
-      `  ${missing.length} of the workbook's rows could not be placed; no file is written`
-    )
+    warnRowsNotDrawn(missing)
     return { success: false, plan: drawn.plan, missing }
   }
   const chooser = createChooser(seed)

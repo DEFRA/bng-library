@@ -81,7 +81,7 @@ describe('linesNotDrawn', () => {
             ref: 'R002',
             baselineRef: null,
             retention: 'Created',
-            lengthM: 9000
+            lengthM: 12000
           }
         ],
         coords: [null, null],
@@ -91,7 +91,69 @@ describe('linesNotDrawn', () => {
       })
     ).toEqual([
       'Watercourses Post-Intervention R001, drawn from a baseline line that could not be placed',
-      'Watercourses Post-Intervention R002, 9 km long, too long to fit inside the 1 ha site, which holds a line of at most 10 km'
+      'Watercourses Post-Intervention R002, 12 km long, too long to fit inside the 1 ha site, which holds a line of at most 10 km'
+    ])
+  })
+})
+
+describe('linesNotDrawn, when a row is not too long', () => {
+  it('names a row that fits but got no line, giving no reason', () => {
+    expect(
+      linesNotDrawn({
+        rows: [{ ref: 'HG001', baselineRef: '1', lengthM: 50 }],
+        coords: [null],
+        label: 'Hedgerows Baseline',
+        siteAreaM2: 10000
+      })
+    ).toEqual(['Hedgerows Baseline HG001'])
+  })
+
+  it('says a kept row that names no baseline has nothing to be drawn from', () => {
+    expect(
+      linesNotDrawn({
+        rows: [
+          {
+            ref: 'HG002',
+            baselineRef: null,
+            retention: 'Retained',
+            lengthM: 50
+          }
+        ],
+        coords: [null],
+        label: 'Hedgerows Post-Intervention',
+        siteAreaM2: 10000,
+        baselineCoordsByRef: new Map()
+      })
+    ).toEqual([
+      'Hedgerows Post-Intervention HG002, which names no baseline line to be drawn from'
+    ])
+  })
+
+  it('calls a line exactly at the limit not too long', () => {
+    expect(
+      linesNotDrawn({
+        rows: [{ ref: 'R001', baselineRef: '1', lengthM: 10000 }],
+        coords: [null],
+        label: 'Watercourses Baseline',
+        siteAreaM2: 10000
+      })
+    ).toEqual(['Watercourses Baseline R001'])
+  })
+
+  it('leaves out rows with no length when asked', () => {
+    expect(
+      linesNotDrawn({
+        rows: [
+          { ref: 'HG001', baselineRef: '1', lengthM: 0 },
+          { ref: 'HG002', baselineRef: '2', lengthM: 23000 }
+        ],
+        coords: [null, null],
+        label: 'Hedgerows Baseline',
+        siteAreaM2: 10000,
+        includeLengthless: false
+      })
+    ).toEqual([
+      'Hedgerows Baseline HG002, 23 km long, too long to fit inside the 1 ha site, which holds a line of at most 10 km'
     ])
   })
 })

@@ -275,7 +275,9 @@ or watercourse longer than the site holds fails the run in either format,
 giving its length, the site's area and the most it holds, and no file is
 written. The red line is sized to the area habitats alone, and holds a line
 of at most 10 km a hectare. That rule takes no random draw, so a workbook
-fits, or does not, on every run, and a line within it is always placed.
+fits, or does not, on every run, and a line within it is always placed. A
+row of no length gets no line: the legacy files write it with no feature,
+as they always have, and the BNG Service format refuses it.
 
 Row overrides take the legacy generator's fields (see `generateOne`) and
 three more in this format: `irreplaceable` (`"Yes"` or `"No"`, on `habitats`

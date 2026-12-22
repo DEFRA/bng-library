@@ -445,7 +445,9 @@ function generateFromWorkbookInner(
 /**
  * The hedgerows and watercourses, in either stage drawn, that got no line,
  * so would be left out of the legacy files: each named, with its length and
- * the site's area when it is too long to fit inside the site.
+ * the site's area when it is too long to fit inside the site. A row of no
+ * length is left out: the legacy files have always written it with no
+ * feature, and still do.
  */
 function legacyLinesNotDrawn({
   baselineRows,
@@ -463,7 +465,8 @@ function legacyLinesNotDrawn({
       rows: baselineRows[rowsKey],
       coords: baselineGeom[coordsKey],
       label: `${name} Baseline`,
-      siteAreaM2
+      siteAreaM2,
+      includeLengthless: false
     })
   )
   if (!postGeom) {
@@ -475,7 +478,8 @@ function legacyLinesNotDrawn({
       coords: postGeom[coordsKey],
       label: `${name} Post-Intervention`,
       siteAreaM2,
-      baselineCoordsByRef: baselineGeom[byRefKey]
+      baselineCoordsByRef: baselineGeom[byRefKey],
+      includeLengthless: false
     })
   )
   return [...baseline, ...post]

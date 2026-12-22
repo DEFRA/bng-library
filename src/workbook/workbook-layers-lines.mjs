@@ -120,11 +120,14 @@ export function maxLineLengthM(siteAreaM2) {
 // millionth is a centimetre of line in a hectare.
 const FIT_RELATIVE_TOLERANCE = 1e-6
 
+/** Whether a line of this length fits inside a red line of this area. */
+export function lengthFits(lengthM, siteAreaM2) {
+  return lengthM <= maxLineLengthM(siteAreaM2) * (1 + FIT_RELATIVE_TOLERANCE)
+}
+
 /** Whether a line of this length fits inside the red line `ring`. */
 function lineFits(ring, lengthM) {
-  return (
-    lengthM <= maxLineLengthM(polygonArea(ring)) * (1 + FIT_RELATIVE_TOLERANCE)
-  )
+  return lengthFits(lengthM, polygonArea(ring))
 }
 
 /**

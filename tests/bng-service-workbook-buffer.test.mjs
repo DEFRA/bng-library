@@ -339,6 +339,22 @@ describe('generateFromWorkbookBuffer when a line is too long for the site', () =
     ])
   })
 
+  // A row of no length never gets a line. The legacy files have always
+  // written it with no feature, and still do; the BNG Service format refused
+  // it before this check, and still does.
+  it('writes the legacy pair for a hedgerow of no length, as before', () => {
+    const legacy = generate('legacy', { hedgeM: 0, ditchM: 150 })
+    expect(legacy.success).toBe(true)
+    expect(legacy.baseline.buffer.length).toBeGreaterThan(0)
+    expect(legacy.postIntervention.buffer.length).toBeGreaterThan(0)
+
+    const service = generate('bng-service', { hedgeM: 0, ditchM: 150 })
+    expect(service.success).toBe(false)
+    expect(service.missing).toEqual([
+      'Hedgerows Baseline HG001, with no length'
+    ])
+  })
+
   it('writes every line of a site whose lines fit, in either format', () => {
     const service = generate('bng-service', { hedgeM: 100, ditchM: 150 })
     expect(service.success).toBe(true)

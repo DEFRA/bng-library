@@ -8,7 +8,7 @@
  * each row, its length, the site's area and the most it holds (BMD-1281).
  */
 
-import { maxLineLengthM } from './workbook-layers-lines.mjs'
+import { lengthFits, maxLineLengthM } from './workbook-layers-lines.mjs'
 
 const METRES_PER_KM = 1000
 const SQ_M_PER_HA = 10000
@@ -33,29 +33,32 @@ export function formatSiteArea(areaM2) {
 }
 
 /**
- * Why a hedgerow or watercourse row got no line. A post-intervention row
- * drawn from a baseline line that was never drawn has none to draw from;
- * any other row with length got none because it is longer than the site
- * holds.
+ * Why a hedgerow or watercourse row got no line, or null if none is known.
+ * A post-intervention row kept or enhanced from a baseline has nothing to be
+ * drawn from if it names no baseline, or if its baseline line was never
+ * drawn. A row with length is too long only if it is longer than the site
+ * holds, by the rule the line was drawn to (`lengthFits`).
  */
 function whyNotDrawn(row, siteAreaM2, baselineCoordsByRef) {
-  if (
-    baselineCoordsByRef &&
-    row.retention !== 'Created' &&
-    row.baselineRef != null &&
-    !baselineCoordsByRef.has(row.baselineRef)
-  ) {
+  const fromBaseline = baselineCoordsByRef && row.retention !== 'Created'
+  if (fromBaseline && row.baselineRef == null) {
+    return 'which names no baseline line to be drawn from'
+  }
+  if (fromBaseline && !baselineCoordsByRef.has(row.baselineRef)) {
     return 'drawn from a baseline line that could not be placed'
   }
   if (!(row.lengthM > 0)) {
     return 'with no length'
   }
-  return `${formatLength(row.lengthM)} long, too long to fit inside the ${formatSiteArea(siteAreaM2)} site, which holds a line of at most ${formatLength(maxLineLengthM(siteAreaM2))}`
+  if (!lengthFits(row.lengthM, siteAreaM2)) {
+    return `${formatLength(row.lengthM)} long, too long to fit inside the ${formatSiteArea(siteAreaM2)} site, which holds a line of at most ${formatLength(maxLineLengthM(siteAreaM2))}`
+  }
+  return null
 }
 
 /**
  * The rows of one linear layer and stage that got no line, each named as
- * `<label> <ref>, <why>`, as `Hedgerows Baseline HG001, 23 km long, too
+ * `<label> <ref>, <why>` (or `<label> <ref>` when why is not known), as `Hedgerows Baseline HG001, 23 km long, too
  * long to fit inside the 1 ha site, which holds a line of at most 10 km`.
  *
  * @param {object} options
@@ -66,6 +69,8 @@ function whyNotDrawn(row, siteAreaM2, baselineCoordsByRef) {
  *   `polygonArea` measures the ring the lines were drawn in
  * @param {Map<string, Array>} [options.baselineCoordsByRef] post-intervention
  *   only: the baseline lines drawn, by the workbook's baseline ref
+ * @param {boolean} [options.includeLengthless] false to leave out rows with
+ *   no length, which never get a line
  * @returns {string[]}
  */
 export function linesNotDrawn({
@@ -73,12 +78,13 @@ export function linesNotDrawn({
   coords,
   label,
   siteAreaM2,
-  baselineCoordsByRef
+  baselineCoordsByRef,
+  includeLengthless = true
 }) {
   return rows
-    .filter((_, i) => !coords[i])
-    .map(
-      (row) =>
-        `${label} ${row.ref}, ${whyNotDrawn(row, siteAreaM2, baselineCoordsByRef)}`
-    )
+    .filter((row, i) => !coords[i] && (includeLengthless || row.lengthM > 0))
+    .map((row) => {
+      const why = whyNotDrawn(row, siteAreaM2, baselineCoordsByRef)
+      return why ? `${label} ${row.ref}, ${why}` : `${label} ${row.ref}`
+    })
 }

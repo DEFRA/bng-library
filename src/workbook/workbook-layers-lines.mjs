@@ -79,6 +79,15 @@ const WALK_MAX_TURN = Math.PI / 9
 // so no leg is more than twice as long as another.
 const WALK_LEG_SHARE_SPREAD = 1
 
+// Re-meander tunables (see `meanderToLength`): each baseline segment becomes
+// 2, then 4, ... up to 64 legs, until the bends fit inside the red line.
+const MEANDER_MIN_LEGS = 2
+const MEANDER_MAX_LEGS = 64
+const MEANDER_LEGS_GROWTH = 2
+// A stretch this much shorter than its row is the row's length, as far as
+// floating point goes: drawn as it is, not re-meandered.
+const LENGTH_EPSILON_M = 1e-6
+
 // Folded-path tunables. The boundary is no longer oversized to swallow the
 // longest linear feature, so a long line is laid as a path that bends to stay
 // inside it (hedgerows / rivers meander in reality). Because the boundary is
@@ -305,26 +314,106 @@ function bucketLinearPostRowsForDerivation(postRows, boundaryRing, out) {
 }
 
 /**
- * Walk a cursor along `baseCoords` handing out consecutive segments to each
- * row in `group`, writing into `out`. Falls back to the full line when the
- * baseline is exhausted (length will read shorter but geometry won't overlap).
+ * Walk a cursor along `baseCoords` handing out consecutive stretches of it to
+ * the rows in `group`, writing each row's line into `out`. A row whose
+ * stretch is as long as the row is drawn as that stretch.
+ *
+ * A row can be longer than the baseline left for it: the Metric counts a
+ * re-meandered watercourse's whole new length as enhanced, with no loss
+ * (BMD-1212), so a 100 m ditch can be enhanced into 130 m of channel. Such a
+ * row takes the rest of the baseline and is re-meandered along it to its own
+ * length (`meanderToLength`), so it keeps the baseline's course and ends. A
+ * lost stretch of that baseline, which has no post-intervention row, is then
+ * part of the meander's course. A row with no baseline left, or whose meander
+ * cannot fit inside the red line, is drawn afresh at its length.
  */
-function distributeBaselineLinestring(baseCoords, group, out) {
+function distributeBaselineLinestring(baseCoords, group, out, boundaryRing) {
   const totalLen = measuredLength(baseCoords)
   let cursor = 0
   for (const { row, postIndex } of group) {
-    if (totalLen === 0 || cursor >= totalLen) {
-      out[postIndex] = baseCoords
-    } else {
-      const segment = sliceLinestringSegment(
-        baseCoords,
-        cursor,
-        cursor + row.lengthM
-      )
-      out[postIndex] = segment ?? baseCoords
-      cursor += row.lengthM
+    const stretch = Math.min(row.lengthM, totalLen - cursor)
+    const piece =
+      stretch > 0
+        ? sliceLinestringSegment(baseCoords, cursor, cursor + stretch)
+        : null
+    cursor += Math.max(stretch, 0)
+    out[postIndex] = lineForRow(piece, row.lengthM, boundaryRing)
+  }
+}
+
+/** A row's line: its baseline stretch, re-meandered if the row is longer. */
+function lineForRow(piece, lengthM, boundaryRing) {
+  if (piece && lengthM - measuredLength(piece) <= LENGTH_EPSILON_M) {
+    return piece
+  }
+  return (
+    (piece && meanderToLength(piece, lengthM, boundaryRing)) ??
+    generateLinestringOfLength(boundaryRing, lengthM)
+  )
+}
+
+/**
+ * `coords` re-meandered to measure `lengthM`: each of its segments becomes a
+ * zigzag between the same two vertices, crossing from side to side, every
+ * segment lengthened by the same factor, so the line keeps its course and
+ * ends and measures `lengthM` exactly. Fewer, wider bends are tried first;
+ * null if even the narrowest leave the red line.
+ */
+function meanderToLength(coords, lengthM, boundaryRing) {
+  const ratio = lengthM / measuredLength(coords)
+  for (
+    let legs = MEANDER_MIN_LEGS;
+    legs <= MEANDER_MAX_LEGS;
+    legs *= MEANDER_LEGS_GROWTH
+  ) {
+    // The boundary is convex, so a leg between two interior vertices is
+    // interior too.
+    const line = zigzagAlong(coords, ratio, legs)
+    if (line.every((point) => pointInRing(point, boundaryRing))) {
+      return line
     }
   }
+  return null
+}
+
+/**
+ * Each segment of `coords` as `legs` equal legs (an even number), stepping
+ * out to one side, back, out to the other and back, so each segment ends
+ * where it did. A leg covers 1/legs of its segment and steps out by
+ * `amplitude`, chosen so it measures `ratio` times that 1/legs.
+ */
+function zigzagAlong(coords, ratio, legs) {
+  const out = [coords[0]]
+  const lift = Math.sqrt(ratio * ratio - 1)
+  for (let i = 1; i < coords.length; i += 1) {
+    const [ax, ay] = coords[i - 1]
+    const [bx, by] = coords[i]
+    const dx = bx - ax
+    const dy = by - ay
+    const seg = Math.hypot(dx, dy)
+    if (seg > 0) {
+      const amplitude = (seg / legs) * lift
+      const nx = -dy / seg
+      const ny = dx / seg
+      for (let k = 1; k <= legs; k += 1) {
+        const t = k / legs
+        const side = zigzagSide(k)
+        out.push([
+          ax + dx * t + nx * amplitude * side,
+          ay + dy * t + ny * amplitude * side
+        ])
+      }
+    }
+  }
+  return out
+}
+
+/** Which side the k-th vertex of a zigzag sits: 1, 0, -1, 0, 1, 0, ... */
+function zigzagSide(k) {
+  if (k % 2 === 0) {
+    return 0
+  }
+  return (k + 1) % 4 === 2 ? 1 : -1
 }
 
 /**
@@ -347,7 +436,7 @@ export function derivePostInterventionLinearCoords(
   for (const [baselineRef, group] of groupsByBaseline) {
     const baseCoords = baselineCoordsByRef.get(baselineRef)
     if (baseCoords) {
-      distributeBaselineLinestring(baseCoords, group, out)
+      distributeBaselineLinestring(baseCoords, group, out, boundaryRing)
     }
   }
   return out

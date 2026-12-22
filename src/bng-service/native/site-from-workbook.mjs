@@ -176,6 +176,10 @@ function linePosts(rows, coordsList, withEncroachment) {
         geometry: line(coords),
         ref: text(row.ref),
         retention: row.retention,
+        // The workbook names each kept line's baseline, and a re-meandered
+        // one is drawn off its parent's line (distributeBaselineLinestring),
+        // so it is linked by its ref, not by lying on the parent.
+        parentByRef: true,
         proposed: {
           type: row.proposed.type,
           ...proposedSide(row.proposed),

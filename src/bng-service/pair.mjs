@@ -66,11 +66,21 @@ function liesWithin(child, parent) {
   return pointInRing(interiorPoint(ring(child)), ring(parent))
 }
 
-function findParent(feature, candidates) {
+/**
+ * The baseline feature a post-intervention one belongs to. `byRefAlone`
+ * takes the parent its ref names whatever its shape: for a source that knows
+ * its parent, such as a workbook row drawn re-meandered, off its parent's
+ * line (see distributeBaselineLinestring).
+ */
+function findParent(feature, candidates, byRefAlone = false) {
   const ref = feature.values[HABITAT_REF]
-  const byRef = [ref, baselineRefOf(ref)]
-    .map((r) => candidates.find((c) => c.values[HABITAT_REF] === r))
-    .find((c) => c && liesWithin(feature.geometry, c.geometry))
+  const named = [ref, baselineRefOf(ref)].map((r) =>
+    candidates.find((c) => c.values[HABITAT_REF] === r)
+  )
+  if (byRefAlone) {
+    return named.find(Boolean) ?? null
+  }
+  const byRef = named.find((c) => c && liesWithin(feature.geometry, c.geometry))
   return (
     byRef ??
     candidates.find((c) => liesWithin(feature.geometry, c.geometry)) ??
@@ -82,7 +92,8 @@ function findParent(feature, candidates) {
  * One layer from its baseline and post-intervention sources: each baseline
  * source a baseline feature, and each kept or created post-intervention
  * source linked to the baseline feature it lies within. A created hedgerow,
- * watercourse or tree has no parent.
+ * watercourse or tree has no parent. A source with `parentByRef: true` is
+ * linked to the baseline feature its ref names, whatever its shape.
  *
  * @param {string} layerKey
  * @param {object[]} baselineSources
@@ -110,7 +121,9 @@ export function pairedLayer(
       geometry: source.geometry,
       values: { [HABITAT_REF]: source.ref }
     }
-    const parent = created ? null : findParent(probe, layer.baseline)
+    const parent = created
+      ? null
+      : findParent(probe, layer.baseline, source.parentByRef === true)
     if (!created && !parent) {
       throw new Error(
         `${label} ${source.ref}: no baseline feature holds this post-intervention feature`

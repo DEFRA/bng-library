@@ -269,7 +269,13 @@ layers as a line of its own, its kept parts on its line and a created one
 with no parent. A created area habitat is drawn on the ground its metric
 loses: on one lost parcel where one has room for it, and otherwise split
 across several, one piece linked to each, as the template records a habitat
-created over more than one lost parcel. A workbook row the file cannot hold
+created over more than one lost parcel. Lost ground the metric creates
+nothing on is written as a parcel with no habitat details (no broad
+habitat, habitat type, condition, distinctiveness or strategic
+significance), Created from the parcel it was lost from, so the
+post-intervention parcels still fill the site: the service lists it as
+incomplete, for the user to choose what it becomes, where it used to be
+written as Developed land; sealed surface, which no user chose. A workbook row the file cannot hold
 fails the run, naming it, rather than being left out of the file: a row on
 any layer that no shape can be drawn for, such as a created habitat with no
 lost ground left for it, or an enhancement that turns an area habitat into

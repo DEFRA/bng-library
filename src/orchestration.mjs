@@ -91,20 +91,20 @@ export function drawBaselineGeometry(baselineRows, plan, centre) {
  */
 export function drawPostInterventionGeometry(workbook, postRows, baselineGeom) {
   const { ring } = baselineGeom
-  const { cells: habitatCells, extraRows: sealedSurfaceRows } =
+  const { cells: habitatCells, extraRows: lostParcelRows } =
     derivePostInterventionHabitatCells(
       baselineGeom.habitatCellsByRef,
       workbook.habitats.baseline,
       postRows.habitats,
       postRows.warnings
     )
-  // Sealed-surface parcels cover the leftover lost-area footprint so the
+  // Blank lost parcels cover the lost area nothing is created on, so the
   // post-intervention file tessellates the redline like its baseline does.
   // They're appended after the workbook-derived rows; habitatCells already
   // carries their geometry in the same trailing positions.
   const habitatRows =
-    sealedSurfaceRows.length > 0
-      ? postRows.habitats.concat(sealedSurfaceRows)
+    lostParcelRows.length > 0
+      ? postRows.habitats.concat(lostParcelRows)
       : postRows.habitats
   const spatialRisks = drawPostHabitatSpatialRisks(habitatCells)
   return {

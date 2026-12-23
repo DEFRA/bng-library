@@ -22,6 +22,7 @@ import {
   generateBaselineRiverGeometry,
   redLineRingFromArea
 } from '../src/workbook/workbook-layers.mjs'
+import { buildPostInterventionRows } from '../src/workbook/workbook-rows.mjs'
 
 const LENGTH_TOLERANCE_M = 0.001
 const CENTRE = [530000, 180000]
@@ -30,6 +31,11 @@ const HECTARE_M2 = 10_000
 const KM_TO_M = 1000
 // The harness's re-meandered scenarios lengthen a channel by 30% to 50%.
 const REMEANDER_FACTOR = 1.3
+// 40% of the channel retained, the other 60% re-meandered into a channel 90%
+// as long as the whole baseline.
+const RETAINED_SHARE = 0.4
+const ENHANCED_SHARE = 0.9
+const LOST_M = 10
 
 const length = (coords) =>
   lengthMetres({ type: 'LineString', coordinates: coords })
@@ -101,22 +107,75 @@ describe('an enhanced row longer than its baseline runs on past its end', () => 
   })
 })
 
+// The fixture's canal R001 is enhanced whole; here it is re-meandered to
+// 1.3 times its baseline length, as the Metric would record it.
+const fixture = JSON.parse(
+  readFileSync(
+    new URL('./fixtures/scenario-workbooks.json', import.meta.url),
+    'utf8'
+  )
+)['intervention/watercourse-enhanced']
+const workbook = structuredClone(fixture)
+const canal = workbook.watercourses.baseline[0]
+canal.lengthEnhancedKm = canal.lengthKm * REMEANDER_FACTOR
+canal.lengthEnhancedM = canal.lengthEnhancedKm * KM_TO_M
+
+/** The fixture workbook with its canal and hedgerow lengths changed. */
+function withLengths({ canalLengths = {}, hedgeLengths = {} }) {
+  const copy = structuredClone(fixture)
+  Object.assign(copy.watercourses.baseline[0], canalLengths)
+  Object.assign(copy.hedgerows.baseline[0], hedgeLengths)
+  return copy
+}
+
+const accountingWarnings = (wb) =>
+  buildPostInterventionRows(wb).warnings.filter((warning) =>
+    warning.includes('length accounting off')
+  )
+
+describe('reading a re-meandered watercourse', () => {
+  it('gives no length accounting warning', () => {
+    expect(accountingWarnings(workbook)).toEqual([])
+  })
+
+  it('gives none when part of it is retained', () => {
+    const { lengthM } = fixture.watercourses.baseline[0]
+    const split = withLengths({
+      canalLengths: {
+        lengthRetainedM: lengthM * RETAINED_SHARE,
+        lengthEnhancedM: lengthM * ENHANCED_SHARE
+      }
+    })
+    expect(accountingWarnings(split)).toEqual([])
+  })
+
+  it('still warns for a watercourse that records a loss as well', () => {
+    const { lengthM } = fixture.watercourses.baseline[0]
+    const withLoss = withLengths({
+      canalLengths: {
+        lengthEnhancedM: lengthM * REMEANDER_FACTOR,
+        lengthLostM: LOST_M
+      }
+    })
+    expect(accountingWarnings(withLoss)).toEqual([
+      expect.stringMatching(/^R ref 1: length accounting off/)
+    ])
+  })
+
+  it('still warns for a hedgerow enhanced past its length', () => {
+    const { lengthM } = fixture.hedgerows.baseline[0]
+    const longHedge = withLengths({
+      hedgeLengths: { lengthEnhancedM: lengthM * REMEANDER_FACTOR }
+    })
+    expect(accountingWarnings(longHedge)).toEqual([
+      expect.stringMatching(/^HG ref 1: length accounting off/)
+    ])
+  })
+})
+
 describe('a re-meandered watercourse in a BNG Service file', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'remeandered-workbook-'))
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
-
-  // The fixture's canal R001 is enhanced whole; here it is re-meandered to
-  // 1.3 times its baseline length, as the Metric would record it.
-  const fixture = JSON.parse(
-    readFileSync(
-      new URL('./fixtures/scenario-workbooks.json', import.meta.url),
-      'utf8'
-    )
-  )['intervention/watercourse-enhanced']
-  const workbook = structuredClone(fixture)
-  const canal = workbook.watercourses.baseline[0]
-  canal.lengthEnhancedKm = canal.lengthKm * REMEANDER_FACTOR
-  canal.lengthEnhancedM = canal.lengthEnhancedKm * KM_TO_M
 
   it.each(SEEDS)('measures its enhanced length, linked, seed %i', (seed) => {
     const out = path.join(dir, `seed-${seed}.gpkg`)

@@ -266,11 +266,21 @@ to the vertical layers, with the ground under it mapped as Developed land;
 sealed surface. A workbook's vertical area habitats take no ground, as the
 Metric leaves them out of the site area: each is drawn on the vertical
 layers as a line of its own, its kept parts on its line and a created one
-with no parent. A workbook row the file cannot hold fails the run, naming
-it, rather than being left out of the file: a row on any layer that no
-shape can be drawn for, such as a created habitat with no lost ground left
-for it, or an enhancement that turns an area habitat into a vertical one,
-or the reverse, as neither layer offers the other's habitats. A hedgerow
+with no parent. A created area habitat is drawn on the ground its metric
+loses: on one lost parcel where one has room for it, and otherwise split
+across several, one piece linked to each, as the template records a habitat
+created over more than one lost parcel. A workbook row the file cannot hold
+fails the run, naming it, rather than being left out of the file: a row on
+any layer that no shape can be drawn for, such as a created habitat with no
+lost ground left for it, or an enhancement that turns an area habitat into
+a vertical one, or the reverse, as neither layer offers the other's
+habitats. In the BNG Service format, so does a created habitat drawn
+smaller than its row by more than 0.01 m², because the metric creates more
+area habitat than it loses, giving the exact difference to take off. It
+fails even where the metric's own check, which allows 0.01 ha between
+created and lost area, says "Area Acceptable": the file could not hold the
+habitat at its area. The legacy format, which still draws green walls on
+lost ground, leaves it as it was. A hedgerow
 or watercourse longer than the site holds fails the run in either format,
 giving its length, the site's area and the most it holds, and no file is
 written. The red line is sized to the area habitats alone, and holds a line

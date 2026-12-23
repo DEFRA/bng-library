@@ -28,6 +28,7 @@ import {
   WORKBOOK_SURVEY_DETAILS,
   treeTypeOf
 } from '../../workbook/workbook-layers-shared.mjs'
+import { areasNotDrawn } from '../../workbook/area-not-drawn.mjs'
 import { linesNotDrawn } from '../../workbook/linear-not-drawn.mjs'
 import { pairedLayer } from '../pair.mjs'
 import { redlineFeature, text } from '../site-features.mjs'
@@ -298,7 +299,8 @@ function enhancedAcrossLayers(post, vertical) {
 /**
  * The rows of the workbook that the file could not hold, so would be left
  * out of it: a row on any layer that was given no shape (an area habitat no
- * ground was left for, say), and an enhancement that turns a habitat into one
+ * ground was left for, say), a post-intervention area habitat drawn smaller
+ * than its row (more created than lost: BMD-1268), and an enhancement that turns a habitat into one
  * its layer cannot hold. Each is named as `<layer> <stage> <ref>`, with why
  * when it has a shape, or when it is a hedgerow or watercourse (too long to
  * fit inside the site, with its length, the site's area and the most it
@@ -340,11 +342,11 @@ export function rowsNotPlaced(drawn) {
   }
   return [
     ...missing,
-    ...withoutShape(
-      post.habitatRows,
-      post.habitatCells,
-      stageLabel(LAYER_LABELS.habitats, POST)
-    ),
+    ...areasNotDrawn({
+      rows: post.habitatRows,
+      cells: post.habitatCells,
+      label: stageLabel(LAYER_LABELS.habitats, POST)
+    }),
     ...linesNotDrawn({
       rows: postRows.hedgerows,
       coords: post.hedgeCoords,

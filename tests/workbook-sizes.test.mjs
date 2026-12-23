@@ -14,7 +14,7 @@ import Database from 'better-sqlite3'
 import { describe, expect, it } from 'vitest'
 
 import { areaSquareMetres, lengthMetres } from '../src/measure/index.mjs'
-import { clearSeed, setSeed } from '../src/geometry.mjs'
+import { clearSeed, pointInRing, setSeed } from '../src/geometry.mjs'
 import {
   drawWorkbookSite,
   generateFromWorkbook
@@ -213,6 +213,87 @@ describe('a generated line measures the length it was given', () => {
     } finally {
       clearSeed()
     }
+  })
+
+  // Parts of one baseline line that together are longer than it:
+  // each is drawn at its own length, inside the red line, the first cut from
+  // the start of the line and the next on from where it ends, carrying on past
+  // the line's end.
+  describe('parts longer than their baseline line together', () => {
+    const BASELINE_M = 100
+    const drawParts = (pieces, seed) => {
+      setSeed(seed)
+      try {
+        const { byRef } = generateBaselineRiverGeometry(ring, [
+          { baselineRef: 'R1', lengthM: BASELINE_M }
+        ])
+        const post = derivePostInterventionLinearCoords(
+          ring,
+          byRef,
+          pieces.map(([retention, lengthM]) => ({
+            baselineRef: 'R1',
+            retention,
+            lengthM
+          }))
+        )
+        return { baseCoords: byRef.get('R1'), post }
+      } finally {
+        clearSeed()
+      }
+    }
+    const rows = (pieces) =>
+      pieces.map(([, lengthM]) => ({ ref: 'R1', lengthM }))
+
+    it.each(SEEDS)('are each drawn at their own length, seed %i', (seed) => {
+      const pieces = [
+        ['Retained', 60],
+        ['Enhanced', 80]
+      ]
+      const { baseCoords, post } = drawParts(pieces, seed)
+      expectWithin(
+        sizes(rows(pieces), post, lengthOf, rowLength),
+        LENGTH_TOLERANCE_M
+      )
+      expect(post.flat().every((p) => pointInRing(p, ring))).toBe(true)
+      expect(post[0][0]).toEqual(baseCoords[0])
+      expect(post[1][0]).toEqual(post[0].at(-1))
+      expect(post[1]).toContainEqual(baseCoords.at(-1))
+    })
+
+    it('starts a part at the line’s end when the parts before it took all of it', () => {
+      const pieces = [
+        ['Retained', BASELINE_M],
+        ['Enhanced', 40]
+      ]
+      const { baseCoords, post } = drawParts(pieces, 11)
+      expectWithin(
+        sizes(rows(pieces), post, lengthOf, rowLength),
+        LENGTH_TOLERANCE_M
+      )
+      expect(post[1][0]).toEqual(baseCoords.at(-1))
+    })
+
+    it('draws one part longer than its baseline line alone', () => {
+      const pieces = [['Enhanced', 140]]
+      const { baseCoords, post } = drawParts(pieces, 13)
+      expectWithin(
+        sizes(rows(pieces), post, lengthOf, rowLength),
+        LENGTH_TOLERANCE_M
+      )
+      expect(post[0][0]).toEqual(baseCoords[0])
+    })
+
+    it('draws no line for a part too long to fit inside the site', () => {
+      const { post } = drawParts(
+        [
+          ['Retained', 60],
+          ['Enhanced', 20_000]
+        ],
+        3
+      )
+      expect(post[0]).not.toBeNull()
+      expect(post[1]).toBeNull()
+    })
   })
 })
 

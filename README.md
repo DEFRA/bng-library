@@ -277,7 +277,12 @@ written. The red line is sized to the area habitats alone, and holds a line
 of at most 10 km a hectare. That rule takes no random draw, so a workbook
 fits, or does not, on every run, and a line within it is always placed. A
 row of no length gets no line: the legacy files write it with no feature,
-as they always have, and the BNG Service format refuses it.
+as they always have, and the BNG Service format refuses it. A hedgerow or
+watercourse's retained and enhanced parts are cut from its baseline line,
+end to end, each at the length its row gives. Where they are longer
+together than the baseline line, as a workbook made to test the service
+can give, the part that runs past the line's end carries on beyond it, and
+no part is cut to fit: whether they are too long is the service's to judge.
 
 Row overrides take the legacy generator's fields (see `generateOne`) and
 three more in this format: `irreplaceable` (`"Yes"` or `"No"`, on `habitats`

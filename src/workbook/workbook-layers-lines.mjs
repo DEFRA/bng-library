@@ -80,6 +80,12 @@ const WALK_MAX_TURN = Math.PI / 9
 // so no leg is more than twice as long as another.
 const WALK_LEG_SHARE_SPREAD = 1
 
+// A row kept or enhanced from a baseline line that runs past the line's end
+// by no more than this is cut to the line, which floating-point noise in the
+// workbook's lengths can make a hair short. 1 mm, the tolerance a line is
+// measured to.
+const PIECE_LENGTH_TOLERANCE_M = 0.001
+
 // Folded-path tunables. The boundary is no longer oversized to swallow the
 // longest linear feature, so a long line is laid as a path that bends to stay
 // inside it (hedgerows / rivers meander in reality). Because the boundary is
@@ -267,10 +273,7 @@ function boundaryDiameter(ring) {
  */
 function generateFoldedLinestring(boundaryRing, targetLengthM, maxAttempts) {
   const centroid = polygonCentroid(boundaryRing)
-  const maxStep = Math.max(
-    FOLD_MIN_STEP_M,
-    boundaryDiameter(boundaryRing) * FOLD_STEP_FRACTION
-  )
+  const maxStep = foldMaxStep(boundaryRing)
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     const start = pickInteriorPoint(boundaryRing)
     if (!start) {
@@ -288,6 +291,37 @@ function generateFoldedLinestring(boundaryRing, targetLengthM, maxAttempts) {
     }
   }
   return null
+}
+
+/**
+ * A folded path of `targetLengthM` that starts at `start`, or null if none
+ * stays inside the boundary in `maxAttempts` tries, each heading off a fresh
+ * random way.
+ */
+function foldedLinestringFrom(boundaryRing, start, targetLengthM, maxAttempts) {
+  const centroid = polygonCentroid(boundaryRing)
+  const maxStep = foldMaxStep(boundaryRing)
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    const path = tryFoldedFromStart(
+      boundaryRing,
+      start,
+      targetLengthM,
+      maxStep,
+      centroid
+    )
+    if (path) {
+      return path
+    }
+  }
+  return null
+}
+
+/** The longest leg of a folded path: a share of the boundary's diameter. */
+function foldMaxStep(boundaryRing) {
+  return Math.max(
+    FOLD_MIN_STEP_M,
+    boundaryDiameter(boundaryRing) * FOLD_STEP_FRACTION
+  )
 }
 
 function tryFoldedFromStart(ring, start, targetLengthM, maxStep, centroid) {
@@ -419,32 +453,87 @@ function bucketLinearPostRowsForDerivation(postRows, boundaryRing, out) {
 
 /**
  * Walk a cursor along `baseCoords` handing out consecutive segments to each
- * row in `group`, writing into `out`. Falls back to the full line when the
- * baseline is exhausted (length will read shorter but geometry won't overlap).
+ * row in `group`, writing into `out`, each at its row's own length. Where
+ * the rows together are longer than the baseline line, the row that runs
+ * past its end carries on beyond it, and any row after starts where the line
+ * ends: no length is cut to fit. Whether they are too long is
+ * the service's to judge.
  */
-function distributeBaselineLinestring(baseCoords, group, out) {
+function distributeBaselineLinestring(boundaryRing, baseCoords, group, out) {
   const totalLen = measuredLength(baseCoords)
   let cursor = 0
   for (const { row, postIndex } of group) {
-    if (totalLen === 0 || cursor >= totalLen) {
-      out[postIndex] = baseCoords
-    } else {
-      const segment = sliceLinestringSegment(
-        baseCoords,
-        cursor,
-        cursor + row.lengthM
-      )
-      out[postIndex] = segment ?? baseCoords
-      cursor += row.lengthM
-    }
+    out[postIndex] = baselinePiece(
+      boundaryRing,
+      baseCoords,
+      totalLen,
+      cursor,
+      row.lengthM
+    )
+    cursor += row.lengthM
   }
+}
+
+/**
+ * The line for one post-intervention row kept or enhanced from a baseline
+ * line: the next `lengthM` of the baseline line from `cursor`, or, where
+ * that runs past the line's end, what is left of it and a folded path on
+ * from its end for the rest. A row too long to fit inside the site gets no
+ * line, as a baseline line does.
+ */
+function baselinePiece(boundaryRing, baseCoords, totalLen, cursor, lengthM) {
+  // A row of no length, or a baseline line of none, has nothing to cut.
+  if (totalLen === 0 || !(lengthM > 0)) {
+    return baseCoords
+  }
+  if (cursor + lengthM <= totalLen + PIECE_LENGTH_TOLERANCE_M) {
+    return (
+      sliceLinestringSegment(baseCoords, cursor, cursor + lengthM) ?? baseCoords
+    )
+  }
+  if (!lineFits(boundaryRing, lengthM)) {
+    return null
+  }
+  return (
+    pieceRunningPastEnd(boundaryRing, baseCoords, totalLen, cursor, lengthM) ??
+    generateLinestringOfLength(boundaryRing, lengthM)
+  )
+}
+
+/**
+ * What is left of the baseline line after `cursor`, joined to a folded path
+ * from its end that makes up the rest of `lengthM`; null if no such path
+ * stays inside the boundary.
+ */
+function pieceRunningPastEnd(
+  boundaryRing,
+  baseCoords,
+  totalLen,
+  cursor,
+  lengthM
+) {
+  const left = totalLen - cursor
+  const kept =
+    left > PIECE_LENGTH_TOLERANCE_M
+      ? sliceLinestringSegment(baseCoords, cursor, totalLen)
+      : null
+  const head = kept ?? [baseCoords.at(-1)]
+  const onward = foldedLinestringFrom(
+    boundaryRing,
+    head.at(-1),
+    kept ? lengthM - left : lengthM,
+    LINESTRING_DEFAULT_MAX_ATTEMPTS
+  )
+  return onward ? [...head, ...onward.slice(1)] : null
 }
 
 /**
  * Derive post-intervention linear coords (hedgerows / rivers) — reuses each
  * baseline linestring by walking a cursor along it and handing out
  * consecutive, non-overlapping segments to its post rows. No fresh sampling
- * for retained/enhanced rows; only Created rows generate fresh.
+ * for retained/enhanced rows that fit along their baseline line; Created
+ * rows generate fresh, and rows that together run past the baseline line's
+ * end carry on beyond it.
  */
 export function derivePostInterventionLinearCoords(
   boundaryRing,
@@ -460,7 +549,7 @@ export function derivePostInterventionLinearCoords(
   for (const [baselineRef, group] of groupsByBaseline) {
     const baseCoords = baselineCoordsByRef.get(baselineRef)
     if (baseCoords) {
-      distributeBaselineLinestring(baseCoords, group, out)
+      distributeBaselineLinestring(boundaryRing, baseCoords, group, out)
     }
   }
   return out

@@ -218,43 +218,47 @@ export function writeHabitatsPostIntervention(db, cells, rows, spatialRisks) {
 const LOST_POOL = 'lostPool'
 const ORPHAN_UNDERSIZE_WARN_RATIO = 0.7
 
-// Post-intervention fate for baseline area that is "lost" without a specific
-// created replacement: the oversize slack the baseline writer folds into its
-// last parcel (so the longest linear feature fits the boundary), plus any
-// lost-area footprint no created row claimed. The baseline tessellates the
-// redline by absorbing this slack; the post-intervention pass must too, so we
-// write the leftover as real "Developed land; sealed surface" parcels rather
-// than dropping it. Without this the file fails the AREA_SUM_MISMATCH check
-// (Σ area-habitat polygons ≠ redline area).
-const SEALED_SURFACE_REF_PREFIX = 'HD'
-const SEALED_SURFACE_BROAD = 'Urban'
-const SEALED_SURFACE_TYPE = 'Developed land; sealed surface'
-const SEALED_SURFACE_CONDITION = 'N/A - Other'
-const SEALED_SURFACE_DISTINCTIVENESS = 'V.Low'
+// Post-intervention parcels for baseline area that is lost with nothing
+// created in its place: the lost-area footprint no created row claimed. The
+// baseline tessellates the redline; the post-intervention pass must too, so
+// that ground is written as a parcel rather than dropped. Without it the file
+// fails the AREA_SUM_MISMATCH check (Σ area-habitat polygons ≠ redline area).
+//
+// The parcel carries no habitat details: no broad habitat, habitat type,
+// condition, distinctiveness or strategic significance (BMD-1284). The
+// metric records nothing for that ground, which its own check flags ("Area
+// created must match area lost"), so the generator invents nothing either:
+// the service lists the parcel as incomplete, and the user chooses what it
+// becomes. It used to be written as "Developed land; sealed surface", which
+// no user chose. Like every created row, it is written as Created in the
+// BNG Service template, and paired to the baseline parcel whose lost area it
+// covers by shape, which gives it that parcel as its Parent Ref.
+const LOST_PARCEL_REF_PREFIX = 'HD'
 // Skip leftover crumbs below this — too small to matter against the 0.5 m²
 // area-sum tolerance, and not worth a degenerate parcel.
-const MIN_SEALED_SURFACE_AREA_SQ_M = 1
+const MIN_LOST_PARCEL_AREA_SQ_M = 1
 
 /**
- * Build a synthetic post-intervention row for a leftover lost-area parcel.
- * Shaped to satisfy `habitatPostBindings`: no baseline ancestor, retention
- * "Lost" (NE-template) with the proposed columns describing the sealed
- * surface now occupying that ground.
+ * Build the post-intervention row for a leftover lost-area parcel: created
+ * ground with every habitat detail blank. Shaped to satisfy
+ * `habitatPostBindings` and `habitatPosts` (`site-from-workbook.mjs`), which
+ * write the blanks as nulls.
  */
-function makeSealedSurfaceRow(seq) {
-  const shape = {
-    broad: SEALED_SURFACE_BROAD,
-    type: SEALED_SURFACE_TYPE,
-    distinctiveness: SEALED_SURFACE_DISTINCTIVENESS,
-    condition: SEALED_SURFACE_CONDITION,
-    strategicSig: null
-  }
+function makeBlankLostParcelRow(seq) {
   return {
-    ref: makeRef(SEALED_SURFACE_REF_PREFIX, seq),
+    ref: makeRef(LOST_PARCEL_REF_PREFIX, seq),
     baselineRef: null,
     retention: 'Lost',
     baseline: null,
-    proposed: { ...shape, advanceYears: 0, delayYears: 0 }
+    proposed: {
+      broad: null,
+      type: null,
+      distinctiveness: null,
+      condition: null,
+      strategicSig: null,
+      advanceYears: 0,
+      delayYears: 0
+    }
   }
 }
 
@@ -316,11 +320,11 @@ function planBaselineCellPartition(baseline, cellArea, group) {
 
   const residualLostM2 =
     (baseline.areaLost / baseline.area) * cellArea - assignedCreatedM2
-  // Capture the lost residual down to the sealed-surface write threshold (not
-  // MIN_GENERATED_AREA_SQ_M): it's now written as a sealed-surface parcel
+  // Capture the lost residual down to the lost-parcel write threshold (not
+  // MIN_GENERATED_AREA_SQ_M): it's now written as a blank lost parcel
   // rather than dropped, so a small fully-lost cell that previously produced no
   // sub-target — and so leaked its whole area — must still be carved out.
-  if (residualLostM2 > MIN_SEALED_SURFACE_AREA_SQ_M) {
+  if (residualLostM2 > MIN_LOST_PARCEL_AREA_SQ_M) {
     subTargets.push(residualLostM2)
     subAssignments.push(LOST_POOL)
   }
@@ -361,7 +365,7 @@ function distributeBaselineCell(
  * Allocate geometry for unmatched created rows from the orphan lost pool.
  * Pushes warnings when the pool can't satisfy a request (fragmented). Returns
  * the pool polygons (and carve remainders) left over once every unassigned
- * created row has been served — the caller turns those into sealed-surface
+ * created row has been served — the caller turns those into blank lost
  * parcels so no lost-area footprint is dropped.
  */
 function fillUnassignedCreatedFromOrphanPool(
@@ -428,9 +432,9 @@ function warnOrAssignOrphanCell(
  * fragmentation produces undersized cells.
  *
  * Returns `{ cells, extraRows }`: `cells` is parallel to `postRows` with any
- * sealed-surface cells appended; `extraRows` are the synthetic rows for those
+ * blank lost-parcel cells appended; `extraRows` are the synthetic rows for those
  * appended cells, which the caller writes alongside `postRows` so the indices
- * stay aligned. Appending sealed-surface parcels for the leftover lost-area
+ * stay aligned. Appending blank lost parcels for the leftover lost-area
  * footprint is what keeps the post-intervention file tessellating the redline.
  */
 export function derivePostInterventionHabitatCells(
@@ -471,22 +475,22 @@ export function derivePostInterventionHabitatCells(
     cellsForPost,
     warnings
   )
-  const extraRows = emitSealedSurfaceParcels(leftoverLostPool, cellsForPost)
+  const extraRows = emitBlankLostParcels(leftoverLostPool, cellsForPost)
   return { cells: cellsForPost, extraRows }
 }
 
 /**
- * Turn every leftover lost-area polygon into a written sealed-surface parcel.
+ * Turn every leftover lost-area polygon into a written blank lost parcel.
  * Each cell is appended to `cellsForPost`; one synthetic row is returned per
  * appended cell so the caller can write rows and cells as aligned arrays.
  */
-function emitSealedSurfaceParcels(leftoverLostPool, cellsForPost) {
+function emitBlankLostParcels(leftoverLostPool, cellsForPost) {
   const extraRows = []
   for (const cell of leftoverLostPool) {
-    if (!cell || polygonArea(cell) <= MIN_SEALED_SURFACE_AREA_SQ_M) {
+    if (!cell || polygonArea(cell) <= MIN_LOST_PARCEL_AREA_SQ_M) {
       continue
     }
-    extraRows.push(makeSealedSurfaceRow(extraRows.length + 1))
+    extraRows.push(makeBlankLostParcelRow(extraRows.length + 1))
     cellsForPost.push(cell)
   }
   return extraRows

@@ -78,7 +78,7 @@ function whyShort(row, drawnM2) {
  * The post-intervention area habitats that got no shape, or a shape smaller
  * than their row by more than 0.01 m², each named as
  * `<label> <ref>` or `<label> <ref>, <why>`. Rows with no area of their own,
- * as the sealed-surface parcels written for leftover lost ground, are left
+ * as the blank parcels written for lost ground nothing is created on, are left
  * out.
  *
  * @param {object} options

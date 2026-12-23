@@ -63,9 +63,10 @@ const linear = () => ({ baseline: [], created: [], enhancements: [] })
 
 /**
  * 1 ha kept, 0.3 ha and 0.5 ha lost. `grassland` ha of neutral grassland is
- * created, and 0.25 ha of scrub, which takes half of the 0.5 ha lost parcel.
+ * created, and `scrub` ha of scrub (none for 0), which by default takes half
+ * of the 0.5 ha lost parcel.
  */
-function workbook(grassland) {
+function workbook(grassland, scrub = 0.25) {
   return {
     siteInfo: { totalSiteAreaHa: 1.8, projectName: 'Shortfall site' },
     habitats: {
@@ -76,8 +77,8 @@ function workbook(grassland) {
       ],
       created: [
         created(1, 'Grassland', 'Other neutral grassland', grassland),
-        created(2, 'Heathland and shrub', 'Mixed scrub', 0.25)
-      ],
+        created(2, 'Heathland and shrub', 'Mixed scrub', scrub)
+      ].filter((row) => row.area > 0),
       enhancements: []
     },
     hedgerows: linear(),
@@ -193,7 +194,7 @@ describe('more area habitat created than lost', () => {
     )
     expect(result.success).toBe(false)
     expect(result.missing).toEqual([
-      'Area Habitats Post-Intervention H004, created as 0.75 ha, but only 0.3 ha could be drawn, 0.45 ha (4,500 m²) short: the metric creates more area habitat than it loses, so reduce the created area by that much. The metric\'s own check allows up to 0.01 ha between them, so it may still say "Area Acceptable"'
+      'Area Habitats Post-Intervention H004, Other neutral grassland created as 0.75 ha (A-2 Ref 1), but only 0.3 ha could be drawn, 0.45 ha (4,500 m²) short: the metric creates more area habitat than it loses, so reduce the created area by that much. The metric\'s own check allows up to 0.01 ha between them, so it may still say "Area Acceptable"'
     ])
     expect(existsSync(out)).toBe(false)
   })
@@ -211,7 +212,25 @@ describe('more area habitat created than lost', () => {
     expect(result.success).toBe(false)
     expect(result.missing).toEqual([
       expect.stringMatching(
-        /^Area Habitats Post-Intervention H003[ab], created as 0\.25\d* ha, but only 0\.2\d+ ha could be drawn, 0\.00005 ha \(0\.5 m²\) short: /
+        /^Area Habitats Post-Intervention H003b, Mixed scrub created as 0\.25 ha \(A-2 Ref 2\), but only 0\.24995 ha could be drawn, 0\.00005 ha \(0\.5 m²\) short: /
+      )
+    ])
+  })
+
+  it('names a short piece of a split habitat by the metric row it comes from', () => {
+    // 0.80005 ha of grassland alone on 0.3 + 0.5 ha lost: split 0.5 + 0.30005
+    // ha, and the piece on the 0.3 ha parcel comes up 0.5 m² short. The user
+    // finds the A-2 row and its whole area in their workbook, not the piece.
+    const result = generateBngServiceFromWorkbook(
+      path.join(dir, 'piece.gpkg'),
+      workbook(0.80005, 0),
+      'piece.xlsx',
+      { centre: CENTRE, seed: 1 }
+    )
+    expect(result.success).toBe(false)
+    expect(result.missing).toEqual([
+      expect.stringMatching(
+        /^Area Habitats Post-Intervention H002, a 0\.30005 ha piece of the Other neutral grassland created as 0\.80005 ha \(A-2 Ref 1\), split across lost parcels, but only 0\.3 ha could be drawn, 0\.00005 ha \(0\.5 m²\) short: /
       )
     ])
   })

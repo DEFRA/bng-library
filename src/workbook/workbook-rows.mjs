@@ -407,16 +407,22 @@ function emitEnhancedRow(b, baselineRef, suffix, proposed) {
   }
 }
 
+/** The metric's A-2 row a created row comes from: its ref and whole area. */
+function createdSource(c) {
+  return { ref: String(c.ref), area: c.area }
+}
+
 /**
  * Emit a created-slice row (lineage-linked to a baseline parcel). Internal
  * retention stays "Created" so the writer's geometry partitioner can match
  * it against the parent's lost-area budget; the gpkg-written retention
  * column is translated to "Lost" at write time (NE-template convention).
- */
-/**
- * A created row on one baseline parcel's lost area. `area` is the part of
- * the created habitat placed there: all of it, or one piece of a habitat
- * split across more than one lost parcel.
+ *
+ * `area` is the part of the created habitat placed on this parcel's lost
+ * area: all of it, or one piece of a habitat split across more than one
+ * lost parcel. `created` names the metric's A-2 row it comes from, by its
+ * own ref and whole area, so a message about the row can point the user at
+ * the figure in their workbook rather than at a generated ref or a piece.
  */
 function emitLinkedCreatedRow(b, c, baselineRef, suffix, area = c.area) {
   return {
@@ -424,6 +430,7 @@ function emitLinkedCreatedRow(b, c, baselineRef, suffix, area = c.area) {
     baselineRef,
     retention: 'Created',
     area,
+    created: createdSource(c),
     baseline: habitatBaselineShape(b),
     proposed: habitatProposedFromCreated(c)
   }
@@ -437,6 +444,7 @@ function emitUnassignedCreatedRow(c, freshRefIndex) {
     baselineRef: null,
     retention: 'Created',
     area: c.area,
+    created: createdSource(c),
     baseline: habitatBaselineShape(c),
     proposed: habitatProposedFromCreated(c)
   }

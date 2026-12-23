@@ -41,6 +41,24 @@ const polygonOf = (cell) =>
     ? { type: 'Polygon', coordinates: [cell] }
     : { type: 'Polygon', coordinates: cell }
 
+/**
+ * The created habitat as the user's metric records it: its type, its whole
+ * area and its ref on the A-2 sheet, and the part of it this row holds when
+ * the habitat was split across lost parcels. A post-intervention ref (H003a)
+ * is the generator's, and a piece's area is in no cell of the workbook.
+ */
+function createdHabitat(row) {
+  const source = row.created
+  const type = row.proposed?.type ?? 'habitat'
+  if (!source) {
+    return `created as ${hectares(row.area * SQ_M_PER_HA)}`
+  }
+  const whole = `the ${type} created as ${hectares(source.area * SQ_M_PER_HA)} (A-2 Ref ${source.ref})`
+  return row.area === source.area
+    ? `${whole.replace(/^the /, '')},`
+    : `a ${hectares(row.area * SQ_M_PER_HA)} piece of ${whole}, split across lost parcels,`
+}
+
 function whyShort(row, drawnM2) {
   const wantedM2 = row.area * SQ_M_PER_HA
   const shortM2 = wantedM2 - drawnM2
@@ -49,10 +67,10 @@ function whyShort(row, drawnM2) {
     return `${hectares(wantedM2)} in the metric, ${drawn}`
   }
   return (
-    `created as ${hectares(wantedM2)}, ${drawn}: the metric creates more area habitat than it ` +
-    `loses, so reduce the created area by that much. The metric's own check ` +
-    `allows up to ${METRIC_AREA_ALLOWANCE_HA} ha between them, so it may ` +
-    `still say "Area Acceptable"`
+    `${createdHabitat(row)} ${drawn}: the metric creates more area habitat ` +
+    `than it loses, so reduce the created area by that much. The metric's ` +
+    `own check allows up to ${METRIC_AREA_ALLOWANCE_HA} ha between them, so ` +
+    `it may still say "Area Acceptable"`
   )
 }
 

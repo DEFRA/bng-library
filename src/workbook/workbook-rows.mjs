@@ -274,9 +274,17 @@ function filterEligibleCreated(created, strict, skipReasons) {
 }
 
 /**
- * Greedy lost→created matching: for each created row (largest first), pick
- * the baseline parcel whose remaining lost-area capacity is the largest
- * sufficient match. Returns Map<createdIdx, baselineRef>.
+ * Greedy lost→created matching. Each created row (largest first) goes whole
+ * onto the baseline parcel whose remaining lost area is the largest
+ * sufficient match. A created row no single parcel has room for, but that
+ * the lost area left on all of them together does, is then split across
+ * them, largest first: one piece on each, as the template records a habitat
+ * created over more than one lost parcel. A row there is not room for at
+ * all is left unassigned (more is created than lost), and is drawn from
+ * whatever lost ground is left, so it fails as drawn short.
+ *
+ * Returns Map<createdIdx, Array<{ ref, area }>>: the baseline parcels a
+ * created row is placed on, and how much of it (ha) goes on each.
  */
 function assignCreatedToBaselines(
   eligibleBaselines,
@@ -292,19 +300,54 @@ function assignCreatedToBaselines(
   const assignment = new Map()
   const sortedByAreaDesc = eligibleCreatedIdxs
     .slice()
-    .sort((a, b) => (created[b].area ?? 0) - (created[a].area ?? 0))
+    .filter((idx) => (created[idx].area ?? 0) > 0)
+    .sort((a, b) => created[b].area - created[a].area)
   for (const idx of sortedByAreaDesc) {
-    const needed = created[idx].area ?? 0
-    if (needed <= 0) {
-      continue
-    }
+    const needed = created[idx].area
     const best = findBestBaselineForCreated(lostRemaining, needed)
     if (best != null) {
-      assignment.set(idx, best.ref)
+      assignment.set(idx, [{ ref: best.ref, area: needed }])
       lostRemaining.set(best.ref, best.remaining - needed)
     }
   }
+  for (const idx of sortedByAreaDesc) {
+    if (!assignment.has(idx)) {
+      const pieces = splitAcrossLostArea(lostRemaining, created[idx].area)
+      if (pieces) {
+        assignment.set(idx, pieces)
+      }
+    }
+  }
   return assignment
+}
+
+/**
+ * Split `needed` ha across the parcels' remaining lost area, largest first,
+ * taking it from `lostRemaining`; null, taking nothing, if they do not hold
+ * it all between them. A last piece smaller than the floor (1 m²) is left
+ * off, as the reader's own area accounting allows.
+ */
+function splitAcrossLostArea(lostRemaining, needed) {
+  const byRoom = [...lostRemaining]
+    .filter(([, remaining]) => remaining > FATE_AREA_ABSOLUTE_FLOOR_HA)
+    .sort(([, a], [, b]) => b - a)
+  const room = byRoom.reduce((sum, [, remaining]) => sum + remaining, 0)
+  if (byRoom.length < 2 || room + FATE_AREA_ABSOLUTE_FLOOR_HA < needed) {
+    return null
+  }
+  const pieces = []
+  let left = needed
+  for (const [ref, remaining] of byRoom) {
+    if (left <= FATE_AREA_ABSOLUTE_FLOOR_HA) {
+      break
+    }
+    const take =
+      left - remaining <= FATE_AREA_ABSOLUTE_FLOOR_HA ? left : remaining
+    pieces.push({ ref, area: take })
+    lostRemaining.set(ref, remaining - take)
+    left -= take
+  }
+  return pieces
 }
 
 function findBestBaselineForCreated(lostRemaining, needed) {
@@ -364,18 +407,30 @@ function emitEnhancedRow(b, baselineRef, suffix, proposed) {
   }
 }
 
+/** The metric's A-2 row a created row comes from: its ref and whole area. */
+function createdSource(c) {
+  return { ref: String(c.ref), area: c.area }
+}
+
 /**
  * Emit a created-slice row (lineage-linked to a baseline parcel). Internal
  * retention stays "Created" so the writer's geometry partitioner can match
  * it against the parent's lost-area budget; the gpkg-written retention
  * column is translated to "Lost" at write time (NE-template convention).
+ *
+ * `area` is the part of the created habitat placed on this parcel's lost
+ * area: all of it, or one piece of a habitat split across more than one
+ * lost parcel. `created` names the metric's A-2 row it comes from, by its
+ * own ref and whole area, so a message about the row can point the user at
+ * the figure in their workbook rather than at a generated ref or a piece.
  */
-function emitLinkedCreatedRow(b, c, baselineRef, suffix) {
+function emitLinkedCreatedRow(b, c, baselineRef, suffix, area = c.area) {
   return {
     ref: makeRef('H', baselineRef, suffix),
     baselineRef,
     retention: 'Created',
-    area: c.area,
+    area,
+    created: createdSource(c),
     baseline: habitatBaselineShape(b),
     proposed: habitatProposedFromCreated(c)
   }
@@ -389,6 +444,7 @@ function emitUnassignedCreatedRow(c, freshRefIndex) {
     baselineRef: null,
     retention: 'Created',
     area: c.area,
+    created: createdSource(c),
     baseline: habitatBaselineShape(c),
     proposed: habitatProposedFromCreated(c)
   }
@@ -402,7 +458,7 @@ function emitUnassignedCreatedRow(c, freshRefIndex) {
 function emitRowsForBaseline(
   b,
   baselineRef,
-  assignedCreatedIdxs,
+  assignedCreated,
   created,
   habEnh,
   strict,
@@ -416,9 +472,7 @@ function emitRowsForBaseline(
     skipReasons
   )
   const sliceCount =
-    (b.areaRetained > 0 ? 1 : 0) +
-    (proposed ? 1 : 0) +
-    assignedCreatedIdxs.length
+    (b.areaRetained > 0 ? 1 : 0) + (proposed ? 1 : 0) + assignedCreated.length
   const useSuffix = sliceCount > 1
   let suffixIdx = 0
   const nextSuffix = () => {
@@ -437,8 +491,10 @@ function emitRowsForBaseline(
   if (proposed) {
     rows.push(emitEnhancedRow(b, baselineRef, nextSuffix(), proposed))
   }
-  for (const idx of assignedCreatedIdxs) {
-    rows.push(emitLinkedCreatedRow(b, created[idx], baselineRef, nextSuffix()))
+  for (const { idx, area } of assignedCreated) {
+    rows.push(
+      emitLinkedCreatedRow(b, created[idx], baselineRef, nextSuffix(), area)
+    )
   }
   return rows
 }
@@ -468,15 +524,18 @@ function buildHabitatPostRows(wb, strict, skipReasons, warnings) {
   const habitats = []
   for (const b of eligibleBaselines) {
     const baselineRef = String(b.ref)
-    const assignedCreatedIdxs = [...createdAssignment.entries()]
-      .filter(([, ref]) => ref === baselineRef)
-      .map(([idx]) => idx)
-      .sort((a, b2) => a - b2)
+    const assignedCreated = [...createdAssignment.entries()]
+      .flatMap(([idx, pieces]) =>
+        pieces
+          .filter((piece) => piece.ref === baselineRef)
+          .map((piece) => ({ idx, area: piece.area }))
+      )
+      .sort((a, b2) => a.idx - b2.idx)
     habitats.push(
       ...emitRowsForBaseline(
         b,
         baselineRef,
-        assignedCreatedIdxs,
+        assignedCreated,
         wb.habitats.created,
         habEnh,
         strict,
@@ -515,7 +574,9 @@ function buildHabitatPostRows(wb, strict, skipReasons, warnings) {
  * Lost→created matching is greedy: sort created rows largest-first, then
  * for each pick the baseline parcel whose remaining lost capacity is the
  * largest sufficient match. Capacity is tracked in hectares and decremented
- * per assignment.
+ * per assignment. A created row no one parcel has room for is split across
+ * the lost area left on several, one linked piece on each (`H005c`,
+ * `H006b`), when together they hold it.
  */
 export function buildPostInterventionRows(wb, { strict = false } = {}) {
   const skipReasons = []

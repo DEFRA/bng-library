@@ -162,6 +162,16 @@ describe('reading a re-meandered watercourse', () => {
     ])
   })
 
+  it('still warns for a watercourse lengthened past any re-meander', () => {
+    const { lengthM } = fixture.watercourses.baseline[0]
+    const unitsMixedUp = withLengths({
+      canalLengths: { lengthEnhancedM: lengthM * KM_TO_M }
+    })
+    expect(accountingWarnings(unitsMixedUp)).toEqual([
+      expect.stringMatching(/^R ref 1: length accounting off/)
+    ])
+  })
+
   it('still warns for a hedgerow enhanced past its length', () => {
     const { lengthM } = fixture.hedgerows.baseline[0]
     const longHedge = withLengths({

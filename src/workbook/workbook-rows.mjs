@@ -584,17 +584,26 @@ function makeCreatedLinearRow(c, refPrefix, freshRefIndex) {
   }
 }
 
+// The most a re-meander may lengthen a channel before its lengths are
+// warned about anyway. A highly sinuous river runs about 3 times the length
+// of its valley; a length entered in metres where kilometres belong is 1000
+// times too long.
+const MAX_REMEANDER_FACTOR = 3
+
 /**
  * A re-meandered watercourse, as the Metric records one: no loss, and an
  * enhanced length that takes it past its baseline length, while what is
- * retained does not (user guide, Watercourse enhancement; BMD-1212).
+ * retained does not (user guide, Watercourse enhancement; BMD-1212). One
+ * lengthened more than MAX_REMEANDER_FACTOR times is not taken as one.
  */
 function isRemeandered(b, { retainedM, enhancedM, lostM }, tol) {
+  const totalM = retainedM + enhancedM
   return (
     lostM === 0 &&
     enhancedM > 0 &&
     retainedM <= b.lengthM + tol &&
-    retainedM + enhancedM > b.lengthM
+    totalM > b.lengthM &&
+    totalM <= b.lengthM * MAX_REMEANDER_FACTOR
   )
 }
 

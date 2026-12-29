@@ -6,8 +6,10 @@ import {
   getWatercourseEnhancementDifficultyLabel,
   getWatercourseEnhancementDifficultyMultiplier,
   getWatercourseEnhancementTimeMultiplier,
-  getWatercourseEnhancementTimeToTargetValue
+  getWatercourseEnhancementTimeToTargetValue,
+  getWatercourseStandardDifficultyLabel
 } from './linear-watercourse-multipliers.mjs'
+import { CREATION, ENHANCEMENT } from './multipliers.mjs'
 import {
   isDistinctivenessEnhancement,
   resolveEncroachmentMultiplier,
@@ -47,7 +49,7 @@ const STATUTORY_TIME_TO_TARGET_DELAY_YEARS = 0
  * band, dropping to Low only when advance covers that same 10-year figure.
  *
  * @param {{ postType: string, advanceYears: number, delayYears: number }} ctx
- * @returns {{ timeMultiplier: number, difficultyMultiplier: number, standardTimeToTargetCondition: string, difficulty: string }}
+ * @returns {{ timeMultiplier: number, difficultyMultiplier: number, standardTimeToTargetCondition: string, difficulty: string, standardDifficulty: string }}
  */
 function resolveWatercourseDistinctivenessEnhancementMetrics({
   postType,
@@ -65,7 +67,7 @@ function resolveWatercourseDistinctivenessEnhancementMetrics({
 
 /**
  * @param {{ postType: string, timeStartCondition: string, postCondition: string, advanceYears: number, delayYears: number }} ctx
- * @returns {{ timeMultiplier: number, difficultyMultiplier: number, standardTimeToTargetCondition: string, difficulty: string }}
+ * @returns {{ timeMultiplier: number, difficultyMultiplier: number, standardTimeToTargetCondition: string, difficulty: string, standardDifficulty: string }}
  */
 function resolveWatercourseEnhancementMetrics({
   postType,
@@ -102,6 +104,10 @@ function resolveWatercourseEnhancementMetrics({
       postCondition,
       advanceYears,
       delayYears
+    ),
+    standardDifficulty: getWatercourseStandardDifficultyLabel(
+      postType,
+      ENHANCEMENT
     )
   }
 }
@@ -122,7 +128,7 @@ function resolveWatercourseEnhancementMetrics({
  *   advanceYears: number,
  *   delayYears: number
  * }} enhancementContext
- * @returns {{ timeMultiplier: number, difficultyMultiplier: number, standardTimeToTargetCondition: string, difficulty: string }}
+ * @returns {{ timeMultiplier: number, difficultyMultiplier: number, standardTimeToTargetCondition: string, difficulty: string, standardDifficulty: string }}
  */
 function resolveWatercourseEnhancementMultipliers(enhancementContext) {
   const {
@@ -223,7 +229,7 @@ function resolveEnhancedWatercourseEncroachmentFactors(encroachment) {
  * @param {string} condition
  * @param {number} advanceYears
  * @param {number} delayYears
- * @returns {{ standardTimeToTargetCondition: string, difficulty: string }}
+ * @returns {{ standardTimeToTargetCondition: string, difficulty: string, standardDifficulty: string }}
  */
 function resolveCreatedWatercourseDerivedMetrics(
   watercourseType,
@@ -243,6 +249,10 @@ function resolveCreatedWatercourseDerivedMetrics(
       condition,
       advanceYears,
       delayYears
+    ),
+    standardDifficulty: getWatercourseStandardDifficultyLabel(
+      watercourseType,
+      CREATION
     )
   }
 }
@@ -300,7 +310,7 @@ export function calculateRetainedWatercoursePostIntervention(
  * @param {number} [advanceYears=0] - Years habitat is advanced beyond 30 years
  * @param {number} [delayYears=0] - Years delivery is delayed
  * @param {string | null} [strategicSignificance] - Proposed Strategic Significance; absent resolves to Low
- * @returns {{ units: number, distinctiveness: string, distinctivenessScore: number, conditionScore: number, waterEncroachmentMultiplier: number, riparianEncroachmentMultiplier: number, strategicSignificanceCategory: string, strategicSignificanceScore: number, timeMultiplier: number, difficultyMultiplier: number, standardTimeToTargetCondition: string, difficulty: string }}
+ * @returns {{ units: number, distinctiveness: string, distinctivenessScore: number, conditionScore: number, waterEncroachmentMultiplier: number, riparianEncroachmentMultiplier: number, strategicSignificanceCategory: string, strategicSignificanceScore: number, timeMultiplier: number, difficultyMultiplier: number, standardTimeToTargetCondition: string, difficulty: string, standardDifficulty: string }}
  */
 export function calculateCreatedWatercoursePostIntervention(
   lengthKm,
@@ -344,7 +354,7 @@ export function calculateCreatedWatercoursePostIntervention(
  * @param {string} baselineCondition - Baseline condition band
  * @param {string} postInterventionCondition - Post-intervention condition band
  * @param {{ watercourseEncroachment?: string | null, riparianEncroachment?: string | null, advanceYears?: number, delayYears?: number, strategicSignificance?: string | null }} [options] - Post-intervention encroachment and timing, and the Proposed Strategic Significance (absent resolves to Low)
- * @returns {{ units: number, postInterventionDistinctiveness: string, postInterventionDistinctivenessScore: number, postInterventionConditionScore: number, postInterventionWaterEncroachmentMultiplier: number, postInterventionRiparianEncroachmentMultiplier: number, strategicSignificanceCategory: string, strategicSignificanceScore: number, timeMultiplier: number, difficultyMultiplier: number, standardTimeToTargetCondition: string, difficulty: string }}
+ * @returns {{ units: number, postInterventionDistinctiveness: string, postInterventionDistinctivenessScore: number, postInterventionConditionScore: number, postInterventionWaterEncroachmentMultiplier: number, postInterventionRiparianEncroachmentMultiplier: number, strategicSignificanceCategory: string, strategicSignificanceScore: number, timeMultiplier: number, difficultyMultiplier: number, standardTimeToTargetCondition: string, difficulty: string, standardDifficulty: string }}
  * @throws {TypeError} If either length is invalid
  * @throws {BaselineLookupError} If watercourse type, condition, or encroachment is not found in the reference tables
  */

@@ -18,7 +18,10 @@ import {
   DIFFICULTY_MULTIPLIER,
   TIME_TO_TARGET_MULTIPLIER
 } from './reference-constants.mjs'
-import { validateAdvanceAndDelayYears } from './validate.mjs'
+import {
+  validateAdvanceAndDelayYears,
+  validateHabitatChange
+} from './validate.mjs'
 
 export const NOT_POSSIBLE = 'Not Possible'
 export const LOW_DIFFICULTY = 'Low'
@@ -143,6 +146,26 @@ export function lookupLinearDifficultyLabel(
 }
 
 /**
+ * The linear type's standard difficulty band for its intervention, before an
+ * advance lowers it to Low. It takes no advance or delay, so it is what a page
+ * labelled "Standard difficulty" shows.
+ *
+ * @param {object} cfg
+ * @param {string} linearType
+ * @param {string} difficultyChangeType - "Creation" or "Enhancement"
+ * @returns {string}
+ */
+export function getLinearStandardDifficultyLabel(
+  cfg,
+  linearType,
+  difficultyChangeType
+) {
+  validateLinearType(linearType, cfg.distinctivenessCategories, cfg.label)
+  validateHabitatChange(difficultyChangeType)
+  return lookupLinearDifficultyLabel(cfg, linearType, difficultyChangeType)
+}
+
+/**
  * Shared by the Creation and Enhancement difficulty-multiplier accessors so
  * the "label not found" error handling only exists in one place.
  *
@@ -166,14 +189,15 @@ export function multiplierForDifficultyLabel(cfg, linearType, difficultyLabel) {
  * already known. The caller supplies that figure: a fixed cell for
  * watercourses, a type-by-type matrix cell for hedgerows. Advance and delay
  * adjust the time multiplier only. Difficulty is the proposed type's
- * Enhancement band, dropping to Low when advance covers the standard years.
+ * Enhancement band, dropping to Low when advance covers the standard years;
+ * standardDifficulty is that band before the drop.
  *
  * @param {object} cfg
  * @param {string} postType
  * @param {number} referenceYears
  * @param {number} advanceYears
  * @param {number} delayYears
- * @returns {{ timeMultiplier: number, difficultyMultiplier: number, standardTimeToTargetCondition: string, difficulty: string }}
+ * @returns {{ timeMultiplier: number, difficultyMultiplier: number, standardTimeToTargetCondition: string, difficulty: string, standardDifficulty: string }}
  */
 export function resolveLinearDistinctivenessEnhancementMetrics(
   cfg,
@@ -214,6 +238,7 @@ export function resolveLinearDistinctivenessEnhancementMetrics(
       difficulty
     ),
     standardTimeToTargetCondition: toTimeToTargetBucketKey(referenceYears),
-    difficulty
+    difficulty,
+    standardDifficulty: lookupLinearDifficultyLabel(cfg, postType, ENHANCEMENT)
   }
 }

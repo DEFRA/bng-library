@@ -6,6 +6,7 @@ import {
   getConditionMultiplier,
   getDifficultyLabel,
   getDifficultyMultiplier,
+  getStandardDifficultyLabel,
   getTimeMultiplier,
   getTimeToTargetValue,
   lookupHabitatDifficultyLabel,
@@ -480,6 +481,39 @@ describe('getDifficultyLabel', () => {
         0
       )
     ).toBe(referenceConstants.DIFFICULTY_MULTIPLIER.Low)
+  })
+})
+
+describe('getStandardDifficultyLabel', () => {
+  const HAZEL_SCRUB = 'Heathland and shrub - Hazel scrub'
+
+  it('gives the Creation band for a creation', () => {
+    expect(getStandardDifficultyLabel(HAZEL_SCRUB, 'Creation')).toBe('Medium')
+  })
+
+  it('gives the Enhancement band for an enhancement', () => {
+    expect(getStandardDifficultyLabel(HAZEL_SCRUB, 'Enhancement')).toBe('Low')
+  })
+
+  it('is the band an advance lowers, not the one it lowers it to', () => {
+    // Five years' advance takes Hazel scrub to Poor, so the creation is
+    // priced on its Enhancement band; the standard band is still Creation's.
+    expect(
+      getDifficultyLabel(HAZEL_SCRUB, 'Creation', null, 'Moderate', 5, 0)
+    ).toBe('Low')
+    expect(getStandardDifficultyLabel(HAZEL_SCRUB, 'Creation')).toBe('Medium')
+  })
+
+  it('throws for a habitat the metric does not list', () => {
+    expect(() =>
+      getStandardDifficultyLabel('Not a valid habitat', 'Creation')
+    ).toThrow("Habitat 'Not a valid habitat' is not a valid habitat")
+  })
+
+  it('throws for a change type that is neither Creation nor Enhancement', () => {
+    expect(() => getStandardDifficultyLabel(HAZEL_SCRUB, 'Retention')).toThrow(
+      "Habitat change type 'Retention' is not a valid change type"
+    )
   })
 })
 

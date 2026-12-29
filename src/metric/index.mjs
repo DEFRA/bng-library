@@ -47,7 +47,12 @@ export {
   isRecognisedEncroachmentValue,
   normaliseEncroachmentLabel
 } from './linear-resolvers.mjs'
-export { resolveDistinctiveness } from './multipliers.mjs'
+export {
+  getStandardDifficultyLabel,
+  resolveDistinctiveness
+} from './multipliers.mjs'
+export { getHedgerowStandardDifficultyLabel } from './linear-hedgerow-multipliers.mjs'
+export { getWatercourseStandardDifficultyLabel } from './linear-watercourse-multipliers.mjs'
 export {
   isRecognisedStrategicSignificance,
   isValidProposedStrategicSignificance,

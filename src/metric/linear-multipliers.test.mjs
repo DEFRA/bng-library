@@ -10,7 +10,8 @@ import {
   getHedgerowEnhancementDifficultyLabel,
   getHedgerowEnhancementDifficultyMultiplier,
   getHedgerowEnhancementTimeMultiplier,
-  getHedgerowEnhancementTimeToTargetValue
+  getHedgerowEnhancementTimeToTargetValue,
+  getHedgerowStandardDifficultyLabel
 } from './linear-hedgerow-multipliers.mjs'
 import {
   getWatercourseCreationDifficultyLabel,
@@ -18,7 +19,8 @@ import {
   getWatercourseCreationTimeMultiplier,
   getWatercourseCreationTimeToTargetValue,
   getWatercourseEnhancementDifficultyMultiplier,
-  getWatercourseEnhancementTimeMultiplier
+  getWatercourseEnhancementTimeMultiplier,
+  getWatercourseStandardDifficultyLabel
 } from './linear-watercourse-multipliers.mjs'
 
 // Statutory multiplier constants — extracted to avoid magic number literals
@@ -743,5 +745,56 @@ describe('enhancement time-to-target and time-multiplier edge cases', () => {
     } finally {
       spy.mockRestore()
     }
+  })
+})
+
+describe('standard linear difficulty', () => {
+  it.each([
+    ['Other rivers and streams', 'Creation', 'High'],
+    ['Other rivers and streams', 'Enhancement', 'Medium'],
+    ['Ditches', 'Creation', 'Medium'],
+    ['Ditches', 'Enhancement', 'Low']
+  ])('gives a watercourse of %s its %s band, %s', (type, change, band) => {
+    expect(getWatercourseStandardDifficultyLabel(type, change)).toBe(band)
+  })
+
+  it('gives a watercourse its Creation band whatever the advance lowers it to', () => {
+    // Five years' advance covers the Moderate target, so the creation is
+    // priced at Low; the standard band is still High.
+    expect(
+      getWatercourseCreationDifficultyLabel(
+        'Other rivers and streams',
+        'Moderate',
+        5,
+        0
+      )
+    ).toBe('Low')
+    expect(
+      getWatercourseStandardDifficultyLabel(
+        'Other rivers and streams',
+        'Creation'
+      )
+    ).toBe('High')
+  })
+
+  it.each(['Creation', 'Enhancement'])(
+    'gives a hedgerow its %s band',
+    (change) => {
+      expect(
+        getHedgerowStandardDifficultyLabel('Native hedgerow', change)
+      ).toBe('Low')
+    }
+  )
+
+  it('throws for a watercourse type the metric does not list', () => {
+    expect(() =>
+      getWatercourseStandardDifficultyLabel('Not a watercourse', 'Creation')
+    ).toThrow(BaselineLookupError)
+  })
+
+  it('throws for a change type that is neither Creation nor Enhancement', () => {
+    expect(() =>
+      getHedgerowStandardDifficultyLabel('Native hedgerow', 'Retention')
+    ).toThrow("Habitat change type 'Retention' is not a valid change type")
   })
 })

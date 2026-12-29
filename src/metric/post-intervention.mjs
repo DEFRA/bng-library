@@ -6,6 +6,7 @@ import {
   getTimeToTargetValue,
   getDifficultyMultiplier,
   getDifficultyLabel,
+  getStandardDifficultyLabel,
   CREATION,
   ENHANCEMENT
 } from './multipliers.mjs'
@@ -111,6 +112,10 @@ function resolveEnhancedAreaDerivedMetrics(
       postInterventionCondition,
       advanceYears,
       delayYears
+    ),
+    standardDifficulty: getStandardDifficultyLabel(
+      postInterventionHabitatType,
+      ENHANCEMENT
     )
   }
 }
@@ -224,7 +229,8 @@ function resolveCreatedAreaDerivedMetrics(
       condition,
       advanceYears,
       delayYears
-    )
+    ),
+    standardDifficulty: getStandardDifficultyLabel(habitat, CREATION)
   }
 }
 

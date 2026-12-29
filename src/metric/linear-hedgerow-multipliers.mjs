@@ -1,5 +1,6 @@
 import {
   HEDGEROW_CONFIG,
+  getLinearStandardDifficultyLabel,
   getLinearCreationDifficultyLabel,
   getLinearCreationDifficultyMultiplier,
   getLinearCreationTimeMultiplier,
@@ -139,5 +140,17 @@ export function getHedgerowEnhancementDifficultyLabel(
     endCondition,
     advanceYears,
     delayYears
+  )
+}
+
+/** @param {string} hedgeType @param {string} creationOrEnhancement - "Creation" or "Enhancement" @returns {string} The standard difficulty band, before an advance lowers it */
+export function getHedgerowStandardDifficultyLabel(
+  hedgeType,
+  creationOrEnhancement
+) {
+  return getLinearStandardDifficultyLabel(
+    HEDGEROW_CONFIG,
+    hedgeType,
+    creationOrEnhancement
   )
 }

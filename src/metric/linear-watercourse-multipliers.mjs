@@ -1,5 +1,6 @@
 import {
   WATERCOURSE_CONFIG,
+  getLinearStandardDifficultyLabel,
   getLinearCreationDifficultyLabel,
   getLinearCreationDifficultyMultiplier,
   getLinearCreationTimeMultiplier,
@@ -143,5 +144,17 @@ export function getWatercourseEnhancementDifficultyLabel(
     endCondition,
     advanceYears,
     delayYears
+  )
+}
+
+/** @param {string} watercourseType @param {string} creationOrEnhancement - "Creation" or "Enhancement" @returns {string} The standard difficulty band, before an advance lowers it */
+export function getWatercourseStandardDifficultyLabel(
+  watercourseType,
+  creationOrEnhancement
+) {
+  return getLinearStandardDifficultyLabel(
+    WATERCOURSE_CONFIG,
+    watercourseType,
+    creationOrEnhancement
   )
 }

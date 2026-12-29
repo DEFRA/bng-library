@@ -70,6 +70,7 @@ describe('calculateCreatedHedgerowPostIntervention', () => {
     expect(result.difficultyMultiplier).toBe(DIFFICULTY_LOW)
     expect(result.standardTimeToTargetCondition).toBe('5')
     expect(result.difficulty).toBe('Low')
+    expect(result.standardDifficulty).toBe('Low')
   })
 })
 
@@ -93,6 +94,7 @@ describe('calculateEnhancedHedgerowPostIntervention', () => {
     expect(result.timeMultiplier).toBe(MULTIPLIER_10_YRS)
     expect(result.difficultyMultiplier).toBe(DIFFICULTY_LOW)
     expect(result.standardTimeToTargetCondition).toBe('3')
+    expect(result.standardDifficulty).toBe('Low')
   })
 
   it('uses the G-6 matrix when enhancing to higher distinctiveness from Poor', () => {
@@ -117,6 +119,7 @@ describe('calculateEnhancedHedgerowPostIntervention', () => {
     expect(result.difficultyMultiplier).toBe(DIFFICULTY_LOW)
     expect(result.standardTimeToTargetCondition).toBe('5')
     expect(result.difficulty).toBe('Low')
+    expect(result.standardDifficulty).toBe('Low')
   })
 
   it('uses the G-6 matrix for a distinctiveness uplift above Poor', () => {

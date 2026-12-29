@@ -77,6 +77,7 @@ describe('calculateCreatedWatercoursePostIntervention', () => {
     expect(result.difficultyMultiplier).toBe(DIFFICULTY_CREATION)
     expect(result.standardTimeToTargetCondition).toBe('5')
     expect(result.difficulty).toBe('High')
+    expect(result.standardDifficulty).toBe('High')
   })
 
   it('keeps the Creation band when advance clears only the Poor target', () => {
@@ -113,6 +114,7 @@ describe('calculateCreatedWatercoursePostIntervention', () => {
     )
     expect(result.difficulty).toBe('Low')
     expect(result.difficultyMultiplier).toBe(DIFFICULTY_LOW)
+    expect(result.standardDifficulty).toBe('High')
   })
 
   it('defaults advanceYears and delayYears to 0 when omitted', () => {
@@ -187,6 +189,29 @@ describe('calculateEnhancedWatercoursePostIntervention', () => {
     expect(result.difficultyMultiplier).toBe(0.67)
     expect(result.standardTimeToTargetCondition).toBe('4')
     expect(result.difficulty).toBe('Medium')
+    expect(result.standardDifficulty).toBe('Medium')
+  })
+
+  it('keeps the Enhancement band as standard when an advance lowers the applied one', () => {
+    // Four years' advance covers the Poor to Moderate target, so the
+    // enhancement is priced at Low; its standard band is still Medium.
+    const result = calculateEnhancedWatercoursePostIntervention(
+      1,
+      1,
+      'Priority habitat',
+      'Priority habitat',
+      'Poor',
+      'Moderate',
+      {
+        watercourseEncroachment: 'Minor',
+        riparianEncroachment: 'Minor/No Encroachment',
+        advanceYears: 4,
+        delayYears: 0
+      }
+    )
+    expect(result.difficulty).toBe('Low')
+    expect(result.difficultyMultiplier).toBe(DIFFICULTY_LOW)
+    expect(result.standardDifficulty).toBe('Medium')
   })
 
   it('uses the fixed 10-year distinctiveness-uplift time-to-target from a Poor baseline', () => {
@@ -235,6 +260,7 @@ describe('calculateEnhancedWatercoursePostIntervention', () => {
     expect(result.timeMultiplier).toBe(0.7520011535)
     expect(result.difficulty).toBe('Low')
     expect(result.difficultyMultiplier).toBe(1)
+    expect(result.standardDifficulty).toBe('Low')
     expect(result.units).toBeCloseTo(2.08384)
   })
 
@@ -282,6 +308,9 @@ describe('calculateEnhancedWatercoursePostIntervention', () => {
     expect(result.timeMultiplier).toBe(1)
     expect(result.difficulty).toBe('Low')
     expect(result.difficultyMultiplier).toBe(1)
+    // The advance lowers the applied band, not Priority habitat's Enhancement
+    // band, which is the standard one.
+    expect(result.standardDifficulty).toBe('Medium')
   })
 
   it('matches spreadsheet units for cross-type distinctiveness enhancement', () => {
@@ -304,6 +333,7 @@ describe('calculateEnhancedWatercoursePostIntervention', () => {
     expect(result.difficultyMultiplier).toBe(0.67)
     expect(result.standardTimeToTargetCondition).toBe('10')
     expect(result.difficulty).toBe('Medium')
+    expect(result.standardDifficulty).toBe('Medium')
   })
 
   it('keeps the condition matrix when the type changes but distinctiveness does not', () => {

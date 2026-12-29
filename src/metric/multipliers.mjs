@@ -464,11 +464,28 @@ function getDifficultyMultiplier(
   return difficultyMultiplier
 }
 
+/**
+ * The habitat's standard difficulty band for its intervention, straight from
+ * the difficulty reference data. Unlike {@link getDifficultyLabel}, it takes no
+ * advance or delay: it is the band before an advance lowers it, which is what
+ * a page labelled "Standard difficulty" shows.
+ *
+ * @param {string} habitat - The habitat name (e.g., "Heathland and shrub - Hazel scrub")
+ * @param {string} creationOrEnhancement - Either "Creation" or "Enhancement" (CREATION or ENHANCEMENT)
+ * @returns {string} Difficulty band label (e.g. "Low", "Medium", "High")
+ */
+function getStandardDifficultyLabel(habitat, creationOrEnhancement) {
+  validateHabitat(habitat)
+  validateHabitatChange(creationOrEnhancement)
+  return lookupHabitatDifficultyLabel(habitat, creationOrEnhancement)
+}
+
 export {
   getConditionMultiplier,
   getTimeToTargetValue,
   getTimeMultiplier,
   getDifficultyLabel,
   getDifficultyMultiplier,
+  getStandardDifficultyLabel,
   lookupHabitatDifficultyLabel
 }

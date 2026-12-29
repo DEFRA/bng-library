@@ -7,8 +7,10 @@ import {
   getHedgerowEnhancementDifficultyLabel,
   getHedgerowEnhancementDifficultyMultiplier,
   getHedgerowEnhancementTimeMultiplier,
-  getHedgerowEnhancementTimeToTargetValue
+  getHedgerowEnhancementTimeToTargetValue,
+  getHedgerowStandardDifficultyLabel
 } from './linear-hedgerow-multipliers.mjs'
+import { CREATION, ENHANCEMENT } from './multipliers.mjs'
 import {
   HEDGEROW_CONFIG,
   NOT_POSSIBLE,
@@ -64,7 +66,7 @@ function lookupHedgerowDistinctivenessEnhancementYears(baselineType, postType) {
  * time-to-target. Advance, delay, and difficulty are applied by the shared
  * linear helper.
  * @param {{ baselineType: string, postType: string, advanceYears: number, delayYears: number }} ctx
- * @returns {{ timeMultiplier: number, difficultyMultiplier: number, standardTimeToTargetCondition: string, difficulty: string }}
+ * @returns {{ timeMultiplier: number, difficultyMultiplier: number, standardTimeToTargetCondition: string, difficulty: string, standardDifficulty: string }}
  */
 function resolveHedgerowDistinctivenessEnhancementMetrics({
   baselineType,
@@ -115,7 +117,8 @@ function resolveCreationMetrics({
       postCondition,
       advanceYears,
       delayYears
-    )
+    ),
+    standardDifficulty: getHedgerowStandardDifficultyLabel(postType, CREATION)
   }
 }
 
@@ -154,6 +157,10 @@ function resolveEnhancementMetrics({
       postCondition,
       advanceYears,
       delayYears
+    ),
+    standardDifficulty: getHedgerowStandardDifficultyLabel(
+      postType,
+      ENHANCEMENT
     )
   }
 }
@@ -188,7 +195,7 @@ function assertAllowedHedgerowMove(baselineType, postType) {
 /**
  * Resolve time and difficulty multipliers for an enhanced hedgerow.
  * @param {{ baselineDistinctivenessScore: number, postInterventionDistinctivenessScore: number, baselineType: string, postType: string, baselineCondition: string, postCondition: string, advanceYears: number, delayYears: number }} enhancementContext
- * @returns {{ timeMultiplier: number, difficultyMultiplier: number, standardTimeToTargetCondition: string, difficulty: string }}
+ * @returns {{ timeMultiplier: number, difficultyMultiplier: number, standardTimeToTargetCondition: string, difficulty: string, standardDifficulty: string }}
  */
 function resolveHedgerowEnhancementMultipliers({
   baselineDistinctivenessScore,

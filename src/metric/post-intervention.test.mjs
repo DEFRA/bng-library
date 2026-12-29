@@ -207,6 +207,52 @@ describe('calculateEnhancedAreaHabitatPostIntervention', () => {
     expect(result.standardTimeToTargetCondition).toBe('30')
     expect(result.difficulty).toBe('Low')
     expect(result.difficultyMultiplier).toBe(DIFFICULTY_LOW)
+    expect(result.standardDifficulty).toBe('High')
+  })
+})
+
+describe('standard difficulty of a created or enhanced area habitat', () => {
+  const HAZEL_SCRUB = 'Heathland and shrub - Hazel scrub'
+
+  it('is the Creation band when no advance changes it', () => {
+    const result = calculateCreatedAreaHabitatPostIntervention(
+      1,
+      HAZEL_SCRUB,
+      'Moderate',
+      0,
+      0
+    )
+    expect(result.difficulty).toBe('Medium')
+    expect(result.standardDifficulty).toBe('Medium')
+  })
+
+  it('stays the Creation band when an advance lowers the applied one', () => {
+    // Five years' advance takes Hazel scrub to Poor, so it is priced on its
+    // Enhancement band (Low, x1). The standard band stays Medium.
+    const result = calculateCreatedAreaHabitatPostIntervention(
+      1,
+      HAZEL_SCRUB,
+      'Moderate',
+      5,
+      0
+    )
+    expect(result.difficulty).toBe('Low')
+    expect(result.difficultyMultiplier).toBe(DIFFICULTY_LOW)
+    expect(result.standardDifficulty).toBe('Medium')
+  })
+
+  it('is the Enhancement band for an enhancement', () => {
+    const result = calculateEnhancedAreaHabitatPostIntervention(
+      1,
+      H,
+      'Grassland - Lowland calcareous grassland',
+      'Moderate',
+      'Good',
+      0,
+      0
+    )
+    expect(result.difficulty).toBe('High')
+    expect(result.standardDifficulty).toBe('High')
   })
 })
 

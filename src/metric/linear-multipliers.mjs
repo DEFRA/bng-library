@@ -5,7 +5,8 @@
 // importing from a single place.
 export {
   HEDGEROW_CONFIG,
-  WATERCOURSE_CONFIG
+  WATERCOURSE_CONFIG,
+  getLinearStandardDifficultyLabel
 } from './linear-multiplier-shared.mjs'
 export {
   getLinearCreationDifficultyLabel,

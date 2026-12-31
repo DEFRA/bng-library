@@ -395,6 +395,27 @@ function logSyntheticBanner(outPath, centre, plan, stage, templateVersion) {
 }
 
 /**
+ * The plan's empty layers, with a hedgerow or river layer whose explicit
+ * count is 0 added. The site's worse habitats and site changes add features
+ * of their own to a layer that is not empty, so an explicit 0 would
+ * otherwise still write some.
+ *
+ * @param {{ emptyLayers?: Set<string>, numHedgerows?: number, numRivers?: number }} plan
+ * @returns {Set<string>}
+ */
+function withZeroCountLayersEmptied(plan) {
+  const emptyLayers = new Set(plan.emptyLayers ?? [])
+  const zero = (count) => Number.isFinite(count) && Math.floor(count) <= 0
+  if (zero(plan.numHedgerows)) {
+    emptyLayers.add('hedgerows')
+  }
+  if (zero(plan.numRivers)) {
+    emptyLayers.add('rivers')
+  }
+  return emptyLayers
+}
+
+/**
  * A change flaw breaks a change the default site draws (the re-meandered
  * watercourse, for one), on its post-intervention layer. So it needs that
  * site, with template features and no geometric flaw, a watercourse layer
@@ -408,7 +429,7 @@ function logSyntheticBanner(outPath, centre, plan, stage, templateVersion) {
  */
 function assertChangeFlawsDrawn(
   changeFlawNames,
-  { enrich, stage, emptyLayers, counts }
+  { enrich, stage, emptyLayers }
 ) {
   if (changeFlawNames.length === 0) {
     return
@@ -419,9 +440,9 @@ function assertChangeFlawsDrawn(
       `${names} breaks a change the default site draws, so it needs template features on and no geometric flaw`
     )
   }
-  if (emptyLayers.has('rivers') || counts.numRivers === 0) {
+  if (emptyLayers.has('rivers')) {
     throw new Error(
-      `${names} breaks a watercourse change, so it cannot be drawn with the rivers layer empty or numRivers 0`
+      `${names} breaks a watercourse change, so it cannot be drawn with the rivers layer empty (or numRivers 0)`
     )
   }
   const baselineOnly = changeFlawNames.every(isBaselineOnlyFlaw)
@@ -496,7 +517,6 @@ export function generateBngServiceSynthetic(
   assertIrreplaceableLayers(irreplaceableLayers)
   const {
     attributeOverrides = {},
-    emptyLayers = new Set(),
     geometricFlawNames = [],
     lineageFlawNames = [],
     degradeFlawNames = [],
@@ -511,13 +531,9 @@ export function generateBngServiceSynthetic(
       'scenarioChanges are drawn only without template features, which draw their own, and on a site with no geometric flaw'
     )
   }
+  const emptyLayers = withZeroCountLayersEmptied(plan)
   const counts = computeLayerCounts(plan.numParcels, emptyLayers, plan)
-  assertChangeFlawsDrawn(changeFlawNames, {
-    enrich,
-    stage,
-    emptyLayers,
-    counts
-  })
+  assertChangeFlawsDrawn(changeFlawNames, { enrich, stage, emptyLayers })
   const worseHabitats = enrich || degradeFlawNames.length > 0
   if (worseHabitatCounts !== undefined) {
     if (!worseHabitats) {
@@ -539,7 +555,7 @@ export function generateBngServiceSynthetic(
   const chooser = createChooser(plan.seed)
   const site = drawSyntheticSite(
     centre,
-    { ...plan, attributeOverrides: overrides },
+    { ...plan, emptyLayers, attributeOverrides: overrides },
     chooser
   )
   const verticalRows = overrides.verticalHabitats ?? []

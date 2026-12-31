@@ -109,6 +109,19 @@ describe('explicit hedgerow and river counts in a generated file', () => {
     expect(stageCounts(`${label}.gpkg`, options)).toEqual(expected)
   })
 
+  // The site's worse habitats and site changes add hedgerows and
+  // watercourses of their own, unless the layer is empty.
+  it.each([
+    ['no hedgerows', { numHedgerows: 0 }, [0, 0, 6, 5]],
+    ['no rivers', { numRivers: 0 }, [4, 4, 0, 0]],
+    ['neither', { numHedgerows: 0, numRivers: 0 }, [0, 0, 0, 0]]
+  ])(
+    'writes a BNG Service file with %s when asked for 0',
+    (label, options, expected) => {
+      expect(stageCounts(`zero-${label}.gpkg`, options)).toEqual(expected)
+    }
+  )
+
   it('refuses a site-change flaw with no river to draw it on', () => {
     expect(() =>
       generateSyntheticGpkg({
@@ -120,7 +133,7 @@ describe('explicit hedgerow and river counts in a generated file', () => {
         flaws: ['culvert-outside']
       })
     ).toThrow(
-      'culvert-outside breaks a watercourse change, so it cannot be drawn with the rivers layer empty or numRivers 0'
+      'culvert-outside breaks a watercourse change, so it cannot be drawn with the rivers layer empty (or numRivers 0)'
     )
   })
 })

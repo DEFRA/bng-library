@@ -90,6 +90,11 @@ function assertFormat(format) {
  *   numParcels   number of habitat parcels (default 50)
  *   numTrees     explicit urban-tree count (honoured as-is, incl. 0);
  *                omitted → derived from numParcels
+ *   numHedgerows BNG Service format only: explicit hedgerow count, as
+ *                numTrees
+ *   numRivers    BNG Service format only: explicit watercourse count, as
+ *                numTrees. Below 2 the site loses its culvert or its
+ *                non-culvert watercourse; 0 cannot draw a site-change flaw
  *   centre       [easting, northing] in BNG (default Maidenhead)
  *   bad          shorthand for --bad (apply every composable geometric flaw)
  *   flaws        array of flaw names to apply (geometric | empty | attribute;
@@ -159,6 +164,8 @@ function generateSyntheticBngServiceGpkg(options, centre) {
   const {
     numParcels = DEFAULT_SYNTHETIC_PARCELS,
     numTrees,
+    numHedgerows,
+    numRivers,
     bad = false,
     flaws = [],
     seed,
@@ -199,6 +206,8 @@ function generateSyntheticBngServiceGpkg(options, centre) {
         {
           numParcels,
           numTrees,
+          numHedgerows,
+          numRivers,
           ...result.selection,
           lineageFlawNames: result.lineage,
           degradeFlawNames: result.degrade,

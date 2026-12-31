@@ -529,7 +529,7 @@ function generateOneInner(outPath, centre, plan) {
     return
   }
 
-  const counts = computeLayerCounts(numParcels, emptyLayers, numTrees)
+  const counts = computeLayerCounts(numParcels, emptyLayers, { numTrees })
   logSyntheticBanner(outPath, centre, {
     counts,
     emptyLayers,

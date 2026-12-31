@@ -21,44 +21,56 @@ import { habitatPools } from './rules.mjs'
 import { drawTrees } from './trees.mjs'
 
 /**
- * Resolve the urban-tree count. An explicit `numTrees` is honoured as-is —
- * even below DEFAULT_TREE_COUNT, in which case the fixture simply covers
- * fewer size bands (a request for 0 yields an empty layer). When absent it
- * derives from the parcel count, floored at DEFAULT_TREE_COUNT. Negatives
- * are clamped to 0.
+ * A layer's feature count. An explicit count is honoured as-is, even below
+ * the layer's floor (negatives are clamped to 0, and 0 yields an empty
+ * layer): fewer trees than DEFAULT_TREE_COUNT cover fewer size bands, and
+ * fewer rivers than MIN_RIVER_COUNT lose the culvert or the non-culvert
+ * watercourse. When absent it is one per `ratio` parcels, floored at `min`.
  */
-function resolveTreeCount(numParcels, numTrees) {
-  if (Number.isFinite(numTrees)) {
-    return Math.max(0, Math.floor(numTrees))
+function resolveCount(numParcels, explicit, { ratio, min }) {
+  if (Number.isFinite(explicit)) {
+    return Math.max(0, Math.floor(explicit))
   }
-  return Math.max(
-    DEFAULT_TREE_COUNT,
-    Math.floor(numParcels / TREE_PER_PARCEL_RATIO)
-  )
+  return Math.max(min, Math.floor(numParcels / ratio))
 }
 
 /**
  * The feature counts a plan draws: habitats, hedgerows, rivers and trees,
- * each 0 for an emptied layer. Exported so a caller pinning rows by position
- * (the BNG Service format pins its last tree) knows how many rows there will
- * be.
+ * each 0 for an emptied layer. `numTrees`, `numHedgerows` and `numRivers`
+ * are explicit counts, each derived from the parcel count when absent.
+ * Exported so a caller pinning rows by position (the BNG Service format pins
+ * its last tree) knows how many rows there will be.
+ *
+ * @param {number} numParcels
+ * @param {Set<string>} emptyLayers
+ * @param {{ numTrees?: number, numHedgerows?: number, numRivers?: number }} [explicit]
  */
-export function computeLayerCounts(numParcels, emptyLayers, numTrees) {
+export function computeLayerCounts(numParcels, emptyLayers, explicit = {}) {
+  const { numTrees, numHedgerows, numRivers } = explicit
   const ifEmpty = (key, value) => (emptyLayers.has(key) ? 0 : value)
   return {
     numHabitats: ifEmpty('habitats', numParcels),
     numHedgerows: ifEmpty(
       'hedgerows',
-      Math.max(
-        MIN_HEDGEROW_COUNT,
-        Math.floor(numParcels / HEDGEROW_PER_PARCEL_RATIO)
-      )
+      resolveCount(numParcels, numHedgerows, {
+        ratio: HEDGEROW_PER_PARCEL_RATIO,
+        min: MIN_HEDGEROW_COUNT
+      })
     ),
     numRivers: ifEmpty(
       'rivers',
-      Math.max(MIN_RIVER_COUNT, Math.floor(numParcels / RIVER_PER_PARCEL_RATIO))
+      resolveCount(numParcels, numRivers, {
+        ratio: RIVER_PER_PARCEL_RATIO,
+        min: MIN_RIVER_COUNT
+      })
     ),
-    numTrees: ifEmpty('trees', resolveTreeCount(numParcels, numTrees))
+    numTrees: ifEmpty(
+      'trees',
+      resolveCount(numParcels, numTrees, {
+        ratio: TREE_PER_PARCEL_RATIO,
+        min: DEFAULT_TREE_COUNT
+      })
+    )
   }
 }
 
@@ -80,13 +92,19 @@ export function drawSite(centre, plan) {
   const {
     numParcels,
     numTrees,
+    numHedgerows,
+    numRivers,
     emptyLayers = new Set(),
     attributeOverrides = {},
     habitatFilter,
     excludeOwnTypeCreation = false,
     loseOnlyCanalsAndDitches = false
   } = plan
-  const counts = computeLayerCounts(numParcels, emptyLayers, numTrees)
+  const counts = computeLayerCounts(numParcels, emptyLayers, {
+    numTrees,
+    numHedgerows,
+    numRivers
+  })
   const [cx, cy] = centre
   const ring = generateIrregularPolygon(cx, cy, SYNTHETIC_RLB_RADIUS_M)
   const drawers = {

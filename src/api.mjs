@@ -90,8 +90,10 @@ function assertFormat(format) {
  *   numParcels   number of habitat parcels (default 50)
  *   numTrees     explicit urban-tree count (honoured as-is, incl. 0);
  *                omitted → derived from numParcels
- *   numHedgerows explicit hedgerow count, as numTrees
- *   numRivers    explicit watercourse count, as numTrees
+ *   numHedgerows BNG Service format only: explicit hedgerow count, as
+ *                numTrees
+ *   numRivers    BNG Service format only: explicit watercourse count, as
+ *                numTrees
  *   centre       [easting, northing] in BNG (default Maidenhead)
  *   bad          shorthand for --bad (apply every composable geometric flaw)
  *   flaws        array of flaw names to apply (geometric | empty | attribute;
@@ -124,8 +126,6 @@ export function generateSyntheticGpkg(options = {}) {
   const {
     numParcels = DEFAULT_SYNTHETIC_PARCELS,
     numTrees,
-    numHedgerows,
-    numRivers,
     centre,
     bad = false,
     flaws = [],
@@ -147,8 +147,6 @@ export function generateSyntheticGpkg(options = {}) {
       generateOne(outPath, resolvedCentre, {
         numParcels,
         numTrees,
-        numHedgerows,
-        numRivers,
         ...selection,
         seed
       })

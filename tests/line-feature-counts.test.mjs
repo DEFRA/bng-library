@@ -3,11 +3,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { openGeoPackageReadonly } from '../src/gpkg-io/index.mjs'
-import {
-  FORMAT_BNG_SERVICE,
-  generateOne,
-  generateSyntheticGpkg
-} from '../index.mjs'
+import { FORMAT_BNG_SERVICE, generateSyntheticGpkg } from '../index.mjs'
 import { computeLayerCounts, drawSite } from '../src/synthetic/draw/site.mjs'
 
 const CENTRE = [530000, 180000]
@@ -80,18 +76,6 @@ describe('explicit hedgerow and river counts in a generated file', () => {
       db.close()
     }
   }
-
-  it('writes them to a legacy file', () => {
-    const file = path.join(outDir, 'legacy.gpkg')
-    generateOne(file, CENTRE, {
-      numParcels: NUM_PARCELS,
-      numHedgerows: 12,
-      numRivers: 9,
-      seed: 1
-    })
-    expect(rowCount(file, 'Hedgerows')).toBe(12)
-    expect(rowCount(file, 'Rivers')).toBe(9)
-  })
 
   // A Created feature with no parent has no baseline row, and a lost one no
   // post-intervention row, so neither stage holds every drawn feature. More

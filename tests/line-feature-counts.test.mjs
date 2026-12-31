@@ -110,17 +110,22 @@ describe('explicit hedgerow and river counts in a generated file', () => {
   })
 
   // The site's worse habitats and site changes add hedgerows and
-  // watercourses of their own, unless the layer is empty.
-  it.each([
-    ['no hedgerows', { numHedgerows: 0 }, [0, 0, 6, 5]],
-    ['no rivers', { numRivers: 0 }, [4, 4, 0, 0]],
-    ['neither', { numHedgerows: 0, numRivers: 0 }, [0, 0, 0, 0]]
-  ])(
-    'writes a BNG Service file with %s when asked for 0',
-    (label, options, expected) => {
-      expect(stageCounts(`zero-${label}.gpkg`, options)).toEqual(expected)
-    }
-  )
+  // watercourses of their own, unless the layer is empty. A count that
+  // resolves to 0 (a negative, or one below 1) empties it as 0 does.
+  it.each(
+    [0, -3, 0.9].flatMap((count) => [
+      [`no hedgerows (${count})`, { numHedgerows: count }, [0, 0, 6, 5]],
+      [`no rivers (${count})`, { numRivers: count }, [4, 4, 0, 0]]
+    ])
+  )('writes a BNG Service file with %s', (label, options, expected) => {
+    expect(stageCounts(`zero-${label}.gpkg`, options)).toEqual(expected)
+  })
+
+  it('writes a BNG Service file with neither when asked for 0 of both', () => {
+    expect(
+      stageCounts('zero-both.gpkg', { numHedgerows: 0, numRivers: 0 })
+    ).toEqual([0, 0, 0, 0])
+  })
 
   it('refuses a site-change flaw with no river to draw it on', () => {
     expect(() =>

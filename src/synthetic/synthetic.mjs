@@ -388,6 +388,8 @@ function writeLayers(db, site) {
  *   numParcels           how many habitat parcels to partition
  *   numTrees             explicit urban-tree count (honoured as-is, incl. 0);
  *                        omitted → derived from numParcels
+ *   numHedgerows         explicit hedgerow count, as numTrees
+ *   numRivers            explicit river count, as numTrees
  *   geometricFlawNames   non-empty → routes to the bad-fixture builder;
  *                        the rest of the plan is ignored
  *   emptyLayers          Set of layer keys to leave empty (table is still
@@ -477,6 +479,8 @@ export function generateOne(outPath, centre, plan) {
   const {
     numParcels,
     numTrees,
+    numHedgerows,
+    numRivers,
     geometricFlawNames = [],
     emptyLayers = new Set(),
     attributeOverrides = {},
@@ -497,6 +501,8 @@ export function generateOne(outPath, centre, plan) {
     generateOneInner(outPath, centre, {
       numParcels,
       numTrees,
+      numHedgerows,
+      numRivers,
       geometricFlawNames,
       emptyLayers,
       attributeOverrides,
@@ -516,6 +522,8 @@ function generateOneInner(outPath, centre, plan) {
   const {
     numParcels,
     numTrees,
+    numHedgerows,
+    numRivers,
     geometricFlawNames,
     emptyLayers,
     attributeOverrides,
@@ -529,7 +537,11 @@ function generateOneInner(outPath, centre, plan) {
     return
   }
 
-  const counts = computeLayerCounts(numParcels, emptyLayers, numTrees)
+  const counts = computeLayerCounts(numParcels, emptyLayers, {
+    numTrees,
+    numHedgerows,
+    numRivers
+  })
   logSyntheticBanner(outPath, centre, {
     counts,
     emptyLayers,
@@ -539,6 +551,8 @@ function generateOneInner(outPath, centre, plan) {
   const site = drawSite(centre, {
     numParcels,
     numTrees,
+    numHedgerows,
+    numRivers,
     emptyLayers,
     attributeOverrides,
     habitatFilter,

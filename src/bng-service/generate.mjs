@@ -524,7 +524,7 @@ export function generateBngServiceSynthetic(
       resolveWorseCounts(worseHabitatCounts)
     )
   }
-  const counts = computeLayerCounts(plan.numParcels, emptyLayers, plan.numTrees)
+  const counts = computeLayerCounts(plan.numParcels, emptyLayers, plan)
   const overrides = normaliseOverrides(
     enrich
       ? templateFeatureOverrides(counts, attributeOverrides)

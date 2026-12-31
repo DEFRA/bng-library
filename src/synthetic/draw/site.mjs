@@ -21,27 +21,13 @@ import { habitatPools } from './rules.mjs'
 import { drawTrees } from './trees.mjs'
 
 /**
- * Resolve the urban-tree count. An explicit `numTrees` is honoured as-is —
- * even below DEFAULT_TREE_COUNT, in which case the fixture simply covers
- * fewer size bands (a request for 0 yields an empty layer). When absent it
- * derives from the parcel count, floored at DEFAULT_TREE_COUNT. Negatives
- * are clamped to 0.
+ * A layer's feature count. An explicit count is honoured as-is, even below
+ * the layer's floor (negatives are clamped to 0, and 0 yields an empty
+ * layer): fewer trees than DEFAULT_TREE_COUNT cover fewer size bands, and
+ * fewer rivers than MIN_RIVER_COUNT lose the culvert or the non-culvert
+ * watercourse. When absent it is one per `ratio` parcels, floored at `min`.
  */
-function resolveTreeCount(numParcels, numTrees) {
-  if (Number.isFinite(numTrees)) {
-    return Math.max(0, Math.floor(numTrees))
-  }
-  return Math.max(
-    DEFAULT_TREE_COUNT,
-    Math.floor(numParcels / TREE_PER_PARCEL_RATIO)
-  )
-}
-
-/**
- * A hedgerow or river count: an explicit one honoured as-is (negatives
- * clamped to 0), else one per `ratio` parcels, floored at `min`.
- */
-function resolveLineCount(numParcels, explicit, { ratio, min }) {
+function resolveCount(numParcels, explicit, { ratio, min }) {
   if (Number.isFinite(explicit)) {
     return Math.max(0, Math.floor(explicit))
   }
@@ -66,19 +52,25 @@ export function computeLayerCounts(numParcels, emptyLayers, explicit = {}) {
     numHabitats: ifEmpty('habitats', numParcels),
     numHedgerows: ifEmpty(
       'hedgerows',
-      resolveLineCount(numParcels, numHedgerows, {
+      resolveCount(numParcels, numHedgerows, {
         ratio: HEDGEROW_PER_PARCEL_RATIO,
         min: MIN_HEDGEROW_COUNT
       })
     ),
     numRivers: ifEmpty(
       'rivers',
-      resolveLineCount(numParcels, numRivers, {
+      resolveCount(numParcels, numRivers, {
         ratio: RIVER_PER_PARCEL_RATIO,
         min: MIN_RIVER_COUNT
       })
     ),
-    numTrees: ifEmpty('trees', resolveTreeCount(numParcels, numTrees))
+    numTrees: ifEmpty(
+      'trees',
+      resolveCount(numParcels, numTrees, {
+        ratio: TREE_PER_PARCEL_RATIO,
+        min: DEFAULT_TREE_COUNT
+      })
+    )
   }
 }
 

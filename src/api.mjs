@@ -93,7 +93,8 @@ function assertFormat(format) {
  *   numHedgerows BNG Service format only: explicit hedgerow count, as
  *                numTrees
  *   numRivers    BNG Service format only: explicit watercourse count, as
- *                numTrees
+ *                numTrees. Below 2 the site loses its culvert or its
+ *                non-culvert watercourse; 0 cannot draw a site-change flaw
  *   centre       [easting, northing] in BNG (default Maidenhead)
  *   bad          shorthand for --bad (apply every composable geometric flaw)
  *   flaws        array of flaw names to apply (geometric | empty | attribute;

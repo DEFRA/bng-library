@@ -77,32 +77,50 @@ describe('explicit hedgerow and river counts in a generated file', () => {
     }
   }
 
+  const STAGE_TABLES = [
+    'Hedgerows Baseline',
+    'Hedgerows Post-Intervention',
+    'Watercourses Baseline',
+    'Watercourses Post-Intervention'
+  ]
+
+  const stageCounts = (name, options) => {
+    const file = path.join(outDir, name)
+    const { buffer } = generateSyntheticGpkg({
+      numParcels: NUM_PARCELS,
+      seed: 1,
+      format: FORMAT_BNG_SERVICE,
+      irreplaceableLayers: [],
+      ...options
+    })
+    writeFileSync(file, buffer)
+    return STAGE_TABLES.map((table) => rowCount(file, table))
+  }
+
   // A Created feature with no parent has no baseline row, and a lost one no
-  // post-intervention row, so neither stage holds every drawn feature. More
-  // drawn gives more in both.
-  it('gives a BNG Service file more of each in both stages', () => {
-    const counts = (name, options) => {
-      const file = path.join(outDir, name)
-      const { buffer } = generateSyntheticGpkg({
+  // post-intervention row, so neither stage holds every drawn feature; the
+  // template's own site changes add watercourses. The counts are seed 1's.
+  it.each([
+    ['neither count', {}, [4, 4, 6, 5]],
+    ['both counts', { numHedgerows: 30, numRivers: 25 }, [27, 24, 22, 23]],
+    ['the hedgerow count alone', { numHedgerows: 30 }, [27, 24, 6, 5]],
+    ['the river count alone', { numRivers: 25 }, [4, 4, 18, 24]]
+  ])('writes a BNG Service file given %s', (label, options, expected) => {
+    expect(stageCounts(`${label}.gpkg`, options)).toEqual(expected)
+  })
+
+  it('refuses a site-change flaw with no river to draw it on', () => {
+    expect(() =>
+      generateSyntheticGpkg({
         numParcels: NUM_PARCELS,
         seed: 1,
         format: FORMAT_BNG_SERVICE,
         irreplaceableLayers: [],
-        ...options
+        numRivers: 0,
+        flaws: ['culvert-outside']
       })
-      writeFileSync(file, buffer)
-      return [
-        'Hedgerows Baseline',
-        'Hedgerows Post-Intervention',
-        'Watercourses Baseline',
-        'Watercourses Post-Intervention'
-      ].map((table) => rowCount(file, table))
-    }
-    const derived = counts('derived.gpkg', {})
-    const explicit = counts('explicit.gpkg', {
-      numHedgerows: 30,
-      numRivers: 30
-    })
-    explicit.forEach((n, i) => expect(n).toBeGreaterThan(derived[i]))
+    ).toThrow(
+      'culvert-outside breaks a watercourse change, so it cannot be drawn with the rivers layer empty or numRivers 0'
+    )
   })
 })
